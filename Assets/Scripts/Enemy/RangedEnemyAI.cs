@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
@@ -62,10 +62,10 @@ public class RangedEnemyAI : MonoBehaviour
         switch (_state)
         {
             case EnemyState.Patrol: DoPatrol(); break;
-            case EnemyState.Chase:  DoAim();    break;
-            case EnemyState.Attack: Move(0f);   break;
-            case EnemyState.Hurt:   DoHurt();   break;
-            case EnemyState.Dead:   break;
+            case EnemyState.Chase: DoAim(); break;
+            case EnemyState.Attack: Move(0f); break;
+            case EnemyState.Hurt: DoHurt(); break;
+            case EnemyState.Dead: break;
         }
     }
 
