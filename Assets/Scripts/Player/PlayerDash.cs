@@ -1,0 +1,171 @@
+using System.Collections;
+using UnityEngine;
+
+[RequireComponent(typeof(PlayerMovement), typeof(Rigidbody2D), typeof(Health))]
+public class PlayerDash : MonoBehaviour
+{
+    [Header("Tham chieu")]
+    [SerializeField] PlayerInputReader input;
+    [SerializeField] SpriteRenderer sprite;
+    [SerializeField] Animator animator;
+
+    [Header("Thong so Dash / Roll (kieu Dead Cells)")]
+    [SerializeField] float dashSpeed = 20f;
+    [SerializeField] float dashDuration = 0.18f;
+    [SerializeField] float iFrameDuration = 0.26f;
+    [SerializeField] float dashCooldown = 0.55f;
+
+    [Header("Bong mo Afterimage")]
+    [SerializeField] Color ghostColor = new Color(0.35f, 0.85f, 1f, 0.65f);
+    [SerializeField] float ghostInterval = 0.04f;
+    [SerializeField] float ghostFadeTime = 0.18f;
+
+    static readonly int SlideHash = Animator.StringToHash("Player_Slide");
+    static readonly int IdleHash = Animator.StringToHash("Player_Idle");
+
+    PlayerMovement _movement;
+    Rigidbody2D _rb;
+    Health _health;
+    float _baseGravity;
+    float _nextDashTime;
+    int _playerLayer;
+    int _enemyLayer;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetLayerCollision()
+    {
+        int p = LayerMask.NameToLayer("Player");
+        int e = LayerMask.NameToLayer("Enemy");
+        if (p >= 0 && e >= 0)
+            Physics2D.IgnoreLayerCollision(p, e, false);
+    }
+
+    void Awake()
+    {
+        _movement = GetComponent<PlayerMovement>();
+        _rb = GetComponent<Rigidbody2D>();
+        _health = GetComponent<Health>();
+        _baseGravity = _rb.gravityScale;
+
+        if (input == null) input = GetComponent<PlayerInputReader>();
+        if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+
+        _playerLayer = LayerMask.NameToLayer("Player");
+        _enemyLayer = LayerMask.NameToLayer("Enemy");
+    }
+
+    void OnEnable()
+    {
+        if (input != null) input.DashPressed += TryDash;
+    }
+
+    void OnDisable()
+    {
+        if (input != null) input.DashPressed -= TryDash;
+        ForceEndDash();
+    }
+
+    void TryDash()
+    {
+        if (Time.timeScale <= 0f) return;
+        if (_movement.IsDashing || _health.Current <= 0) return;
+        if (Time.time < _nextDashTime) return;
+
+        StartCoroutine(DashRoutine());
+    }
+
+    IEnumerator DashRoutine()
+    {
+        _movement.IsDashing = true;
+        _nextDashTime = Time.time + dashCooldown;
+
+        // Bat i-frames va tam thoi di xuyen qua than quai / Boss
+        _health.SetInvincible(iFrameDuration);
+        SetEnemyPassThrough(true);
+
+        int dir = Mathf.Abs(input.Move) > 0.01f
+            ? (input.Move > 0f ? 1 : -1)
+            : _movement.FacingDirection;
+
+        _baseGravity = _rb.gravityScale > 0f ? _rb.gravityScale : _baseGravity;
+        _rb.gravityScale = 0f;
+
+        if (animator != null && animator.HasState(0, SlideHash))
+            animator.Play(SlideHash, 0, 0f);
+
+        float elapsed = 0f;
+        float nextGhost = 0f;
+
+        while (elapsed < dashDuration && _health.Current > 0)
+        {
+            _rb.linearVelocity = new Vector2(dir * dashSpeed, 0f);
+
+            if (elapsed >= nextGhost)
+            {
+                SpawnGhost();
+                nextGhost += ghostInterval;
+            }
+
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (animator != null && animator.HasState(0, IdleHash))
+            animator.Play(IdleHash, 0, 0f);
+
+        _rb.gravityScale = _baseGravity;
+        _rb.linearVelocity = new Vector2(dir * 6f, 0f);
+        SetEnemyPassThrough(false);
+        _movement.IsDashing = false;
+    }
+
+    void ForceEndDash()
+    {
+        if (_rb != null && _baseGravity > 0f)
+            _rb.gravityScale = _baseGravity;
+        SetEnemyPassThrough(false);
+        if (_movement != null)
+            _movement.IsDashing = false;
+    }
+
+    void SetEnemyPassThrough(bool ignore)
+    {
+        if (_playerLayer >= 0 && _enemyLayer >= 0)
+            Physics2D.IgnoreLayerCollision(_playerLayer, _enemyLayer, ignore);
+    }
+
+    void SpawnGhost()
+    {
+        if (sprite == null || sprite.sprite == null) return;
+
+        var ghostGo = new GameObject("DashGhost");
+        ghostGo.transform.SetPositionAndRotation(sprite.transform.position, sprite.transform.rotation);
+        ghostGo.transform.localScale = sprite.transform.lossyScale;
+
+        var sr = ghostGo.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite.sprite;
+        sr.flipX = sprite.flipX;
+        sr.flipY = sprite.flipY;
+        sr.sortingLayerID = sprite.sortingLayerID;
+        sr.sortingOrder = sprite.sortingOrder - 1;
+        sr.color = ghostColor;
+
+        StartCoroutine(FadeGhost(sr));
+    }
+
+    IEnumerator FadeGhost(SpriteRenderer sr)
+    {
+        float t = 0f;
+        Color startCol = sr.color;
+        while (t < ghostFadeTime && sr != null)
+        {
+            t += Time.deltaTime;
+            float a = Mathf.Lerp(startCol.a, 0f, t / ghostFadeTime);
+            sr.color = new Color(startCol.r, startCol.g, startCol.b, a);
+            yield return null;
+        }
+        if (sr != null)
+            Destroy(sr.gameObject);
+    }
+}

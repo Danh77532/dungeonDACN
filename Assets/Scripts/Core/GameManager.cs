@@ -8,16 +8,23 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    [Header("Tham chiếu")]
+    [Header("Tham chieu")]
     [SerializeField] Health playerHealth;
 
-    [Header("Các bảng UI")]
+    [Header("Cac bang UI")]
     [SerializeField] GameObject pausePanel;
     [SerializeField] GameObject gameOverPanel;
     [SerializeField] GameObject victoryPanel;
 
+    [Header("On dinh FPS & An toan Demo")]
+    [SerializeField] bool enableVSync = true;
+    [SerializeField] int targetFrameRate = 120;
+    [SerializeField] float fallDeathY = -12f;
+
     bool _isPaused;
     bool _isEnded;
+
+    public bool IsPausedOrEnded => _isPaused || _isEnded;
 
     void Awake()
     {
@@ -27,7 +34,9 @@ public class GameManager : MonoBehaviour
             return;
         }
         Instance = this;
-        Time.timeScale = 1f;
+
+        ResetRuntimeState();
+        ApplyFrameRateSettings();
 
         if (playerHealth == null)
         {
@@ -48,6 +57,15 @@ public class GameManager : MonoBehaviour
             playerHealth.Died -= TriggerGameOver;
     }
 
+    void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Time.timeScale = 1f;
+            Instance = null;
+        }
+    }
+
     void Start()
     {
         if (pausePanel != null) pausePanel.SetActive(false);
@@ -59,8 +77,33 @@ public class GameManager : MonoBehaviour
     {
         if (_isEnded) return;
 
+        // Bao hiem neu Player roi khoi gioi han ban do
+        if (playerHealth != null && playerHealth.Current > 0 &&
+            playerHealth.transform.position.y < fallDeathY)
+        {
+            TriggerGameOver();
+            return;
+        }
+
         if (IsPauseKeyPressed())
             TogglePause();
+    }
+
+    void ApplyFrameRateSettings()
+    {
+        QualitySettings.vSyncCount = enableVSync ? 1 : 0;
+        Application.targetFrameRate = targetFrameRate;
+    }
+
+    static void ResetRuntimeState()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (playerLayer >= 0 && enemyLayer >= 0)
+            Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, false);
     }
 
     bool IsPauseKeyPressed()
@@ -92,6 +135,7 @@ public class GameManager : MonoBehaviour
     {
         if (_isEnded) return;
         _isEnded = true;
+        _isPaused = false;
         Time.timeScale = 0f;
         if (pausePanel != null) pausePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
@@ -101,6 +145,7 @@ public class GameManager : MonoBehaviour
     {
         if (_isEnded) return;
         _isEnded = true;
+        _isPaused = false;
         Time.timeScale = 0f;
         if (pausePanel != null) pausePanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(true);
@@ -108,13 +153,13 @@ public class GameManager : MonoBehaviour
 
     public void RestartGame()
     {
-        Time.timeScale = 1f;
+        ResetRuntimeState();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void QuitGame()
     {
-        Time.timeScale = 1f;
+        ResetRuntimeState();
         Application.Quit();
     }
 }

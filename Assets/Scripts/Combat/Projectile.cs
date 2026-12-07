@@ -34,6 +34,10 @@ public class Projectile : MonoBehaviour
 
         if ((targetLayers.value & layerBit) != 0)
         {
+            var health = other.GetComponentInParent<Health>();
+            if (health != null && health.IsInvincible)
+                return; // Cho phep Player luot xuyen qua dan khi dang co i-frames
+
             var target = other.GetComponentInParent<IDamageable>();
             if (target != null)
             {

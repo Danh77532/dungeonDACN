@@ -33,9 +33,10 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDamaged(DamageInfo info)
     {
-        Debug.Log($"Player còn {_health.Current}/{_health.Max} máu");
         movement.Stun(stunTime);
-        _rb.linearVelocity = info.Knockback; // Unity 2022: dùng velocity
+        _rb.linearVelocity = info.Knockback;
+        if (CombatFeedback.Instance != null)
+            CombatFeedback.Instance.PlayPlayerHurt(transform.position);
         StartCoroutine(Blink(_health.InvincibleTime));
     }
 
@@ -52,7 +53,6 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDied()
     {
-        Debug.Log("Player đã chết");
         StopAllCoroutines();
         sprite.enabled = true;
         sprite.color = Color.gray;

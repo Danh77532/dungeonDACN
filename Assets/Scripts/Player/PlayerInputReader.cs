@@ -8,8 +8,9 @@ public class PlayerInputReader : MonoBehaviour
     public event Action JumpPressed;
     public event Action JumpReleased;
     public event Action AttackPressed;
+    public event Action DashPressed;
 
-    InputAction _move, _jump, _attack;
+    InputAction _move, _jump, _attack, _dash;
 
     void Awake()
     {
@@ -21,22 +22,41 @@ public class PlayerInputReader : MonoBehaviour
         _move.AddBinding("<Gamepad>/leftStick/x");
 
         _jump = new InputAction("Jump", InputActionType.Button, "<Keyboard>/space");
+        _jump.AddBinding("<Gamepad>/buttonSouth");
+
         _attack = new InputAction("Attack", InputActionType.Button, "<Keyboard>/j");
         _attack.AddBinding("<Mouse>/leftButton");
+        _attack.AddBinding("<Gamepad>/buttonWest");
+
+        _dash = new InputAction("Dash", InputActionType.Button, "<Keyboard>/leftShift");
+        _dash.AddBinding("<Keyboard>/k");
+        _dash.AddBinding("<Keyboard>/l");
+        _dash.AddBinding("<Mouse>/rightButton");
+        _dash.AddBinding("<Gamepad>/buttonEast");
     }
 
     void OnEnable()
     {
-        _move.Enable(); _jump.Enable(); _attack.Enable();
-        _jump.performed += _ => JumpPressed?.Invoke();
-        _jump.canceled += _ => JumpReleased?.Invoke();
-        _attack.performed += _ => AttackPressed?.Invoke();
+        _move.Enable(); _jump.Enable(); _attack.Enable(); _dash.Enable();
+        _jump.performed += OnJumpPerformed;
+        _jump.canceled += OnJumpCanceled;
+        _attack.performed += OnAttackPerformed;
+        _dash.performed += OnDashPerformed;
     }
 
     void OnDisable()
     {
-        _move.Disable(); _jump.Disable(); _attack.Disable();
+        _jump.performed -= OnJumpPerformed;
+        _jump.canceled -= OnJumpCanceled;
+        _attack.performed -= OnAttackPerformed;
+        _dash.performed -= OnDashPerformed;
+        _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable();
     }
+
+    void OnJumpPerformed(InputAction.CallbackContext _) => JumpPressed?.Invoke();
+    void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
+    void OnAttackPerformed(InputAction.CallbackContext _) => AttackPressed?.Invoke();
+    void OnDashPerformed(InputAction.CallbackContext _) => DashPressed?.Invoke();
 
     void Update() => Move = _move.ReadValue<float>();
 }

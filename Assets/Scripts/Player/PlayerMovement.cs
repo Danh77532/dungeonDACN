@@ -24,13 +24,14 @@ public class PlayerMovement : MonoBehaviour
     Vector3 _baseScale;
     public int FacingDirection { get; private set; } = 1;
     public bool IsGrounded { get; private set; }
+    public bool IsDashing { get; set; }
     public Vector2 Velocity => _rb != null ? _rb.linearVelocity : Vector2.zero;
 
     void Awake()
-{
-    _rb = GetComponent<Rigidbody2D>();
-    _baseScale = transform.localScale; // nhớ Scale bạn đã đặt trong Editor
-}
+    {
+        _rb = GetComponent<Rigidbody2D>();
+        _baseScale = transform.localScale; // nho Scale da dat trong Editor
+    }
 
     void OnEnable()
     {
@@ -48,7 +49,7 @@ public class PlayerMovement : MonoBehaviour
     public void Stun(float duration) => _stunUntil = Time.time + duration;
     void FixedUpdate()
     {
-        if (Time.time < _stunUntil) return;
+        if (IsDashing || Time.time < _stunUntil) return;
         float dt = Time.fixedDeltaTime;
         Vector2 v = _rb.linearVelocity; // Unity 2022: dùng _rb.velocity
 
