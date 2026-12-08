@@ -16,9 +16,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] GameObject gameOverPanel;
     [SerializeField] GameObject victoryPanel;
 
-    [Header("On dinh FPS & An toan Demo")]
-    [SerializeField] bool enableVSync = true;
-    [SerializeField] int targetFrameRate = 120;
+    [Header("An toan Demo")]
     [SerializeField] float fallDeathY = -12f;
 
     bool _isPaused;
@@ -36,7 +34,6 @@ public class GameManager : MonoBehaviour
         Instance = this;
 
         ResetRuntimeState();
-        ApplyFrameRateSettings();
 
         if (playerHealth == null)
         {
@@ -87,12 +84,6 @@ public class GameManager : MonoBehaviour
 
         if (IsPauseKeyPressed())
             TogglePause();
-    }
-
-    void ApplyFrameRateSettings()
-    {
-        QualitySettings.vSyncCount = enableVSync ? 1 : 0;
-        Application.targetFrameRate = targetFrameRate;
     }
 
     static void ResetRuntimeState()

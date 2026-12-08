@@ -11542,6 +11542,7 @@ GameObject:
   - component: {fileID: 1574711518}
   - component: {fileID: 1574711517}
   - component: {fileID: 1574711519}
+  - component: {fileID: 1574711520}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -11565,8 +11566,6 @@ MonoBehaviour:
   pausePanel: {fileID: 563068806}
   gameOverPanel: {fileID: 1128919387}
   victoryPanel: {fileID: 885107075}
-  enableVSync: 1
-  targetFrameRate: 120
   fallDeathY: -12
 --- !u!4 &1574711518
 Transform:
@@ -11604,6 +11603,20 @@ MonoBehaviour:
   hurtShakeDuration: 0.16
   killShakeIntensity: 0.3
   killShakeDuration: 0.16
+--- !u!114 &1574711520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1574711516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dceaf32517b680849b610b010482e42c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FrameRateSetup
+  enableVSync: 1
+  targetFrameRate: 60
 --- !u!1 &1601694122
 GameObject:
   m_ObjectHideFlags: 0

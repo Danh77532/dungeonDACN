@@ -6,7 +6,7 @@ public enum EnemyState { Patrol, Chase, Attack, Hurt, Dead }
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
 public class EnemyAI : MonoBehaviour
 {
-    [Header("Tham chiếu")]
+    [Header("Tham chieu")]
     [SerializeField] Transform wallCheck;
     [SerializeField] Transform ledgeCheck;
     [SerializeField] Transform attackPoint;
@@ -14,16 +14,16 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] LayerMask groundLayer;
     [SerializeField] LayerMask playerLayer;
 
-    [Header("Di chuyển")]
+    [Header("Di chuyen")]
     [SerializeField] float patrolSpeed = 2f;
     [SerializeField] float chaseSpeed = 4f;
 
-    [Header("Phát hiện")]
-    [SerializeField] float detectRange = 6f;   // thấy Player trong tầm này thì đuổi
-    [SerializeField] float loseRange = 9f;     // Player chạy xa hơn thì bỏ cuộc
-    [SerializeField] float attackRange = 1.2f; // vào tầm này thì đánh
+    [Header("Phat hien")]
+    [SerializeField] float detectRange = 6f;   // thay Player trong tam nay thi duoi
+    [SerializeField] float loseRange = 9f;     // Player chay xa hon thi bo cuoc
+    [SerializeField] float attackRange = 1.2f; // vao tam nay thi danh
 
-    [Header("Tấn công")]
+    [Header("Tan cong")]
     [SerializeField] int attackDamage = 10;
     [SerializeField] float attackRadius = 0.7f;
     [SerializeField] float windupTime = 0.35f;
@@ -31,10 +31,10 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] float attackCooldown = 1f;
     [SerializeField] float knockbackForce = 7f;
 
-    [Header("Bị đánh")]
+    [Header("Bi danh")]
     [SerializeField] float hurtTime = 0.3f;
 
-    [Header("Chỉ để xem khi Play")]
+    [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
 
     Rigidbody2D _rb;
@@ -76,7 +76,7 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    // ---------- Các trạng thái ----------
+    // ---------- Cac trang thai ----------
 
     void DoPatrol()
     {
@@ -122,7 +122,7 @@ public class EnemyAI : MonoBehaviour
     {
         _state = EnemyState.Attack;
 
-        sprite.color = Color.yellow;               // báo hiệu cho người chơi né
+        sprite.color = Color.yellow;               // bao hieu cho nguoi choi ne
         yield return new WaitForSeconds(windupTime);
         sprite.color = Color.white;
 
@@ -145,16 +145,16 @@ public class EnemyAI : MonoBehaviour
         _state = EnemyState.Chase;
     }
 
-    // ---------- Sự kiện từ Health ----------
+    // ---------- Su kien tu Health ----------
 
     void OnDamaged(DamageInfo info)
     {
         if (_state == EnemyState.Dead) return;
 
         if (_attackRoutine != null) { StopCoroutine(_attackRoutine); _attackRoutine = null; }
-        if (info.Source != null) _target = info.Source.transform; // bị đánh thì quay lại đuổi
+        if (info.Source != null) _target = info.Source.transform; // bi danh thi quay lai duoi
 
-        _rb.linearVelocity = info.Knockback; // Unity 2022: dùng velocity
+        _rb.linearVelocity = info.Knockback;
         _hurtTimer = hurtTime;
         _state = EnemyState.Hurt;
         StartCoroutine(Flash());
@@ -173,7 +173,7 @@ public class EnemyAI : MonoBehaviour
         sprite.color = Color.white;
     }
 
-    // ---------- Hàm phụ ----------
+    // ---------- Ham phu ----------
 
     bool FindPlayer()
     {
@@ -201,7 +201,7 @@ public class EnemyAI : MonoBehaviour
     void Flip(int dir)
     {
         _facing = dir;
-        transform.localScale = new Vector3(dir, 1f, 1f); // các child tự quay theo
+        transform.localScale = new Vector3(dir, 1f, 1f); // cac child tu quay theo
     }
 
     void OnDrawGizmosSelected()

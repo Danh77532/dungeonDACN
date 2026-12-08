@@ -29,7 +29,7 @@ public class DummyEnemy : MonoBehaviour
 
     void OnDamaged(DamageInfo info)
     {
-        _rb.linearVelocity = info.Knockback; // Unity 2022: dùng _rb.velocity
+        _rb.linearVelocity = info.Knockback;
         StartCoroutine(Flash());
     }
 

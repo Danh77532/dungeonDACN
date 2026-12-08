@@ -96,6 +96,7 @@ public class PlayerDash : MonoBehaviour
 
         float elapsed = 0f;
         float nextGhost = 0f;
+        var waitFixed = new WaitForFixedUpdate();
 
         while (elapsed < dashDuration && _health.Current > 0)
         {
@@ -107,8 +108,8 @@ public class PlayerDash : MonoBehaviour
                 nextGhost += ghostInterval;
             }
 
-            elapsed += Time.deltaTime;
-            yield return null;
+            elapsed += Time.fixedDeltaTime;
+            yield return waitFixed;
         }
 
         if (animator != null && animator.HasState(0, IdleHash))

@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
 public class RangedEnemyAI : MonoBehaviour
 {
-    [Header("Tham chiếu")]
+    [Header("Tham chieu")]
     [SerializeField] Transform wallCheck;
     [SerializeField] Transform ledgeCheck;
     [SerializeField] Transform firePoint;
@@ -13,19 +13,19 @@ public class RangedEnemyAI : MonoBehaviour
     [SerializeField] LayerMask groundLayer;
     [SerializeField] LayerMask playerLayer;
 
-    [Header("Di chuyển & Phát hiện")]
+    [Header("Di chuyen & Phat hien")]
     [SerializeField] float patrolSpeed = 1.8f;
     [SerializeField] float detectRange = 8f;
     [SerializeField] float loseRange = 11f;
 
-    [Header("Bắn đạn")]
+    [Header("Ban dan")]
     [SerializeField] float windupTime = 0.4f;
     [SerializeField] float fireCooldown = 1.8f;
 
-    [Header("Bị đánh")]
+    [Header("Bi danh")]
     [SerializeField] float hurtTime = 0.25f;
 
-    [Header("Chỉ để xem khi Play")]
+    [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
 
     Rigidbody2D _rb;
@@ -108,7 +108,7 @@ public class RangedEnemyAI : MonoBehaviour
     {
         _state = EnemyState.Attack;
 
-        sprite.color = Color.yellow; // Nháy vàng báo hiệu sắp bắn
+        sprite.color = Color.yellow; // Nhay vang bao hieu sap ban
         yield return new WaitForSeconds(windupTime);
         sprite.color = _baseColor;
 

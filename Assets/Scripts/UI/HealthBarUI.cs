@@ -6,7 +6,7 @@ public class HealthBarUI : MonoBehaviour
 {
     [SerializeField] Health targetHealth;
     [SerializeField] Image fillImage;
-    [SerializeField] TMP_Text hpText; // Không bắt buộc, để trống cũng chạy bình thường
+    [SerializeField] TMP_Text hpText; // Khong bat buoc, de trong cung chay binh thuong
 
     void OnEnable()
     {

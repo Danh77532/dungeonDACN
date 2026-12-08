@@ -51,7 +51,7 @@ public class PlayerMovement : MonoBehaviour
     {
         if (IsDashing || Time.time < _stunUntil) return;
         float dt = Time.fixedDeltaTime;
-        Vector2 v = _rb.linearVelocity; // Unity 2022: dùng _rb.velocity
+        Vector2 v = _rb.linearVelocity;
 
         bool grounded = v.y <= 0.01f &&
             Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer);
@@ -60,10 +60,10 @@ public class PlayerMovement : MonoBehaviour
         _coyote = grounded ? coyoteTime : _coyote - dt;
         _jumpBuffer -= dt;
 
-        // Ngang
+        // Di chuyen ngang
         v.x = Mathf.MoveTowards(v.x, input.Move * moveSpeed, acceleration * dt);
 
-        // Nhảy
+        // Nhay
         if (_jumpBuffer > 0f && _coyote > 0f)
         {
             v.y = jumpSpeed;
@@ -75,7 +75,7 @@ public class PlayerMovement : MonoBehaviour
 
         _rb.linearVelocity = v;
 
-        // Quay mặt
+        // Quay mat
         if (Mathf.Abs(input.Move) > 0.01f)
         {
             FacingDirection = input.Move > 0 ? 1 : -1;

@@ -9,15 +9,27 @@ public class PlayerAnimation : MonoBehaviour
     PlayerMovement _movement;
 
     static readonly int SpeedHash = Animator.StringToHash("Speed");
-    static readonly int IsGroundedHash = Animator.StringToHash("isGrounded");
+    static readonly int IsGroundHash = Animator.StringToHash("IsGround");
     static readonly int YVelocityHash = Animator.StringToHash("yVelocity");
     static readonly int AttackHash = Animator.StringToHash("Attack");
+
+    bool _hasIsGround;
+    bool _hasYVelocity;
 
     void Awake()
     {
         _movement = GetComponent<PlayerMovement>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (melee == null) melee = GetComponent<MeleeAttack>();
+
+        if (animator != null)
+        {
+            foreach (var p in animator.parameters)
+            {
+                if (p.nameHash == IsGroundHash) _hasIsGround = true;
+                else if (p.nameHash == YVelocityHash) _hasYVelocity = true;
+            }
+        }
     }
 
     void OnEnable()
@@ -32,24 +44,24 @@ public class PlayerAnimation : MonoBehaviour
 
     void Update()
     {
-        if (animator == null) return;
+        if (animator == null || _movement.IsDashing) return;
 
-        // Vận tốc ngang (dùng cho Walk / Run)
+        // Van toc ngang (dung cho Walk / Run)
         float speed = Mathf.Abs(_movement.Velocity.x);
         animator.SetFloat(SpeedHash, speed);
 
-        // Trạng thái chạm đất
-        animator.SetBool(IsGroundedHash, _movement.IsGrounded);
+        // Trang thai cham dat
+        if (_hasIsGround)
+            animator.SetBool(IsGroundHash, _movement.IsGrounded);
 
-        // Vận tốc dọc (dùng để phân biệt Jump và Fall)
-        animator.SetFloat(YVelocityHash, _movement.Velocity.y);
+        // Van toc doc (phan biet Jump va Fall)
+        if (_hasYVelocity)
+            animator.SetFloat(YVelocityHash, _movement.Velocity.y);
     }
 
     void TriggerAttack()
     {
-        if (animator != null)
-        {
+        if (animator != null && !_movement.IsDashing)
             animator.SetTrigger(AttackHash);
-        }
     }
 }
