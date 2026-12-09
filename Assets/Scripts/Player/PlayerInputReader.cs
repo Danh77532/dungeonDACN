@@ -9,8 +9,9 @@ public class PlayerInputReader : MonoBehaviour
     public event Action JumpReleased;
     public event Action AttackPressed;
     public event Action DashPressed;
+    public event Action InteractPressed;
 
-    InputAction _move, _jump, _attack, _dash;
+    InputAction _move, _jump, _attack, _dash, _interact;
 
     void Awake()
     {
@@ -33,15 +34,19 @@ public class PlayerInputReader : MonoBehaviour
         _dash.AddBinding("<Keyboard>/l");
         _dash.AddBinding("<Mouse>/rightButton");
         _dash.AddBinding("<Gamepad>/buttonEast");
+
+        _interact = new InputAction("Interact", InputActionType.Button, "<Keyboard>/e");
+        _interact.AddBinding("<Gamepad>/buttonNorth");
     }
 
     void OnEnable()
     {
-        _move.Enable(); _jump.Enable(); _attack.Enable(); _dash.Enable();
+        _move.Enable(); _jump.Enable(); _attack.Enable(); _dash.Enable(); _interact.Enable();
         _jump.performed += OnJumpPerformed;
         _jump.canceled += OnJumpCanceled;
         _attack.performed += OnAttackPerformed;
         _dash.performed += OnDashPerformed;
+        _interact.performed += OnInteractPerformed;
     }
 
     void OnDisable()
@@ -50,13 +55,15 @@ public class PlayerInputReader : MonoBehaviour
         _jump.canceled -= OnJumpCanceled;
         _attack.performed -= OnAttackPerformed;
         _dash.performed -= OnDashPerformed;
-        _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable();
+        _interact.performed -= OnInteractPerformed;
+        _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable(); _interact.Disable();
     }
 
     void OnJumpPerformed(InputAction.CallbackContext _) => JumpPressed?.Invoke();
     void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
     void OnAttackPerformed(InputAction.CallbackContext _) => AttackPressed?.Invoke();
     void OnDashPerformed(InputAction.CallbackContext _) => DashPressed?.Invoke();
+    void OnInteractPerformed(InputAction.CallbackContext _) => InteractPressed?.Invoke();
 
     void Update() => Move = _move.ReadValue<float>();
 }

@@ -6,6 +6,10 @@ public class Health : MonoBehaviour, IDamageable
     [SerializeField] int maxHealth = 100;
     [SerializeField] float invincibleTime = 0f; // 0 = khong co i-frame
 
+    [Header("Hieu ung trung don (tuy chon)")]
+    [SerializeField] GameObject hitVfxPrefab;
+    [SerializeField] float hitVfxLifetime = 0.5f;
+
     float _invincibleUntil;
 
     public int Current { get; private set; }
@@ -26,6 +30,15 @@ public class Health : MonoBehaviour, IDamageable
             _invincibleUntil = until;
     }
 
+    public void Heal(int amount)
+    {
+        if (amount <= 0 || Current <= 0) return;
+        int prev = Current;
+        Current = Mathf.Min(maxHealth, Current + amount);
+        if (Current != prev)
+            Changed?.Invoke(Current, maxHealth);
+    }
+
     public void TakeDamage(DamageInfo info)
     {
         if (Current <= 0) return;
@@ -33,6 +46,13 @@ public class Health : MonoBehaviour, IDamageable
 
         _invincibleUntil = Time.time + invincibleTime;
         Current = Mathf.Max(0, Current - info.Amount);
+
+        if (hitVfxPrefab != null)
+        {
+            var vfx = Instantiate(hitVfxPrefab, transform.position, Quaternion.identity);
+            Destroy(vfx, hitVfxLifetime);
+        }
+
         Changed?.Invoke(Current, maxHealth);
         Damaged?.Invoke(info);
         if (Current == 0) Died?.Invoke();

@@ -35,8 +35,11 @@ public class PlayerReaction : MonoBehaviour
     {
         movement.Stun(stunTime);
         _rb.linearVelocity = info.Knockback;
-        if (CombatFeedback.Instance != null)
-            CombatFeedback.Instance.PlayPlayerHurt(transform.position);
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.DoHitstop(0.05f);
+            GameFeelManager.Instance.DoCameraShake(0.35f);
+        }
         StartCoroutine(Blink(_health.InvincibleTime));
     }
 

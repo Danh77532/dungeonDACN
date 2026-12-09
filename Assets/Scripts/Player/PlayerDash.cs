@@ -9,16 +9,17 @@ public class PlayerDash : MonoBehaviour
     [SerializeField] SpriteRenderer sprite;
     [SerializeField] Animator animator;
 
-    [Header("Thong so Dash / Roll (kieu Dead Cells)")]
+    [Header("Thong so Dash / Roll")]
     [SerializeField] float dashSpeed = 20f;
     [SerializeField] float dashDuration = 0.18f;
-    [SerializeField] float iFrameDuration = 0.26f;
-    [SerializeField] float dashCooldown = 0.55f;
+    [SerializeField] float iFrameDuration = 0.25f;
+    [SerializeField] float dashCooldown = 0.6f;
 
-    [Header("Bong mo Afterimage")]
-    [SerializeField] Color ghostColor = new Color(0.35f, 0.85f, 1f, 0.65f);
-    [SerializeField] float ghostInterval = 0.04f;
-    [SerializeField] float ghostFadeTime = 0.18f;
+    [Header("Hieu ung mo Sprite & Bong mo")]
+    [Range(0.2f, 1f)] [SerializeField] float dashAlpha = 0.55f;
+    [SerializeField] Color ghostColor = new Color(0.35f, 0.85f, 1f, 0.55f);
+    [SerializeField] float ghostInterval = 0.045f;
+    [SerializeField] float ghostFadeTime = 0.16f;
 
     static readonly int SlideHash = Animator.StringToHash("Player_Slide");
     static readonly int IdleHash = Animator.StringToHash("Player_Idle");
@@ -68,7 +69,7 @@ public class PlayerDash : MonoBehaviour
 
     void TryDash()
     {
-        if (Time.timeScale <= 0f) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
         if (_movement.IsDashing || _health.Current <= 0) return;
         if (Time.time < _nextDashTime) return;
 
@@ -80,9 +81,9 @@ public class PlayerDash : MonoBehaviour
         _movement.IsDashing = true;
         _nextDashTime = Time.time + dashCooldown;
 
-        // Bat i-frames va tam thoi di xuyen qua than quai / Boss
         _health.SetInvincible(iFrameDuration);
         SetEnemyPassThrough(true);
+        SetSpriteAlpha(dashAlpha);
 
         int dir = Mathf.Abs(input.Move) > 0.01f
             ? (input.Move > 0f ? 1 : -1)
@@ -117,6 +118,7 @@ public class PlayerDash : MonoBehaviour
 
         _rb.gravityScale = _baseGravity;
         _rb.linearVelocity = new Vector2(dir * 6f, 0f);
+        SetSpriteAlpha(1f);
         SetEnemyPassThrough(false);
         _movement.IsDashing = false;
     }
@@ -125,9 +127,18 @@ public class PlayerDash : MonoBehaviour
     {
         if (_rb != null && _baseGravity > 0f)
             _rb.gravityScale = _baseGravity;
+        SetSpriteAlpha(1f);
         SetEnemyPassThrough(false);
         if (_movement != null)
             _movement.IsDashing = false;
+    }
+
+    void SetSpriteAlpha(float alpha)
+    {
+        if (sprite == null) return;
+        Color c = sprite.color;
+        c.a = alpha;
+        sprite.color = c;
     }
 
     void SetEnemyPassThrough(bool ignore)

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3421049569119241027}
   - component: {fileID: 4331765603740500333}
   - component: {fileID: 5918740448198579976}
+  - component: {fileID: 6758704013523210163}
   m_Layer: 7
   m_Name: RangedEnemy
   m_TagString: Untagged
@@ -187,6 +188,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 100
   invincibleTime: 0
+  hitVfxPrefab: {fileID: 6840998913238905349, guid: af36f09e0ade4e140bc7601fb37628fc, type: 3}
+  hitVfxLifetime: 0.5
 --- !u!114 &5918740448198579976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,6 +220,27 @@ MonoBehaviour:
   fireCooldown: 1.8
   hurtTime: 0.25
   _state: 0
+--- !u!114 &6758704013523210163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299421829837283261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0db5eca9f71c584ea74d91ed88562f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LootDrop
+  lootPrefabs:
+  - {fileID: 784952091719193962, guid: a52fcaa9583c4e44eaaefce6e1fd12d9, type: 3}
+  - {fileID: 784952091719193962, guid: a52fcaa9583c4e44eaaefce6e1fd12d9, type: 3}
+  - {fileID: 7985854631940195907, guid: 65acda29a1db05649b83384a45873afc, type: 3}
+  dropChance: 0.85
+  minCount: 1
+  maxCount: 2
+  popSpreadX: 2.5
+  popForceY: 5.5
 --- !u!1 &7642339639201103611
 GameObject:
   m_ObjectHideFlags: 0

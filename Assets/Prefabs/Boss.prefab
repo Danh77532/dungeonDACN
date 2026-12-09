@@ -380,6 +380,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 300
   invincibleTime: 0
+  hitVfxPrefab: {fileID: 6840998913238905349, guid: af36f09e0ade4e140bc7601fb37628fc, type: 3}
+  hitVfxLifetime: 0.5
 --- !u!114 &8741620799082298018
 MonoBehaviour:
   m_ObjectHideFlags: 0

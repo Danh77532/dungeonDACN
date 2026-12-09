@@ -201,6 +201,11 @@ public class BossAI : MonoBehaviour
             _isEnraged = true;
             _baseColor = new Color(1f, 0.3f, 0.3f);
             if (sprite != null) sprite.color = _baseColor;
+            if (GameFeelManager.Instance != null)
+            {
+                GameFeelManager.Instance.DoHitstop(0.07f);
+                GameFeelManager.Instance.DoCameraShake(0.5f);
+            }
         }
 
         if (_state != BossState.Attack) StartCoroutine(Flash());

@@ -18,7 +18,7 @@ public class MeleeAttack : MonoBehaviour
 
     void Attack()
     {
-        if (Time.timeScale <= 0f) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
         if (Time.time < _nextAttackTime) return;
         _nextAttackTime = Time.time + cooldown;
         OnAttack?.Invoke();
@@ -42,15 +42,13 @@ public class MeleeAttack : MonoBehaviour
             });
 
             hitAny = true;
-            if (CombatFeedback.Instance != null)
-            {
-                Vector3 sparkPos = hit.bounds.ClosestPoint(attackPoint.position);
-                CombatFeedback.Instance.SpawnSparks(sparkPos);
-            }
         }
 
-        if (hitAny && CombatFeedback.Instance != null)
-            CombatFeedback.Instance.PlayMeleeImpact();
+        if (hitAny && GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.DoHitstop(0.04f);
+            GameFeelManager.Instance.DoCameraShake(0.18f);
+        }
     }
 
     void OnDrawGizmosSelected()

@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 8119067525250632943}
   - component: {fileID: 4628487088322103590}
   m_Layer: 0
-  m_Name: HitSparkVFX
+  m_Name: HitSparks
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

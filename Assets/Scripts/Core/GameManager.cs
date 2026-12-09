@@ -148,6 +148,22 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
+    public void Retry() => RestartGame();
+
+    public void PlayAgain() => RestartGame();
+
+    public void LoadScene(int buildIndex)
+    {
+        ResetRuntimeState();
+        SceneManager.LoadScene(buildIndex);
+    }
+
+    public void LoadScene(string sceneName)
+    {
+        ResetRuntimeState();
+        SceneManager.LoadScene(sceneName);
+    }
+
     public void QuitGame()
     {
         ResetRuntimeState();
