@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Rendering.Universal;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
 public class BossAI : MonoBehaviour
@@ -34,6 +35,14 @@ public class BossAI : MonoBehaviour
     [Header("Hoi chieu")]
     [SerializeField] float attackCooldown = 1.6f;
 
+    [Header("Hao quang & Lua Pha 2 (tuy chon)")]
+    [SerializeField] Light2D bossAuraLight;
+    [SerializeField] ParticleSystem phase2AuraVfx;
+    [SerializeField] Color phase2AuraColor = new Color(1f, 0.16f, 0.12f, 1f);
+    [SerializeField] float phase1AuraIntensity = 0.45f;
+    [SerializeField] float phase2AuraIntensity = 2.6f;
+    [SerializeField] float phase2AuraRadius = 4.8f;
+
     [Header("Su kien khi ha Boss")]
     [SerializeField] UnityEvent onBossDied;
 
@@ -58,6 +67,16 @@ public class BossAI : MonoBehaviour
     void Start()
     {
         if (bossHealthBarUI != null) bossHealthBarUI.SetActive(false);
+
+        if (bossAuraLight != null)
+        {
+            bossAuraLight.intensity = phase1AuraIntensity;
+            if (bossAuraLight.TryGetComponent(out TorchFlicker2D flicker))
+                flicker.SetBaseValues(phase1AuraIntensity, bossAuraLight.pointLightOuterRadius);
+        }
+
+        if (phase2AuraVfx != null)
+            phase2AuraVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
     void OnEnable()
@@ -198,17 +217,36 @@ public class BossAI : MonoBehaviour
 
         if (!_isEnraged && _maxHealth > 0 && _health.Current <= _maxHealth / 2)
         {
-            _isEnraged = true;
-            _baseColor = new Color(1f, 0.3f, 0.3f);
-            if (sprite != null) sprite.color = _baseColor;
-            if (GameFeelManager.Instance != null)
-            {
-                GameFeelManager.Instance.DoHitstop(0.07f);
-                GameFeelManager.Instance.DoCameraShake(0.5f);
-            }
+            EnterPhase2();
         }
 
         if (_state != BossState.Attack) StartCoroutine(Flash());
+    }
+
+    void EnterPhase2()
+    {
+        _isEnraged = true;
+        _baseColor = new Color(1f, 0.3f, 0.3f);
+        if (sprite != null) sprite.color = _baseColor;
+
+        if (bossAuraLight != null)
+        {
+            bossAuraLight.enabled = true;
+            bossAuraLight.color = phase2AuraColor;
+            bossAuraLight.intensity = phase2AuraIntensity;
+            bossAuraLight.pointLightOuterRadius = phase2AuraRadius;
+            if (bossAuraLight.TryGetComponent(out TorchFlicker2D flicker))
+                flicker.SetBaseValues(phase2AuraIntensity, phase2AuraRadius);
+        }
+
+        if (phase2AuraVfx != null && !phase2AuraVfx.isPlaying)
+            phase2AuraVfx.Play();
+
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.DoHitstop(0.07f);
+            GameFeelManager.Instance.DoCameraShake(0.5f);
+        }
     }
 
     void OnDied()

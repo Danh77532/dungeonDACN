@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 4331765603740500333}
   - component: {fileID: 5918740448198579976}
   - component: {fileID: 6758704013523210163}
+  - component: {fileID: 1496104854942518444}
+  - component: {fileID: 6351351579792360341}
   m_Layer: 7
   m_Name: RangedEnemy
   m_TagString: Untagged
@@ -241,6 +243,40 @@ MonoBehaviour:
   maxCount: 2
   popSpreadX: 2.5
   popForceY: 5.5
+--- !u!114 &1496104854942518444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299421829837283261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f9b8d0a858b6f144a44f28f69802d66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageFlash
+  targetRenderers:
+  - {fileID: 2184016188127548517}
+  - {fileID: 20992200289207355}
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashDuration: 0.08
+--- !u!114 &6351351579792360341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299421829837283261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d142008ffa7eb5746a80d3003769137a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAlertUI
+  alertText: {fileID: 0}
+  headOffset: {x: 0, y: 1.45, z: 0}
+  showDuration: 0.8
+  alertColor: {r: 1, g: 0.25, b: 0.15, a: 1}
+  questionColor: {r: 1, g: 0.88, b: 0.25, a: 1}
 --- !u!1 &7642339639201103611
 GameObject:
   m_ObjectHideFlags: 0

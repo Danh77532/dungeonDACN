@@ -47,6 +47,15 @@ public class PlayerMovement : MonoBehaviour
     void OnJumpPressed()  => _jumpBuffer = jumpBufferTime;
     void OnJumpReleased() => _cutJump = true;
     public void Stun(float duration) => _stunUntil = Time.time + duration;
+
+    public void ConsumeJumpForDrop(float downwardSpeed = -4.5f)
+    {
+        _jumpBuffer = 0f;
+        _coyote = 0f;
+        _cutJump = false;
+        if (_rb != null)
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, Mathf.Min(_rb.linearVelocity.y, downwardSpeed));
+    }
     void FixedUpdate()
     {
         if (IsDashing || Time.time < _stunUntil) return;

@@ -34,8 +34,16 @@ public class EnemyAI : MonoBehaviour
     [Header("Bi danh")]
     [SerializeField] float hurtTime = 0.3f;
 
+    [Header("Bien the Khien chan truoc (Dead Cells)")]
+    [SerializeField] bool hasFrontShield;
+    [SerializeField] float shieldTurnDelay = 0.45f;
+    [SerializeField] GameObject shieldVisual;
+
     [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
+
+    public EnemyState CurrentState => _state;
+    public bool HasFrontShield => hasFrontShield;
 
     Rigidbody2D _rb;
     Health _health;
@@ -44,22 +52,28 @@ public class EnemyAI : MonoBehaviour
     int _facing = 1;
     float _hurtTimer;
     float _nextAttackTime;
+    float _turnTimer;
+    EnemyAlertUI _alertUI;
 
     void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
         _health = GetComponent<Health>();
+        _alertUI = GetComponent<EnemyAlertUI>();
         if (sprite == null) sprite = GetComponent<SpriteRenderer>();
+        if (shieldVisual != null) shieldVisual.SetActive(hasFrontShield);
     }
 
     void OnEnable()
     {
+        _health.DamageFilter += FilterFrontShieldDamage;
         _health.Damaged += OnDamaged;
         _health.Died += OnDied;
     }
 
     void OnDisable()
     {
+        _health.DamageFilter -= FilterFrontShieldDamage;
         _health.Damaged -= OnDamaged;
         _health.Died -= OnDied;
     }
@@ -97,7 +111,26 @@ public class EnemyAI : MonoBehaviour
         }
 
         float dx = _target.position.x - transform.position.x;
-        if (Mathf.Abs(dx) > 0.1f && Mathf.Sign(dx) != _facing) Flip((int)Mathf.Sign(dx));
+        if (Mathf.Abs(dx) > 0.1f && Mathf.Sign(dx) != _facing)
+        {
+            if (hasFrontShield)
+            {
+                _turnTimer += Time.fixedDeltaTime;
+                if (_turnTimer >= shieldTurnDelay)
+                {
+                    _turnTimer = 0f;
+                    Flip((int)Mathf.Sign(dx));
+                }
+            }
+            else
+            {
+                Flip((int)Mathf.Sign(dx));
+            }
+        }
+        else
+        {
+            _turnTimer = 0f;
+        }
 
         if (Mathf.Abs(dx) <= attackRange)
         {
@@ -146,6 +179,31 @@ public class EnemyAI : MonoBehaviour
     }
 
     // ---------- Su kien tu Health ----------
+
+    bool FilterFrontShieldDamage(DamageInfo info)
+    {
+        if (!hasFrontShield || _state == EnemyState.Dead) return true;
+        if (info.Amount >= 9999 || info.Source == null) return true;
+
+        float attackerDx = info.Source.transform.position.x - transform.position.x;
+        bool hitFromFront = (attackerDx * _facing) > -0.05f;
+        if (!hitFromFront) return true;
+
+        // Chan don truc dien tu phia truoc -> bat nguoc nhe & bao BLOCK de Player Dash ra sau lung
+        _target = info.Source.transform;
+        _turnTimer = 0f;
+        if (_rb != null)
+            _rb.linearVelocity = new Vector2(-_facing * 2.2f, _rb.linearVelocity.y);
+
+        if (_alertUI == null) _alertUI = GetComponent<EnemyAlertUI>();
+        if (_alertUI != null)
+            _alertUI.ShowSymbol("BLOCK!", new Color(0.35f, 0.92f, 1f, 1f));
+
+        if (GameFeelManager.Instance != null)
+            GameFeelManager.Instance.DoCameraShake(0.12f);
+
+        return false;
+    }
 
     void OnDamaged(DamageInfo info)
     {

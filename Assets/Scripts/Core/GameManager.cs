@@ -68,6 +68,14 @@ public class GameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
+
+        if (playerHealth != null &&
+            CheckpointShrine.TryGetRespawnPoint(SceneManager.GetActiveScene().buildIndex, out Vector3 respawnPos))
+        {
+            playerHealth.transform.position = respawnPos;
+            if (playerHealth.TryGetComponent(out Rigidbody2D rb))
+                rb.linearVelocity = Vector2.zero;
+        }
     }
 
     void Update()

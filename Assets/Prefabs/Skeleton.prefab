@@ -208,6 +208,8 @@ GameObject:
   - component: {fileID: 8993729096560436831}
   - component: {fileID: 3474336961316187821}
   - component: {fileID: 5012307847112699015}
+  - component: {fileID: 4646061220508836466}
+  - component: {fileID: 1477786281841402844}
   m_Layer: 7
   m_Name: Skeleton
   m_TagString: Untagged
@@ -439,6 +441,40 @@ MonoBehaviour:
   maxCount: 2
   popSpreadX: 2.5
   popForceY: 5.5
+--- !u!114 &4646061220508836466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7863659010324890191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f9b8d0a858b6f144a44f28f69802d66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageFlash
+  targetRenderers:
+  - {fileID: 4353488791066831429}
+  - {fileID: 7905174177343164650}
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashDuration: 0.08
+--- !u!114 &1477786281841402844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7863659010324890191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d142008ffa7eb5746a80d3003769137a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAlertUI
+  alertText: {fileID: 0}
+  headOffset: {x: 0, y: 1.45, z: 0}
+  showDuration: 0.8
+  alertColor: {r: 1, g: 0.25, b: 0.15, a: 1}
+  questionColor: {r: 1, g: 0.88, b: 0.25, a: 1}
 --- !u!1 &8954545617892263850
 GameObject:
   m_ObjectHideFlags: 0

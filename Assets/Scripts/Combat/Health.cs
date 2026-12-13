@@ -20,6 +20,7 @@ public class Health : MonoBehaviour, IDamageable
     public event Action<int, int> Changed;
     public event Action<DamageInfo> Damaged;
     public event Action Died;
+    public event Func<DamageInfo, bool> DamageFilter;
 
     void Awake() => Current = maxHealth;
 
@@ -43,6 +44,15 @@ public class Health : MonoBehaviour, IDamageable
     {
         if (Current <= 0) return;
         if (IsInvincible) return;
+
+        if (DamageFilter != null)
+        {
+            foreach (Func<DamageInfo, bool> filter in DamageFilter.GetInvocationList())
+            {
+                if (!filter(info))
+                    return;
+            }
+        }
 
         _invincibleUntil = Time.time + invincibleTime;
         Current = Mathf.Max(0, Current - info.Amount);

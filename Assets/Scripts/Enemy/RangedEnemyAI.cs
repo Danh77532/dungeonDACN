@@ -28,6 +28,8 @@ public class RangedEnemyAI : MonoBehaviour
     [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
 
+    public EnemyState CurrentState => _state;
+
     Rigidbody2D _rb;
     Health _health;
     Transform _target;
