@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
 public class BossAI : MonoBehaviour
@@ -35,13 +36,13 @@ public class BossAI : MonoBehaviour
     [Header("Hoi chieu")]
     [SerializeField] float attackCooldown = 1.6f;
 
-    [Header("Hao quang & Lua Pha 2 (tuy chon)")]
-    [SerializeField] Light2D bossAuraLight;
-    [SerializeField] ParticleSystem phase2AuraVfx;
-    [SerializeField] Color phase2AuraColor = new Color(1f, 0.16f, 0.12f, 1f);
-    [SerializeField] float phase1AuraIntensity = 0.45f;
-    [SerializeField] float phase2AuraIntensity = 2.6f;
-    [SerializeField] float phase2AuraRadius = 4.8f;
+    [Header("Hao quang & VFX Pha 2 (tuy chon)")]
+    [FormerlySerializedAs("bossAuraLight")]
+    [SerializeField] Light2D phase2Light;
+    [FormerlySerializedAs("phase2AuraVfx")]
+    [SerializeField] ParticleSystem phase2Vfx;
+    [SerializeField] Color phase2LightColor = new Color(1f, 0.16f, 0.12f, 1f);
+    [SerializeField] float phase2LightIntensity = 2.6f;
 
     [Header("Su kien khi ha Boss")]
     [SerializeField] UnityEvent onBossDied;
@@ -68,15 +69,11 @@ public class BossAI : MonoBehaviour
     {
         if (bossHealthBarUI != null) bossHealthBarUI.SetActive(false);
 
-        if (bossAuraLight != null)
-        {
-            bossAuraLight.intensity = phase1AuraIntensity;
-            if (bossAuraLight.TryGetComponent(out TorchFlicker2D flicker))
-                flicker.SetBaseValues(phase1AuraIntensity, bossAuraLight.pointLightOuterRadius);
-        }
+        if (phase2Light != null)
+            phase2Light.enabled = false;
 
-        if (phase2AuraVfx != null)
-            phase2AuraVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (phase2Vfx != null)
+            phase2Vfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 
     void OnEnable()
@@ -229,18 +226,24 @@ public class BossAI : MonoBehaviour
         _baseColor = new Color(1f, 0.3f, 0.3f);
         if (sprite != null) sprite.color = _baseColor;
 
-        if (bossAuraLight != null)
+        if (phase2Light != null)
         {
-            bossAuraLight.enabled = true;
-            bossAuraLight.color = phase2AuraColor;
-            bossAuraLight.intensity = phase2AuraIntensity;
-            bossAuraLight.pointLightOuterRadius = phase2AuraRadius;
-            if (bossAuraLight.TryGetComponent(out TorchFlicker2D flicker))
-                flicker.SetBaseValues(phase2AuraIntensity, phase2AuraRadius);
+            if (!phase2Light.gameObject.activeSelf)
+                phase2Light.gameObject.SetActive(true);
+            phase2Light.enabled = true;
+            phase2Light.color = phase2LightColor;
+            phase2Light.intensity = phase2LightIntensity;
+            if (phase2Light.TryGetComponent(out TorchFlicker2D flicker))
+                flicker.SetBaseValues(phase2LightIntensity, phase2Light.pointLightOuterRadius);
         }
 
-        if (phase2AuraVfx != null && !phase2AuraVfx.isPlaying)
-            phase2AuraVfx.Play();
+        if (phase2Vfx != null)
+        {
+            if (!phase2Vfx.gameObject.activeSelf)
+                phase2Vfx.gameObject.SetActive(true);
+            if (!phase2Vfx.isPlaying)
+                phase2Vfx.Play();
+        }
 
         if (GameFeelManager.Instance != null)
         {

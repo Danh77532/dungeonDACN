@@ -3,18 +3,17 @@ using UnityEngine.Rendering.Universal;
 
 public class TorchFlicker2D : MonoBehaviour
 {
-    [Header("Tham chieu Light 2D (tu dong tim neu de trong)")]
+    [Header("Tham chieu Light 2D")]
     [SerializeField] Light2D targetLight;
 
-    [Header("Do nhap nhay tu nhien")]
-    [SerializeField] float flickerSpeed = 7.5f;
-    [Range(0f, 0.6f)] [SerializeField] float intensityVariation = 0.22f;
-    [Range(0f, 0.4f)] [SerializeField] float radiusVariation = 0.08f;
+    [Header("Cau hinh nhap nhay")]
+    [SerializeField] float minIntensity = 1.05f;
+    [SerializeField] float maxIntensity = 1.55f;
+    [SerializeField] float flickerSpeed = 6.5f;
+    [Range(0f, 0.35f)] [SerializeField] float radiusVariation = 0.08f;
 
-    float _baseIntensity = 1f;
-    float _baseOuterRadius = 3f;
+    float _baseOuterRadius = 3.5f;
     float _noiseSeed;
-    bool _initialized;
 
     void Awake()
     {
@@ -22,26 +21,20 @@ public class TorchFlicker2D : MonoBehaviour
             targetLight = GetComponent<Light2D>();
 
         _noiseSeed = Random.Range(0f, 100f);
-        CacheBaseValues();
+
+        if (targetLight != null)
+            _baseOuterRadius = targetLight.pointLightOuterRadius;
     }
 
-    void CacheBaseValues()
+    public void SetBaseValues(float baseIntensity, float newOuterRadius)
     {
-        if (targetLight == null) return;
-        _baseIntensity = targetLight.intensity;
-        _baseOuterRadius = targetLight.pointLightOuterRadius;
-        _initialized = true;
-    }
-
-    public void SetBaseValues(float newIntensity, float newOuterRadius)
-    {
-        _baseIntensity = newIntensity;
+        minIntensity = Mathf.Max(0.05f, baseIntensity * 0.85f);
+        maxIntensity = Mathf.Max(minIntensity, baseIntensity * 1.15f);
         _baseOuterRadius = newOuterRadius;
-        _initialized = true;
 
         if (targetLight != null)
         {
-            targetLight.intensity = newIntensity;
+            targetLight.intensity = baseIntensity;
             targetLight.pointLightOuterRadius = newOuterRadius;
         }
     }
@@ -49,15 +42,16 @@ public class TorchFlicker2D : MonoBehaviour
     void Update()
     {
         if (targetLight == null) return;
-        if (!_initialized) CacheBaseValues();
 
         float t = Time.time * flickerSpeed;
-        float n1 = Mathf.PerlinNoise(_noiseSeed, t) * 2f - 1f;
-        float n2 = Mathf.PerlinNoise(_noiseSeed + 37.1f, t * 0.7f) * 2f - 1f;
+        float noiseInt = Mathf.PerlinNoise(_noiseSeed, t);
+        float noiseRad = Mathf.PerlinNoise(_noiseSeed + 31.7f, t * 0.7f) * 2f - 1f;
 
-        targetLight.intensity = Mathf.Max(0.05f, _baseIntensity * (1f + n1 * intensityVariation));
+        float lo = Mathf.Min(minIntensity, maxIntensity);
+        float hi = Mathf.Max(minIntensity, maxIntensity);
+        targetLight.intensity = Mathf.Lerp(lo, hi, noiseInt);
 
         if (targetLight.lightType == Light2D.LightType.Point)
-            targetLight.pointLightOuterRadius = Mathf.Max(0.1f, _baseOuterRadius * (1f + n2 * radiusVariation));
+            targetLight.pointLightOuterRadius = Mathf.Max(0.1f, _baseOuterRadius * (1f + noiseRad * radiusVariation));
     }
 }
