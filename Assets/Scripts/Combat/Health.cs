@@ -10,6 +10,11 @@ public class Health : MonoBehaviour, IDamageable
     [SerializeField] GameObject hitVfxPrefab;
     [SerializeField] float hitVfxLifetime = 0.5f;
 
+    [Header("So sat thuong bay len (tuy chon)")]
+    [SerializeField] GameObject damageTextPrefab;
+    [SerializeField] Vector3 damageTextOffset = Vector3.up * 1.3f;
+    [SerializeField, Min(1)] int strongHitThreshold = 20;
+
     float _invincibleUntil;
 
     public int Current { get; private set; }
@@ -63,8 +68,17 @@ public class Health : MonoBehaviour, IDamageable
             Destroy(vfx, hitVfxLifetime);
         }
 
+        if (info.Amount > 0 && damageTextPrefab != null &&
+            damageTextPrefab.TryGetComponent(out FloatingDamageText template))
+        {
+            var text = Instantiate(template, transform.position + damageTextOffset, Quaternion.identity);
+            text.Show(info.Amount, info.Amount >= strongHitThreshold);
+        }
+
         Changed?.Invoke(Current, maxHealth);
         Damaged?.Invoke(info);
+        if (info.Amount > 0 && TryGetComponent(out DamageFlash flash))
+            flash.Flash();
         if (Current == 0) Died?.Invoke();
     }
 }

@@ -10,82 +10,61 @@ public class DamageFlash : MonoBehaviour
 
     static Material _sharedFlashMat;
 
-    Health _health;
     Material _originalMat;
-    Color _originalColor = Color.white;
+    Color _originalColor;
     Coroutine _flashRoutine;
 
     void Awake()
     {
-        _health = GetComponent<Health>();
-
         if (spriteRenderer == null)
             spriteRenderer = FindVisibleRenderer();
-
-        if (spriteRenderer != null)
-        {
-            _originalMat = spriteRenderer.sharedMaterial;
-            _originalColor = spriteRenderer.color;
-        }
-
-        EnsureFlashMaterial();
-    }
-
-    void OnEnable()
-    {
-        if (_health != null)
-            _health.Damaged += OnDamaged;
     }
 
     void OnDisable()
     {
-        if (_health != null)
-            _health.Damaged -= OnDamaged;
-
+        if (_flashRoutine == null) return;
+        StopCoroutine(_flashRoutine);
         RestoreOriginal();
-    }
-
-    void OnDamaged(DamageInfo info)
-    {
-        if (_health != null && _health.Current <= 0) return;
-        Flash();
     }
 
     public void Flash()
     {
-        if (spriteRenderer == null || !isActiveAndEnabled) return;
+        if (!isActiveAndEnabled || spriteRenderer == null) return;
 
-        if (_flashRoutine == null)
-        {
-            if (spriteRenderer.sharedMaterial != _sharedFlashMat)
-                _originalMat = spriteRenderer.sharedMaterial;
+        EnsureFlashMaterial();
+        if (_flashRoutine == null || spriteRenderer.sharedMaterial != _sharedFlashMat)
+            _originalMat = spriteRenderer.sharedMaterial;
 
-            Color c = spriteRenderer.color;
-            bool isTempHurtRed = c.r > 0.9f && c.g < 0.05f && c.b < 0.05f;
-            _originalColor = isTempHurtRed ? Color.white : c;
-        }
-        else
-        {
+        if (_flashRoutine == null || !HasFlashColor())
+            _originalColor = spriteRenderer.color;
+
+        if (_flashRoutine != null)
             StopCoroutine(_flashRoutine);
-        }
 
+        if (_sharedFlashMat != null)
+            spriteRenderer.sharedMaterial = _sharedFlashMat;
+        SetRgb(flashColor);
         _flashRoutine = StartCoroutine(FlashRoutine());
     }
 
     IEnumerator FlashRoutine()
     {
-        EnsureFlashMaterial();
-
-        if (spriteRenderer != null)
-        {
-            if (_sharedFlashMat != null)
-                spriteRenderer.sharedMaterial = _sharedFlashMat;
-            spriteRenderer.color = flashColor;
-        }
-
         yield return new WaitForSecondsRealtime(flashDuration);
-
         RestoreOriginal();
+    }
+
+    void SetRgb(Color color)
+    {
+        // Dash co the thay doi alpha ngay trong luc nhay mau.
+        color.a = spriteRenderer.color.a;
+        spriteRenderer.color = color;
+    }
+
+    bool HasFlashColor()
+    {
+        Color current = spriteRenderer.color;
+        current.a = flashColor.a;
+        return current == flashColor;
     }
 
     void RestoreOriginal()
@@ -93,11 +72,12 @@ public class DamageFlash : MonoBehaviour
         _flashRoutine = null;
         if (spriteRenderer == null) return;
 
-        if (_originalMat != null)
+        if (_sharedFlashMat != null && spriteRenderer.sharedMaterial == _sharedFlashMat)
             spriteRenderer.sharedMaterial = _originalMat;
 
-        if (spriteRenderer.color == flashColor)
-            spriteRenderer.color = new Color(_originalColor.r, _originalColor.g, _originalColor.b, spriteRenderer.color.a);
+        // Giu mau moi neu Boss da doi pha hoac bat dau ra don.
+        if (HasFlashColor())
+            SetRgb(_originalColor);
     }
 
     SpriteRenderer FindVisibleRenderer()

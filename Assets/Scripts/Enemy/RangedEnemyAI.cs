@@ -110,9 +110,9 @@ public class RangedEnemyAI : MonoBehaviour
     {
         _state = EnemyState.Attack;
 
-        sprite.color = Color.yellow; // Nhay vang bao hieu sap ban
+        if (sprite != null) sprite.color = Color.yellow; // Nhay vang bao hieu sap ban
         yield return new WaitForSeconds(windupTime);
-        sprite.color = _baseColor;
+        if (sprite != null) sprite.color = _baseColor;
 
         if (_target != null && projectilePrefab != null && firePoint != null)
         {
@@ -134,14 +134,15 @@ public class RangedEnemyAI : MonoBehaviour
         {
             StopCoroutine(_shootRoutine);
             _shootRoutine = null;
-            sprite.color = _baseColor;
+            if (sprite != null) sprite.color = _baseColor;
         }
         if (info.Source != null) _target = info.Source.transform;
 
         _rb.linearVelocity = info.Knockback;
         _hurtTimer = hurtTime;
         _state = EnemyState.Hurt;
-        StartCoroutine(Flash());
+        if (!TryGetComponent(out DamageFlash flash) || !flash.isActiveAndEnabled)
+            StartCoroutine(Flash());
     }
 
     void OnDied()
@@ -152,9 +153,9 @@ public class RangedEnemyAI : MonoBehaviour
 
     IEnumerator Flash()
     {
-        sprite.color = Color.red;
+        if (sprite != null) sprite.color = Color.red;
         yield return new WaitForSeconds(0.1f);
-        sprite.color = _baseColor;
+        if (sprite != null) sprite.color = _baseColor;
     }
 
     bool FindPlayer()

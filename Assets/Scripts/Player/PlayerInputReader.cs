@@ -59,7 +59,12 @@ public class PlayerInputReader : MonoBehaviour
         _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable(); _interact.Disable();
     }
 
-    void OnJumpPerformed(InputAction.CallbackContext _) => JumpPressed?.Invoke();
+    void OnJumpPerformed(InputAction.CallbackContext _)
+    {
+        // Xu ly tut san truoc khi gui lenh nhay cho PlayerMovement.
+        if (TryGetComponent(out OneWayDropThrough drop) && drop.TryConsumeJump()) return;
+        JumpPressed?.Invoke();
+    }
     void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
     void OnAttackPerformed(InputAction.CallbackContext _) => AttackPressed?.Invoke();
     void OnDashPerformed(InputAction.CallbackContext _) => DashPressed?.Invoke();

@@ -137,14 +137,33 @@ public class BossAI : MonoBehaviour
         Move(dist > meleeRange * 0.8f ? speed * _facing : 0f);
     }
 
+    IEnumerator Telegraph(float windup, Color warning)
+    {
+        const float duration = 0.25f;
+        float start = Time.time;
+        float end = start + Mathf.Max(duration, windup);
+        while (Time.time < end)
+        {
+            float remaining = end - Time.time;
+            if (sprite != null && remaining <= duration)
+            {
+                float pulse = Mathf.Sin(Mathf.PI * remaining / duration);
+                Color tint = Color.Lerp(_baseColor, warning, 0.35f + 0.45f * pulse);
+                tint.a = sprite.color.a;
+                sprite.color = tint;
+            }
+            yield return null;
+        }
+        if (sprite != null)
+            sprite.color = new Color(_baseColor.r, _baseColor.g, _baseColor.b, sprite.color.a);
+    }
+
     IEnumerator MeleeRoutine()
     {
         _state = BossState.Attack;
         Move(0f);
 
-        if (sprite != null) sprite.color = Color.cyan;
-        yield return new WaitForSeconds(meleeWindup);
-        if (sprite != null) sprite.color = _baseColor;
+        yield return Telegraph(meleeWindup, Color.red);
 
         Move(lungeSpeed * _facing);
 
@@ -178,9 +197,7 @@ public class BossAI : MonoBehaviour
         _state = BossState.Attack;
         Move(0f);
 
-        if (sprite != null) sprite.color = Color.yellow;
-        yield return new WaitForSeconds(rangedWindup);
-        if (sprite != null) sprite.color = _baseColor;
+        yield return Telegraph(rangedWindup, Color.yellow);
 
         if (_target != null && projectilePrefab != null && firePoint != null)
         {
@@ -217,7 +234,8 @@ public class BossAI : MonoBehaviour
             EnterPhase2();
         }
 
-        if (_state != BossState.Attack) StartCoroutine(Flash());
+        if (_state != BossState.Attack && (!TryGetComponent(out DamageFlash flash) || !flash.isActiveAndEnabled))
+            StartCoroutine(Flash());
     }
 
     void EnterPhase2()

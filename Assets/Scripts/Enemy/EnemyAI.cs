@@ -18,6 +18,9 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] float patrolSpeed = 2f;
     [SerializeField] float chaseSpeed = 4f;
 
+    [Header("Gioi han di chuyen ngang (bo trong neu khong dung)")]
+    [SerializeField] Vector2 horizontalLimits;
+
     [Header("Phat hien")]
     [SerializeField] float detectRange = 6f;   // thay Player trong tam nay thi duoi
     [SerializeField] float loseRange = 9f;     // Player chay xa hon thi bo cuoc
@@ -38,6 +41,7 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] bool hasFrontShield;
     [SerializeField] float shieldTurnDelay = 0.45f;
     [SerializeField] GameObject shieldVisual;
+    [SerializeField] ParticleSystem shieldSparks;
 
     [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
@@ -155,11 +159,13 @@ public class EnemyAI : MonoBehaviour
     {
         _state = EnemyState.Attack;
 
-        sprite.color = Color.yellow;               // bao hieu cho nguoi choi ne
+        if (sprite != null) sprite.color = Color.yellow;               // bao hieu cho nguoi choi ne
         yield return new WaitForSeconds(windupTime);
-        sprite.color = Color.white;
+        if (sprite != null) sprite.color = Color.white;
 
-        var hits = Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, playerLayer);
+        var hits = attackPoint != null
+            ? Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, playerLayer)
+            : System.Array.Empty<Collider2D>();
         foreach (var hit in hits)
         {
             if (!hit.TryGetComponent(out IDamageable target)) continue;
@@ -195,6 +201,13 @@ public class EnemyAI : MonoBehaviour
         if (_rb != null)
             _rb.linearVelocity = new Vector2(-_facing * 2.2f, _rb.linearVelocity.y);
 
+        if (shieldSparks != null)
+        {
+            shieldSparks.gameObject.SetActive(true);
+            shieldSparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            shieldSparks.Play(true);
+        }
+
         if (_alertUI == null) _alertUI = GetComponent<EnemyAlertUI>();
         if (_alertUI != null)
             _alertUI.ShowSymbol("BLOCK!", new Color(0.35f, 0.92f, 1f, 1f));
@@ -209,13 +222,19 @@ public class EnemyAI : MonoBehaviour
     {
         if (_state == EnemyState.Dead) return;
 
-        if (_attackRoutine != null) { StopCoroutine(_attackRoutine); _attackRoutine = null; }
+        if (_attackRoutine != null)
+        {
+            StopCoroutine(_attackRoutine);
+            _attackRoutine = null;
+            if (sprite != null && sprite.color == Color.yellow) sprite.color = Color.white;
+        }
         if (info.Source != null) _target = info.Source.transform; // bi danh thi quay lai duoi
 
         _rb.linearVelocity = info.Knockback;
         _hurtTimer = hurtTime;
         _state = EnemyState.Hurt;
-        StartCoroutine(Flash());
+        if (!TryGetComponent(out DamageFlash flash) || !flash.isActiveAndEnabled)
+            StartCoroutine(Flash());
     }
 
     void OnDied()
@@ -226,9 +245,9 @@ public class EnemyAI : MonoBehaviour
 
     IEnumerator Flash()
     {
-        sprite.color = Color.red;
+        if (sprite != null) sprite.color = Color.red;
         yield return new WaitForSeconds(0.1f);
-        sprite.color = Color.white;
+        if (sprite != null) sprite.color = Color.white;
     }
 
     // ---------- Ham phu ----------
@@ -249,8 +268,11 @@ public class EnemyAI : MonoBehaviour
 
     bool IsBlocked()
     {
-        bool wall = Physics2D.OverlapCircle(wallCheck.position, 0.1f, groundLayer);
-        bool ground = Physics2D.Raycast(ledgeCheck.position, Vector2.down, 1f, groundLayer);
+        if (horizontalLimits.x < horizontalLimits.y &&
+            (_facing < 0 ? _rb.position.x <= horizontalLimits.x : _rb.position.x >= horizontalLimits.y))
+            return true;
+        bool wall = wallCheck != null && Physics2D.OverlapCircle(wallCheck.position, 0.1f, groundLayer);
+        bool ground = ledgeCheck == null || Physics2D.Raycast(ledgeCheck.position, Vector2.down, 1f, groundLayer);
         return wall || !ground;
     }
 

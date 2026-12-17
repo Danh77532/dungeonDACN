@@ -6,7 +6,7 @@ public class EnemyAlertUI : MonoBehaviour
     [Header("Hien thi dau ! va ? tren dau quai")]
     [SerializeField] TMP_Text alertText;
     [SerializeField] Vector3 headOffset = new Vector3(0f, 1.45f, 0f);
-    [SerializeField] float showDuration = 0.8f;
+    [SerializeField] float showDuration = 0.6f;
     [SerializeField] Color alertColor = new Color(1f, 0.25f, 0.15f, 1f);
     [SerializeField] Color questionColor = new Color(1f, 0.88f, 0.25f, 1f);
 

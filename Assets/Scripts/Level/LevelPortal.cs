@@ -13,6 +13,10 @@ public class LevelPortal : MonoBehaviour
     [SerializeField] GameObject promptUI;
     [SerializeField] LayerMask playerLayer;
 
+    [Header("Cong ket thuc sau khi ha Boss")]
+    [SerializeField] bool finishLevel;
+    [SerializeField] Health guardian;
+
     bool _playerInside;
     bool _loading;
 
@@ -35,6 +39,27 @@ public class LevelPortal : MonoBehaviour
             int pLayer = LayerMask.NameToLayer("Player");
             if (pLayer >= 0) playerLayer = 1 << pLayer;
         }
+    }
+
+    void Start()
+    {
+        if (guardian != null && guardian.Current > 0 && gameObject.activeSelf)
+        {
+            guardian.Died += Unlock;
+            gameObject.SetActive(false);
+        }
+    }
+
+    void Unlock()
+    {
+        if (guardian != null) guardian.Died -= Unlock;
+        guardian = null;
+        gameObject.SetActive(true);
+    }
+
+    void OnDestroy()
+    {
+        if (guardian != null) guardian.Died -= Unlock;
     }
 
     void Update()
@@ -70,7 +95,16 @@ public class LevelPortal : MonoBehaviour
 
     public void EnterPortal()
     {
-        if (_loading || string.IsNullOrEmpty(nextSceneName)) return;
+        if (_loading || !isActiveAndEnabled || guardian != null) return;
+        if (finishLevel)
+        {
+            if (GameManager.Instance == null) return;
+            _loading = true;
+            if (promptUI != null) promptUI.SetActive(false);
+            GameManager.Instance.TriggerVictory();
+            return;
+        }
+        if (string.IsNullOrEmpty(nextSceneName)) return;
         _loading = true;
 
         Time.timeScale = 1f;

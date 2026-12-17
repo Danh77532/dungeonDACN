@@ -24,6 +24,9 @@ public class ZoneAtmosphereTrigger : MonoBehaviour
     [SerializeField] Light2D globalLight;
     [SerializeField] LayerMask playerLayer;
 
+    [Header("Tieu de khi buoc vao vung")]
+    public string zoneTitle;
+
     static ZoneAtmosphereTrigger _activeZone;
     Coroutine _transitionRoutine;
 
@@ -95,11 +98,17 @@ public class ZoneAtmosphereTrigger : MonoBehaviour
         if (playerLayer.value != 0 && (playerLayer.value & (1 << other.gameObject.layer)) == 0)
             return;
 
+        if (other.GetComponentInParent<PlayerInputReader>() == null && playerLayer.value == 0) return;
         ActivateAtmosphere();
     }
 
     public void ActivateAtmosphere()
     {
+        if (TryGetComponent(out CameraZoneTrigger zoom) && zoom.isActiveAndEnabled)
+            zoom.Enter();
+        if (_activeZone != this && ZoneTitleBanner.Instance != null)
+            ZoneTitleBanner.Instance.Show(zoneTitle);
+
         if (globalLight == null)
             globalLight = FindGlobalLight();
         if (globalLight == null) return;

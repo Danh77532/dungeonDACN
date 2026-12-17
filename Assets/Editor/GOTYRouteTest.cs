@@ -1,0 +1,278 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
+
+[InitializeOnLoad]
+public static class GOTYRouteTest
+{
+    const string Path = "Assets/Scenes/Level_01_GOTY.unity";
+    const string Flag = "DungeonDACN.RouteTest";
+    static readonly List<string> report = new();
+    static Keyboard keyboard;
+    static Rigidbody2D body;
+    static Health hp;
+    static PlayerMovement movement;
+    static bool Waiting;
+    static bool second;
+
+    static GOTYRouteTest()
+    {
+        EditorApplication.playModeStateChanged += state =>
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Flag, false))
+            {
+                SessionState.SetBool(Flag, false);
+                if (SceneManager.GetActiveScene().path != Path) return;
+                report.Clear();
+                Waiting = second = false;
+                SceneManager.sceneLoaded += Loaded;
+                Application.logMessageReceived += Log;
+                Run(false);
+            }
+            if (state == PlayModeStateChange.ExitingPlayMode)
+            {
+                SceneManager.sceneLoaded -= Loaded;
+                Application.logMessageReceived -= Log;
+                Cleanup();
+            }
+        };
+    }
+
+    static void Log(string text, string trace, LogType type)
+    {
+        if (type != LogType.Exception && type != LogType.Error) return;
+        string msg = text.Split('\n')[0];
+        if (!report.Contains(msg)) report.Add(msg);
+    }
+
+    static void Loaded(Scene scene, LoadSceneMode mode)
+    {
+        if (!Waiting || scene.path != Path) return;
+        Waiting = false;
+        Run(true);
+    }
+
+    static void Run(bool retry)
+    {
+        movement = Object.FindAnyObjectByType<PlayerMovement>();
+        body = movement.GetComponent<Rigidbody2D>();
+        hp = movement.GetComponent<Health>();
+        keyboard = InputSystem.AddDevice<Keyboard>();
+        movement.StartCoroutine(!retry ? Ruins() : second ? Climb() : Tower());
+    }
+
+    static void Cleanup()
+    {
+        if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
+        keyboard = null;
+    }
+
+    static void Keys(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+    static WaitForSecondsRealtime Wait(float t) => new WaitForSecondsRealtime(t);
+    static void At(float x, float y)
+    {
+        Keys();
+        body.transform.SetParent(null, true);
+        body.transform.position = new Vector3(x, y, 0);
+        body.position = new Vector2(x, y);
+        body.linearVelocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+    }
+
+    static void Test(string name, bool ok)
+    {
+        report.Add((ok ? "OK   " : "LOI  ") + name + "   " + body.position.ToString("F1"));
+    }
+
+    static bool Saved(float x) => CheckpointShrine.TryGetRespawnPoint(
+        SceneManager.GetActiveScene().buildIndex, out var pos) && Mathf.Abs(pos.x - x) < 0.1f;
+
+    static IEnumerator Jump(float x, float y, float target)
+    {
+        At(x, y + 1);
+        yield return Wait(0.22f);
+        Keys(Key.Space);
+        yield return Wait(0.58f);
+        Keys();
+        yield return Wait(0.35f);
+        Test("Nhay " + y + " -> " + target, Mathf.Abs(body.position.y - target - 0.9f) < 0.25f);
+    }
+
+    static IEnumerator Ruins()
+    {
+        yield return Wait(0.6f);
+        Test("Xuat phat, den", movement.IsGrounded && Object.FindObjectsByType<Light2D>(FindObjectsInactive.Exclude)
+            .Count(l => l.enabled && l.lightType == Light2D.LightType.Global) == 1);
+        Keys(Key.D);
+        yield return Wait(0.45f);
+        Keys();
+        yield return Wait(0.25f);
+        Test("Be 1", Saved(6));
+        yield return Jump(8, 0, 3);
+        yield return Jump(14, 3, 6);
+        yield return Jump(23, 6, 9);
+        At(21, 1);
+        yield return Wait(0.25f);
+        Keys(Key.S, Key.Space);
+        yield return Wait(0.15f);
+        Keys();
+        yield return Wait(0.7f);
+        Test("Tut san vao ham", body.position.y < -3);
+        At(31, -9);
+        yield return Wait(0.3f);
+        Keys(Key.E);
+        yield return Wait(0.15f);
+        Keys();
+        Test("Can gat mo cong", !GameObject.Find("ShortcutGate"));
+        yield return Jump(40, -8, -5);
+        Test("Mieng ham thong", !Physics2D.OverlapBox(new Vector2(41, 0.5f), new Vector2(3, 2), 0, LayerMask.GetMask("Enemy")));
+        yield return Wait(0.15f);
+        Keys(Key.Space);
+        yield return Wait(0.6f);
+        Keys();
+        yield return Wait(0.38f);
+        Test("Len san duoi", Mathf.Abs(body.position.y + 1.1f) < 0.25f && body.position.x > 39);
+        Keys(Key.Space);
+        yield return Wait(0.62f);
+        Keys();
+        yield return Wait(0.44f);
+        Test("Ra mep vuc", Mathf.Abs(body.position.y - 0.9f) < 0.25f && body.position.x > 39);
+        yield return Jump(11, -10, -8);
+        yield return Jump(11, -8, -5);
+        yield return Jump(11, -5, -2);
+        yield return Jump(11, -2, 0);
+        foreach (var platform in Object.FindObjectsByType<MovingPlatform>(FindObjectsInactive.Exclude))
+        {
+            float x = platform.transform.position.x;
+            At(x, 1);
+            hp.SetInvincible(9f);
+            yield return Wait(0.85f);
+            Test(platform.name, body.transform.IsChildOf(platform.transform) && Mathf.Abs(body.position.x - x) > 0.2f);
+            float edge = platform.name.EndsWith("West") ? 56 : 73;
+            float timeout = Time.realtimeSinceStartup + 8f;
+            while (body.position.x < edge - 3.6f && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            Keys(Key.D, Key.Space);
+            yield return Wait(0.58f);
+            Keys();
+            yield return Wait(0.57f);
+            Test("Cap ben " + platform.name, body.position.x > edge && movement.IsGrounded);
+        }
+        At(4, 1);
+        float limit = Time.realtimeSinceStartup + 10f;
+        while (hp.IsInvincible && Time.realtimeSinceStartup < limit) yield return null;
+        foreach (var trap in Object.FindObjectsByType<PendulumTrap>(FindObjectsInactive.Exclude))
+        {
+            At(4, 1);
+            yield return Wait(1.3f);
+            var head = trap.GetComponentInChildren<CircleCollider2D>();
+            int before = hp.Current;
+            At(head.transform.position.x - 0.32f, head.transform.position.y);
+            Test("Dung vi tri " + trap.name, !hp.IsInvincible && head.enabled);
+            yield return Wait(0.18f);
+            Test(trap.name, hp.Current < before);
+            At(4, 1);
+        }
+        yield return Wait(1.2f);
+        int health = hp.Current;
+        At(50.5f, -10.5f);
+        yield return Wait(0.46f);
+        Test("Gai", hp.Current < health && hp.Current > 0 && body.linearVelocity.y > 0);
+        At(47, -14.5f);
+        yield return Wait(0.35f);
+        Test("Vuc chet", GameManager.Instance.IsPausedOrEnded);
+        Cleanup();
+        Waiting = true;
+        GameManager.Instance.RestartGame();
+    }
+
+    static IEnumerator Tower()
+    {
+        yield return Wait(0.65f);
+        Test("Hoi sinh be 1", Mathf.Abs(body.position.x - 6) < 0.2f);
+        At(99, 1);
+        yield return Wait(0.25f);
+        Test("Be 2", Saved(99) && hp.Current == hp.Max);
+        hp.TakeDamage(new DamageInfo { Amount = 9999 });
+        yield return Wait(0.2f);
+        Test("Chet o thap", GameManager.Instance.IsPausedOrEnded);
+        Cleanup();
+        Waiting = second = true;
+        GameManager.Instance.RestartGame();
+    }
+
+    static IEnumerator Climb()
+    {
+        yield return Wait(0.5f);
+        Test("Hoi sinh be 2", Mathf.Abs(body.position.x - 99) < 0.2f && hp.Current == hp.Max);
+        hp.SetInvincible(40f);
+        At(108, 1);
+        Keys(Key.D);
+        yield return Wait(0.65f);
+        Keys();
+        Test("Khoa khi thieu chia", body.position.x < 110 && GameObject.Find("LockedGate"));
+        yield return Jump(82, 0, 3);
+        yield return Jump(85, 3, 6);
+        var enemies = Object.FindObjectsByType<Health>(FindObjectsInactive.Exclude)
+            .Where(h => h != hp && h.transform.position.x > 78 && h.transform.position.x < 112).ToArray();
+        Test("Quai tren tang giua", enemies.Length == 2 && enemies.All(h => h.transform.position.y > 6));
+        yield return Jump(103, 6, 9);
+        yield return Jump(102, 9, 12);
+        yield return Jump(94, 12, 15);
+        Keys(Key.D, Key.Space);
+        yield return Wait(0.49f);
+        Keys();
+        yield return Wait(0.6f);
+        var inv = body.GetComponent<PlayerInventory>();
+        Test("Lay chia khoa", inv.Keys > 0);
+        if (inv.Keys == 0) { At(98, 17); yield return Wait(0.45f); }
+        At(108, 1);
+        Keys(Key.D);
+        yield return Wait(0.95f);
+        Keys();
+        Test("Qua cong va tru chia", !GameObject.Find("LockedGate") && inv.Keys == 0 && body.position.x > 112);
+        var boss = Object.FindAnyObjectByType<BossAI>();
+        var portal = Object.FindAnyObjectByType<LevelPortal>(FindObjectsInactive.Include);
+        Test("Cong cuoi dong", !portal.gameObject.activeSelf);
+        At(131, 1);
+        yield return Wait(0.68f);
+        Test("Boss ban dan", Object.FindObjectsByType<Projectile>(FindObjectsInactive.Exclude).Any(p => p.transform.position.x > 115));
+        Test("Thanh mau Boss", GameObject.Find("BossHealthBar") != null);
+        var health = boss.GetComponent<Health>();
+        health.TakeDamage(new DamageInfo { Amount = health.Max / 2, Source = body.gameObject });
+        yield return Wait(1.2f);
+        Test("Boss pha 2", health.Current == health.Max / 2 && boss.GetComponentsInChildren<Light2D>().Any(l => l.enabled) && boss.GetComponentsInChildren<ParticleSystem>().Any(p => p.isPlaying));
+        health.TakeDamage(new DamageInfo { Amount = health.Max, Source = body.gameObject });
+        yield return Wait(0.45f);
+        Test("Ha Boss", !boss && portal.gameObject.activeInHierarchy);
+        At(155, 1);
+        yield return Wait(0.28f);
+        Keys(Key.E);
+        yield return Wait(0.25f);
+        Test("Chien thang", GameManager.Instance.IsPausedOrEnded && GameObject.Find("VictoryPanel"));
+        Cleanup();
+        SceneManager.sceneLoaded -= Loaded;
+        Application.logMessageReceived -= Log;
+        Debug.Log(string.Join("\n", report));
+        var failures = report.Where(line => !line.StartsWith("OK")).Distinct().ToArray();
+        EditorUtility.DisplayDialog("Ket qua thu 5 khu", "Dat: " + report.Count(line => line.StartsWith("OK"))
+            + "  Loi: " + failures.Length + "\n" + string.Join("\n", failures.Take(9)), "Dong");
+    }
+
+    [MenuItem("Tools/DungeonDACN/Thu duong di 5 khu")]
+    static void TestMap()
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != Path || scene.isDirty || EditorApplication.isPlayingOrWillChangePlaymode ||
+            SceneManager.sceneCount != 1) return;
+        SessionState.SetBool(Flag, true);
+        EditorApplication.EnterPlaymode();
+    }
+}

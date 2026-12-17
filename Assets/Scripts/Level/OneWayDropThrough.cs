@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 public class OneWayDropThrough : MonoBehaviour
 {
     [Header("Tut xuong san One-Way (S / Down + Space)")]
-    [SerializeField] float ignoreCollisionTime = 0.28f;
+    [SerializeField] float ignoreCollisionTime = 0.35f;
     [SerializeField] float dropDownSpeed = -4.5f;
     [SerializeField] Transform groundCheck;
     [SerializeField] Vector2 checkBoxSize = new Vector2(0.5f, 0.2f);
@@ -39,17 +39,9 @@ public class OneWayDropThrough : MonoBehaviour
         }
     }
 
-    void OnEnable()
-    {
-        if (_input != null)
-            _input.JumpPressed += OnJumpPressed;
-    }
-
     void OnDisable()
     {
-        if (_input != null)
-            _input.JumpPressed -= OnJumpPressed;
-
+        StopAllCoroutines();
         RestoreAllIgnoredPlatforms();
     }
 
@@ -60,15 +52,12 @@ public class OneWayDropThrough : MonoBehaviour
             TryDropThrough();
     }
 
-    void OnJumpPressed()
-    {
-        if (IsDownHeld())
-            TryDropThrough();
-    }
+    public bool TryConsumeJump() => isActiveAndEnabled && IsDownHeld() && TryDropThrough();
 
     public bool TryDropThrough()
     {
-        if (_playerCollider == null) return false;
+        if (_playerCollider == null || _ignoredPlatforms.Count > 0) return false;
+        if (_movement != null && _movement.IsDashing) return false;
         if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return false;
 
         Vector2 checkCenter = groundCheck != null
@@ -82,11 +71,13 @@ public class OneWayDropThrough : MonoBehaviour
         {
             if (hit == null || hit == _playerCollider) continue;
 
-            bool isOneWay = hit.usedByEffector && hit.GetComponent<PlatformEffector2D>() != null;
-            if (!isOneWay && hit.attachedRigidbody != null)
-                isOneWay = hit.attachedRigidbody.GetComponent<PlatformEffector2D>() != null;
+            if (hit.isTrigger || !hit.usedByEffector || !_playerCollider.IsTouching(hit)) continue;
+            var effector = hit.GetComponent<PlatformEffector2D>();
+            if (effector == null && hit.attachedRigidbody != null)
+                effector = hit.attachedRigidbody.GetComponent<PlatformEffector2D>();
 
-            if (isOneWay && !platformsToIgnore.Contains(hit))
+            if (effector != null && effector.isActiveAndEnabled && effector.useOneWay &&
+                !Physics2D.GetIgnoreCollision(_playerCollider, hit))
                 platformsToIgnore.Add(hit);
         }
 

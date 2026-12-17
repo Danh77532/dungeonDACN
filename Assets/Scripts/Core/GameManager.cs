@@ -153,7 +153,17 @@ public class GameManager : MonoBehaviour
     public void RestartGame()
     {
         ResetRuntimeState();
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        var scene = SceneManager.GetActiveScene();
+#if UNITY_EDITOR
+        // Cho phep thu lai canh chua co trong danh sach ban dung.
+        if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
+                scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+            return;
+        }
+#endif
+        SceneManager.LoadScene(scene.buildIndex);
     }
 
     public void Retry() => RestartGame();
