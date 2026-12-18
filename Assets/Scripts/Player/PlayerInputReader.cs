@@ -66,9 +66,23 @@ public class PlayerInputReader : MonoBehaviour
         JumpPressed?.Invoke();
     }
     void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
-    void OnAttackPerformed(InputAction.CallbackContext _) => AttackPressed?.Invoke();
+    int attackFrame = -1;
+    void OnAttackPerformed(InputAction.CallbackContext _) => RequestAttack();
+
+    void RequestAttack()
+    {
+        if (attackFrame == Time.frameCount) return;
+        attackFrame = Time.frameCount;
+        AttackPressed?.Invoke();
+    }
     void OnDashPerformed(InputAction.CallbackContext _) => DashPressed?.Invoke();
     void OnInteractPerformed(InputAction.CallbackContext _) => InteractPressed?.Invoke();
 
-    void Update() => Move = _move.ReadValue<float>();
+    void Update()
+    {
+        Move = _move.ReadValue<float>();
+        // Nhan phim J ca khi thiet bi tro choi dang chiem quyen dieu khien hanh dong.
+        if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame &&
+            gameObject.scene.name == "Level_01_GOTY") RequestAttack();
+    }
 }

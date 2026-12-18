@@ -108,6 +108,9 @@ public static class GOTYRouteTest
     static IEnumerator Ruins()
     {
         yield return Wait(0.6f);
+        var guards = Object.FindObjectsByType<NightGuard>(FindObjectsInactive.Include);
+        Test("Tam linh, ba doi truong", guards.Length == 8 && guards.Count(g => g.Captain) == 3);
+        Test("Giap va vu khi", guards.Where(g => g.isActiveAndEnabled).All(g => g.GetComponent<NightArmor>() && g.GetComponent<Health>().Max <= 65));
         Test("Xuat phat, den", movement.IsGrounded && Object.FindObjectsByType<Light2D>(FindObjectsInactive.Exclude)
             .Count(l => l.enabled && l.lightType == Light2D.LightType.Global) == 1);
         Keys(Key.D);
@@ -118,6 +121,31 @@ public static class GOTYRouteTest
         yield return Jump(8, 0, 3);
         yield return Jump(14, 3, 6);
         yield return Jump(23, 6, 9);
+        var lookout = guards.FirstOrDefault(g => g.Archer && g.transform.position.x < 38 && g.transform.position.y > 8);
+        if (lookout)
+        {
+            var enemyHp = lookout.GetComponent<Health>();
+            At(lookout.transform.position.x-1.12f,10);
+            yield return Wait(.23f);
+            bool swung = false;
+            void CheckSwing() => swung = true;
+            var sword = body.GetComponent<MeleeAttack>();
+            sword.OnAttack += CheckSwing;
+            var point = body.transform.Find("AttackPoint");
+            Vector2 distance = lookout.transform.position-point.position;
+            bool inRange = Physics2D.OverlapCircleAll(point.position,.7f,128).Any(c=>c.GetComponentInParent<Health>()==enemyHp);
+            Keys(Key.J);
+            yield return Wait(.15f);
+            Keys();
+            sword.OnAttack -= CheckSwing;
+            Test("Phim J gay sat thuong "+swung+" "+inRange+" "+distance+" "+enemyHp.Current+"/"+enemyHp.Max, enemyHp.Current < enemyHp.Max);
+            if (!swung || enemyHp.Current == enemyHp.Max)
+                EditorUtility.DisplayDialog("Kiem tra don danh",report.Last()+" J="+keyboard.jKey.isPressed+" active="+sword.isActiveAndEnabled,"Dong");
+            int beforeHit = hp.Current;
+            yield return Wait(1.65f);
+            Test("Cung thu phan cong gan", lookout.Slashes > 0 && hp.Current < beforeHit);
+        }
+        else Test("Cung thu tren cao",false);
         At(21, 1);
         yield return Wait(0.25f);
         Keys(Key.S, Key.Space);
@@ -231,7 +259,7 @@ public static class GOTYRouteTest
     {
         yield return Wait(0.5f);
         Test("Hoi sinh be 2", Mathf.Abs(body.position.x - 99) < 0.2f && hp.Current == hp.Max);
-        hp.SetInvincible(40f);
+        hp.SetInvincible(9f);
         At(108, 1);
         Keys(Key.D);
         yield return Wait(0.65f);
@@ -241,7 +269,12 @@ public static class GOTYRouteTest
         yield return Jump(85, 3, 6);
         var enemies = Object.FindObjectsByType<Health>(FindObjectsInactive.Exclude)
             .Where(h => h != hp && h.transform.position.x > 78 && h.transform.position.x < 112).ToArray();
-        Test("Quai tren tang giua", enemies.Length == 2 && enemies.All(h => h.transform.position.y > 6));
+        Test("Quai tren tang giua", enemies.Length == 3 && enemies.All(h => h.transform.position.y > 6));
+        At(94,7);
+        yield return Wait(1.85f);
+        var guards = enemies.Select(h => h.GetComponent<NightGuard>()).Where(g => g).ToArray();
+        Test("Doi truong ban ba mui", guards.Any(g => g.Captain && g.Archer && g.Shots >= 3));
+        Test("Linh chem gan", guards.Any(g => g.Slashes > 0));
         yield return Jump(103, 6, 9);
         yield return Jump(102, 9, 12);
         yield return Jump(94, 12, 15);
@@ -260,14 +293,27 @@ public static class GOTYRouteTest
         var boss = Object.FindAnyObjectByType<BossAI>();
         var portal = Object.FindAnyObjectByType<LevelPortal>(FindObjectsInactive.Include);
         Test("Cong cuoi dong", !portal.gameObject.activeSelf);
+        while (hp.IsInvincible) yield return null;
+        hp.Heal(hp.Max);
+        bool struck = false;
+        void Track(DamageInfo hit) { if (boss && hit.Source == boss.gameObject) struck = true; }
+        hp.Damaged += Track;
         At(131, 1);
-        yield return Wait(0.68f);
-        Test("Boss ban dan", Object.FindObjectsByType<Projectile>(FindObjectsInactive.Exclude).Any(p => p.transform.position.x > 115));
+        yield return Wait(.38f);
+        var armor = boss.GetComponent<NightArmor>();
+        Test("Bao don luoi hai", armor && armor.Warning && boss.transform.Find("Luoi hai"));
+        yield return Wait(1f);
+        Test("Lao toi va quet", boss.Lunges > 0 && boss.Sweeps > 0 && boss.transform.position.x < 135);
+        Test("Boss khong ban dan", !Object.FindObjectsByType<Projectile>(FindObjectsInactive.Exclude).Any(p => p.transform.position.x > 115));
+        Test("Luoi hai trung nguoi", struck && hp.Current < hp.Max);
+        hp.Damaged -= Track;
         Test("Thanh mau Boss", GameObject.Find("BossHealthBar") != null);
         var health = boss.GetComponent<Health>();
         health.TakeDamage(new DamageInfo { Amount = health.Max / 2, Source = body.gameObject });
         yield return Wait(1.2f);
         Test("Boss pha 2", health.Current == health.Max / 2 && boss.GetComponentsInChildren<Light2D>().Any(l => l.enabled) && boss.GetComponentsInChildren<ParticleSystem>().Any(p => p.isPlaying));
+        yield return Wait(2.1f);
+        Test("Chem boi pha hai", boss.Sweeps >= 3);
         health.TakeDamage(new DamageInfo { Amount = health.Max, Source = body.gameObject });
         yield return Wait(0.45f);
         Test("Ha Boss", !boss && portal.gameObject.activeInHierarchy);

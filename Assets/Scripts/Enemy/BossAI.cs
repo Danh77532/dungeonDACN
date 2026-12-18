@@ -57,6 +57,54 @@ public class BossAI : MonoBehaviour
     bool _isEnraged;
     float _nextAttackTime;
 
+    NightArmor scythe;
+    public int Sweeps { get; private set; }
+    public int Lunges { get; private set; }
+
+    internal void EquipScythe()
+    {
+        scythe = gameObject.AddComponent<NightArmor>();
+        scythe.Dress(true,true,false);
+    }
+
+    IEnumerator Reap(bool charge)
+    {
+        _state = BossState.Attack;
+        Move(0);
+        int swings = _isEnraged ? 2 : 1;
+        for (int i=0; i<swings && IsTargetAlive(); i++)
+        {
+            float dx = _target.position.x-transform.position.x;
+            if (Mathf.Abs(dx) > .1f) Flip(dx < 0 ? -1 : 1);
+            float dash = charge && i == 0 ? Mathf.Clamp(Mathf.Abs(dx)-1.8f,0,5.2f) : 0;
+            float reach = i == 0 ? 2.65f : 2.95f;
+            float delay = dash > 0 ? .67f : i == 0 ? .5f : .38f;
+            scythe.Warn(delay,reach+dash,Vector2.right*_facing);
+            yield return Telegraph(delay,dash > 0 ? Color.yellow : Color.red);
+            if (!IsTargetAlive()) break;
+            if (dash > 0)
+            {
+                Lunges++;
+                float duration = dash/16f;
+                while (duration > 0)
+                {
+                    Move(_facing*16*Mathf.Min(1,duration/Time.fixedDeltaTime));
+                    yield return new WaitForFixedUpdate();
+                    duration -= Time.fixedDeltaTime;
+                }
+                Move(0);
+            }
+            scythe.Swing(reach);
+            Sweeps++;
+            if (IsTargetAlive()) scythe.Cut(_target.GetComponent<Health>(),_facing,reach,i == 0 ? meleeDamage : 14);
+            if (GameFeelManager.Instance) GameFeelManager.Instance.DoCameraShake(.12f);
+            yield return new WaitForSeconds(.3f);
+        }
+        scythe.Cancel();
+        _nextAttackTime = Time.time + (_isEnraged ? .76f : 1.08f);
+        _state = BossState.Chase;
+    }
+
     void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
@@ -123,6 +171,14 @@ public class BossAI : MonoBehaviour
             Flip((int)Mathf.Sign(dx));
 
         float dist = Vector2.Distance(transform.position, _target.position);
+
+        if (scythe)
+        {
+            if (Time.time >= _nextAttackTime && dist <= 7.5f)
+                StartCoroutine(Reap(dist > 2.65f));
+            else Move(dist > 2 ? _facing * (_isEnraged ? 4.8f : 3.7f) : 0);
+            return;
+        }
 
         if (Time.time >= _nextAttackTime)
         {

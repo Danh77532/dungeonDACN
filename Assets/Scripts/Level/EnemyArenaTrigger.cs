@@ -16,6 +16,11 @@ public class EnemyArenaTrigger : MonoBehaviour
     bool _started;
     bool _cleared;
 
+    internal void AddGuard(Health guard)
+    {
+        if (guard && !arenaEnemies.Contains(guard)) arenaEnemies.Add(guard);
+    }
+
     void Reset()
     {
         var col = GetComponent<Collider2D>();

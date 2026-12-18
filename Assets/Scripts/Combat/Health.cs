@@ -29,6 +29,11 @@ public class Health : MonoBehaviour, IDamageable
 
     void Awake() => Current = maxHealth;
 
+    internal void SetEncounterHealth(int amount)
+    {
+        Current = maxHealth = Mathf.Max(1, amount);
+    }
+
     public void SetInvincible(float duration)
     {
         float until = Time.time + duration;

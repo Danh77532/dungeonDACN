@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Health))]
@@ -28,6 +28,7 @@ public class RangedEnemyAI : MonoBehaviour
     [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
 
+    internal Projectile Ammunition => projectilePrefab;
     public EnemyState CurrentState => _state;
 
     Rigidbody2D _rb;
