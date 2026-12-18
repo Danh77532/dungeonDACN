@@ -125,12 +125,22 @@ public static class GOTYRouteTest
         Keys();
         yield return Wait(0.7f);
         Test("Tut san vao ham", body.position.y < -3);
+        At(34.65f, -9);
+        yield return Wait(0.25f);
+        Keys(Key.E);
+        yield return Wait(0.2f);
+        Test("Chua gat can", body.position.x < 36);
         At(31, -9);
         yield return Wait(0.3f);
         Keys(Key.E);
         yield return Wait(0.15f);
         Keys();
         Test("Can gat mo cong", !GameObject.Find("ShortcutGate"));
+        At(34.65f, -9);
+        yield return Wait(0.28f);
+        Keys(Key.E);
+        yield return Wait(0.4f);
+        Test("Duong tat toi thap", Mathf.Abs(body.position.x-81)<0.4f && movement.IsGrounded);
         yield return Jump(40, -8, -5);
         Test("Mieng ham thong", !Physics2D.OverlapBox(new Vector2(41, 0.5f), new Vector2(3, 2), 0, LayerMask.GetMask("Enemy")));
         yield return Wait(0.15f);
@@ -148,14 +158,23 @@ public static class GOTYRouteTest
         yield return Jump(11, -8, -5);
         yield return Jump(11, -5, -2);
         yield return Jump(11, -2, 0);
+        At(37.8f, 1);
+        yield return Wait(0.32f);
+        Test("Be truoc vuc", Saved(37.8f));
+        foreach (float bank in new[]{44.2f,55.5f,60.3f,71.6f})
+        {
+            At(bank, 1);
+            yield return Wait(0.26f);
+            Test("Bo rong " + bank, movement.IsGrounded);
+        }
         foreach (var platform in Object.FindObjectsByType<MovingPlatform>(FindObjectsInactive.Exclude))
         {
             float x = platform.transform.position.x;
             At(x, 1);
             hp.SetInvincible(9f);
-            yield return Wait(0.85f);
+            yield return Wait(1.45f);
             Test(platform.name, body.transform.IsChildOf(platform.transform) && Mathf.Abs(body.position.x - x) > 0.2f);
-            float edge = platform.name.EndsWith("West") ? 56 : 73;
+            float edge = platform.name.EndsWith("West") ? 55 : 71;
             float timeout = Time.realtimeSinceStartup + 8f;
             while (body.position.x < edge - 3.6f && Time.realtimeSinceStartup < timeout)
                 yield return null;
@@ -196,7 +215,7 @@ public static class GOTYRouteTest
     static IEnumerator Tower()
     {
         yield return Wait(0.65f);
-        Test("Hoi sinh be 1", Mathf.Abs(body.position.x - 6) < 0.2f);
+        Test("Hoi sinh truoc vuc", Mathf.Abs(body.position.x - 37.8f) < 0.2f);
         At(99, 1);
         yield return Wait(0.25f);
         Test("Be 2", Saved(99) && hp.Current == hp.Max);
