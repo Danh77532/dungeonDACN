@@ -58,13 +58,74 @@ public class BossAI : MonoBehaviour
     float _nextAttackTime;
 
     NightArmor scythe;
+    public int Spins { get; private set; }
+    public int Slams { get; private set; }
+    int pattern;
     public int Sweeps { get; private set; }
     public int Lunges { get; private set; }
 
     internal void EquipScythe()
     {
+        _rb = GetComponent<Rigidbody2D>();
+        _rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
+        _rb.angularVelocity = 0;
+        _rb.rotation = 0;
+        _rb.mass = 5;
+        if (TryGetComponent(out BoxCollider2D box))
+        {
+            box.size = new Vector2(1.22f,1.62f);
+            box.offset = new Vector2(0,.31f);
+        }
         scythe = gameObject.AddComponent<NightArmor>();
         scythe.Dress(true,true,false);
+    }
+
+    // Xoay hai phia hoac nhay bo xuong, cho phep ne bang Dash.
+    IEnumerator Special(bool leap)
+    {
+        _state = BossState.Attack;
+        Move(0);
+        float radius = leap ? 4.3f : 3.4f;
+        float windup = leap ? .48f : .75f;
+        float floor = _rb.position.y;
+        scythe.WarnArea(windup,radius,leap);
+        yield return Telegraph(windup,leap ? Color.yellow : Color.red);
+        if (leap && IsTargetAlive())
+        {
+            float g = Mathf.Max(1,Mathf.Abs(Physics2D.gravity.y)*_rb.gravityScale);
+            float vy = Mathf.Sqrt(2*g*2.4f);
+            float air = 2*vy/g;
+            // Chot diem dap truoc mat Player, tranh dung tren dau nhan vat.
+            float dx = _target.position.x-_rb.position.x;
+            float travel = Mathf.Sign(dx)*Mathf.Clamp(Mathf.Abs(dx)-2.1f,0,4);
+            _rb.linearVelocity = new Vector2(travel/air,vy);
+            float timeout = Time.time + air + .35f;
+            do
+            {
+                yield return new WaitForFixedUpdate();
+                if (_rb.linearVelocity.y<=0 && _rb.position.y>floor+.2f && _target &&
+                    Mathf.Abs(_rb.position.x-_target.position.x)<1.75f)
+                    Move(_rb.position.x < _target.position.x ? -4 : 4);
+            }
+            while (Time.time < timeout && (_rb.linearVelocity.y > .1f || _rb.position.y > floor+.12f));
+            Move(0);
+        }
+        if (IsTargetAlive() && (!leap || _rb.position.y < floor+.25f))
+        {
+            if (leap) Slams++; else Spins++;
+            scythe.AreaStrike(radius,leap);
+            var delta = _target.position - transform.position;
+            if (Mathf.Abs(delta.x) <= radius && Mathf.Abs(delta.y) <= (leap ? 1.1f : 1.75f))
+                _target.GetComponent<Health>().TakeDamage(new DamageInfo {
+                    Source=gameObject, Amount=leap ? 24 : 17,
+                    Knockback=new Vector2(Mathf.Sign(delta.x)*8,leap ? 7 : 4)
+                });
+            if (GameFeelManager.Instance) GameFeelManager.Instance.DoCameraShake(leap ? .36f : .19f);
+        }
+        scythe.Cancel();
+        yield return new WaitForSeconds(.48f);
+        _nextAttackTime = Time.time + (_isEnraged ? .62f : .9f);
+        _state = BossState.Chase;
     }
 
     IEnumerator Reap(bool charge)
@@ -138,6 +199,11 @@ public class BossAI : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (scythe && Mathf.Abs(Mathf.DeltaAngle(_rb.rotation,0)) > .01f)
+        {
+            _rb.angularVelocity = 0;
+            _rb.rotation = 0;
+        }
         if (_health.Current > _maxHealth) _maxHealth = _health.Current;
 
         if (_state == BossState.Dead) return;
@@ -174,9 +240,19 @@ public class BossAI : MonoBehaviour
 
         if (scythe)
         {
-            if (Time.time >= _nextAttackTime && dist <= 7.5f)
-                StartCoroutine(Reap(dist > 2.65f));
-            else Move(dist > 2 ? _facing * (_isEnraged ? 4.8f : 3.7f) : 0);
+            int action = pattern % 4;
+            if (Time.time >= _nextAttackTime && dist <= (action == 2 ? 3.25f : 7.5f))
+            {
+                pattern++;
+                if (action >= 2) StartCoroutine(Special(action == 3));
+                else StartCoroutine(Reap(dist > 2.65f));
+            }
+            else
+            {
+                float chaseLimit = _isEnraged ? 5.3f : 4.1f;
+                float desired = Mathf.Clamp((Mathf.Abs(dx)-1.95f)*3.6f,0,chaseLimit);
+                Move(Mathf.MoveTowards(_rb.linearVelocity.x,_facing*desired,24*Time.fixedDeltaTime));
+            }
             return;
         }
 

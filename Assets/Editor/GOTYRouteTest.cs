@@ -164,6 +164,9 @@ public static class GOTYRouteTest
         var captain = guards.FirstOrDefault(g => g.Captain && g.transform.position.x < 38);
         var combo = body.GetComponent<MeleeAttack>();
         var fx = body.GetComponent<HeroBlade>();
+        Test("Thanh mau linh va doi truong", guards.Where(g=>g.isActiveAndEnabled).All(g=>g.GetComponent<GuardHealthStrip>() && g.GetComponent<Rigidbody2D>().freezeRotation));
+        Test("Thanh mau Player", Object.FindObjectsByType<VitalGauge>(FindObjectsInactive.Exclude)
+            .Any(g=>Mathf.Abs(g.Fraction-hp.Current/(float)hp.Max)<.001f));
         Test("Trang bi kiem va giap", fx && body.transform.Find("Giap vai sao bang"));
         if (captain && fx)
         {
@@ -331,6 +334,7 @@ public static class GOTYRouteTest
         yield return Wait(1.85f);
         var guards = enemies.Select(h => h.GetComponent<NightGuard>()).Where(g => g).ToArray();
         Test("Doi truong ban ba mui", guards.Any(g => g.Captain && g.Archer && g.Shots >= 3));
+        Test("Giu tang dau truong", guards.Length == 3 && guards.All(g => g.transform.position.y > 6));
         Test("Linh chem gan", guards.Any(g => g.Slashes > 0));
         yield return Jump(103, 6, 9);
         yield return Jump(102, 9, 12);
@@ -355,6 +359,11 @@ public static class GOTYRouteTest
         bool struck = false;
         void Track(DamageInfo hit) { if (boss && hit.Source == boss.gameObject) struck = true; }
         hp.Damaged += Track;
+        var bossBody = boss.GetComponent<Rigidbody2D>();
+        bossBody.rotation = 90;
+        yield return Wait(.18f);
+        Test("Boss tu dung day", bossBody.freezeRotation && Mathf.Abs(Mathf.DeltaAngle(bossBody.rotation,0))<.1f);
+        Test("Kich thuoc Boss", boss.transform.Find("Visual").GetComponent<SpriteRenderer>().bounds.size.y>3.65f);
         At(131, 1);
         yield return Wait(.38f);
         var armor = boss.GetComponent<NightArmor>();
@@ -371,6 +380,13 @@ public static class GOTYRouteTest
         Test("Boss pha 2", health.Current == health.Max / 2 && boss.GetComponentsInChildren<Light2D>().Any(l => l.enabled) && boss.GetComponentsInChildren<ParticleSystem>().Any(p => p.isPlaying));
         yield return Wait(2.1f);
         Test("Chem boi pha hai", boss.Sweeps >= 3);
+        var gauge = boss ? GameObject.Find("BossHealthBar")?.GetComponentInChildren<VitalGauge>() : null;
+        Test("Mau boss con mot nua",gauge && Mathf.Abs(gauge.Fraction-.5f)<.01f);
+        hp.Heal(hp.Max);
+        float deadline = Time.realtimeSinceStartup+9;
+        while (boss.Slams == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+        Test("Xoay luoi hai",boss.Spins>0);
+        Test("Bo xuong va giu thang bang",boss.Slams>0 && Mathf.Abs(bossBody.rotation)<.1f);
         health.TakeDamage(new DamageInfo { Amount = health.Max, Source = body.gameObject });
         yield return Wait(0.45f);
         Test("Ha Boss", !boss && portal.gameObject.activeInHierarchy);

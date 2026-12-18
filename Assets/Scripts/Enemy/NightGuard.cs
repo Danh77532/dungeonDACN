@@ -15,7 +15,7 @@ public sealed class NightGuard : MonoBehaviour
     Projectile bolt;
     NightArmor art;
     Vector2 bounds;
-    float next, stun, homeY;
+    float next, stun, homeY, meleeReady;
     int facing = 1;
     bool engaged;
     Coroutine attack;
@@ -93,8 +93,11 @@ public sealed class NightGuard : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
+        rb.rotation = 0;
         art = gameObject.AddComponent<NightArmor>();
         art.Dress(false,Captain,Archer);
+        gameObject.AddComponent<GuardHealthStrip>().Bind(hp,Captain);
         hp.Damaged += Hurt;
         hp.Died += Die;
         next = Time.time + (Archer ? 1.1f : 0.3f);
@@ -115,10 +118,15 @@ public sealed class NightGuard : MonoBehaviour
     {
         if (!player || player.Current <= 0 || !hp || hp.Current <= 0 || !rb) return;
         float x = Mathf.Clamp(rb.position.x,bounds.x,bounds.y);
-        if (x != rb.position.x) rb.position = new Vector2(x,rb.position.y);
+        // Ngan luc ep khi chen nhau day linh xuyen san mot chieu cua dau truong.
+        if (bounds.x >= 85 && rb.position.y < homeY-.07f)
+        {
+            rb.position = new Vector2(x,homeY+.015f);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x,0);
+        }
+        else if (x != rb.position.x) rb.position = new Vector2(x,rb.position.y);
         if (Time.time < stun) return;
-        rb.linearVelocity = new Vector2(0,rb.linearVelocity.y);
-        if (attack != null) return;
+        if (attack != null) { Walk(0); return; }
         Vector2 delta = (Vector2)player.transform.position - rb.position;
         float gap = Mathf.Abs(delta.x);
         bool alert = Mathf.Abs(player.transform.position.y-homeY) < 2.1f &&
@@ -127,7 +135,7 @@ public sealed class NightGuard : MonoBehaviour
         if (!alert)
         {
             engaged = false;
-            if (Archer) return;
+            if (Archer) { Walk(0); return; }
             if (x <= bounds.x + 0.1f) facing = 1;
             if (x >= bounds.y - 0.1f) facing = -1;
             Walk(1.35f);
@@ -137,21 +145,27 @@ public sealed class NightGuard : MonoBehaviour
         {
             engaged = true;
             if (TryGetComponent(out EnemyAlertUI ui)) ui.ShowSymbol("!",Color.yellow);
+            meleeReady = Mathf.Max(meleeReady,Time.time+.16f);
             next = Mathf.Max(next,Time.time + (Archer ? 0.48f : 0.18f));
         }
         facing = delta.x < 0 ? -1 : 1;
-        Walk(0);
-        bool close = gap <= 1.5f;
+        bool close = gap <= 1.58f;
         bool atLimit = facing > 0 ? x >= bounds.y-.05f : x <= bounds.x+.05f;
-        if (Time.time >= next && (close || (bolt && (Archer || gap > 3.5f || atLimit))))
+        if (close ? Time.time >= Mathf.Min(meleeReady,next) :
+            Time.time >= next && bolt && (Archer || gap > 3.5f || atLimit))
+        {
+            Walk(0);
             attack = StartCoroutine(Strike(close));
-        else if (!close && !Archer) Walk(Captain ? 3.8f : 3.1f);
+        }
+        else if (!close && !Archer) Walk(Mathf.Clamp((gap-1.2f)*4,0,Captain ? 3.8f : 3.1f));
+        else Walk(0);
     }
 
     void Walk(float speed)
     {
         transform.localScale = new Vector3(facing,1,1);
-        rb.linearVelocity = new Vector2(speed*facing,rb.linearVelocity.y);
+        float vx = Mathf.MoveTowards(rb.linearVelocity.x,speed*facing,Time.fixedDeltaTime*22);
+        rb.linearVelocity = new Vector2(vx,rb.linearVelocity.y);
     }
 
     IEnumerator Strike(bool close)
@@ -184,6 +198,7 @@ public sealed class NightGuard : MonoBehaviour
         }
         yield return new WaitForSeconds(0.32f);
         next = Time.time + (close ? 0.65f : Archer ? 1.32f : 2.2f);
+        meleeReady = close ? next : Time.time + .23f;
         attack = null;
     }
 }

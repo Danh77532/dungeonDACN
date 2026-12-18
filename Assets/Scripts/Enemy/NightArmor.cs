@@ -3,13 +3,15 @@ using UnityEngine;
 public sealed class NightArmor : MonoBehaviour
 {
     SpriteRenderer body, weapon;
-    LineRenderer guide, arc;
+    LineRenderer guide, arc, ring;
+    float breathPhase, stride, lean, areaStart = -10, areaRadius, floorY;
+    bool areaWarning, slam;
     Color accent;
     Rigidbody2D rb;
     bool reaper, aiming;
     TrailRenderer edge;
     float start, end, slash = -10f, size, wind, step;
-    Sprite suit, steel;
+    Sprite suit, steel, passing, planted;
     public bool Warning => aiming;
     public bool Swinging => Time.time - slash < 0.26f;
 
@@ -33,6 +35,7 @@ public sealed class NightArmor : MonoBehaviour
     public void Dress(bool boss, bool captain, bool bow)
     {
         reaper = boss;
+        breathPhase = transform.position.x * 1.47f;
         rb = GetComponent<Rigidbody2D>();
         accent = boss ? new Color(1,.11f,.28f) : bow ? new Color(.18f,1,.96f) : new Color(1,.46f,.14f);
         var cloth = boss ? new Color(.52f,.025f,.16f) : bow ? new Color(.04f,.36f,.43f) : new Color(.42f,.09f,.19f);
@@ -100,8 +103,26 @@ public sealed class NightArmor : MonoBehaviour
             "..a.....#g","..a.....#g","..a....#gg....a","..wwwwwwwwwwwwwa","..a....#gg....a",
             "..a.....#g","..a.....#g","..a.....#p","..a....#p","..a...#p","..a..#g","..a.#g","..a#g","..#g","..g"
         };
-        suit = Draw(mask,ink,boss ? 12 : captain ? 18 : 21,new Vector2(.5f,0));
-        steel = Draw(boss ? scythe : bow ? crossbow : sword,ink,boss ? 11 : captain ? 17 : 20,
+        suit = Draw(mask,ink,boss ? 8.4f : captain ? 18 : 21,new Vector2(.5f,0));
+        // Hai tu the buoc chan, giu nguyen than va mu giap.
+        if (!boss)
+        {
+            var gait = (string[])mask.Clone();
+            float density = captain ? 18 : 21;
+            gait[28] = "......#smp#..#fgf#.#mp#";
+            gait[29] = ".......#gpg#..#g#.#gpg#";
+            gait[30] = "........#mmm#....#mm#";
+            gait[31] = ".........#pppp#..#smpp#";
+            gait[32] = "...............#######";
+            passing = Draw(gait,ink,density,new Vector2(.5f,0));
+            gait[28] = "......#smp#..#fgf#.#mp#";
+            gait[29] = "......#gpg#...#g#.#gpg#";
+            gait[30] = ".......#mmm#....#mm#";
+            gait[31] = ".......#mpppp#.#pppp#";
+            gait[32] = ".......#######";
+            planted = Draw(gait,ink,density,new Vector2(.5f,0));
+        }
+        steel = Draw(boss ? scythe : bow ? crossbow : sword,ink,boss ? 8.6f : captain ? 17 : 20,
             new Vector2(6.5f/32,boss ? .3f : bow ? .5f : .15f));
         var visual = transform.Find("Visual");
         if (visual && visual.TryGetComponent(out Animator animator)) animator.enabled = false;
@@ -119,7 +140,7 @@ public sealed class NightArmor : MonoBehaviour
         {
             var tip = Child("Lua luoi hai");
             tip.transform.SetParent(weapon.transform,false);
-            tip.transform.localPosition = new Vector3(2.1f,1.38f,0);
+            tip.transform.localPosition = new Vector3(2.65f,1.78f,0);
             Streak(tip);
             edge = tip.GetComponent<TrailRenderer>();
             edge.startWidth = .32f;
@@ -127,6 +148,11 @@ public sealed class NightArmor : MonoBehaviour
         }
         guide = Line("Bao don",2);
         arc = Line("Vet chem",24);
+        if (boss)
+        {
+            ring = Line("Vong canh bao",49);
+            ring.useWorldSpace = true;
+        }
     }
 
     GameObject Child(string label)
@@ -168,8 +194,45 @@ public sealed class NightArmor : MonoBehaviour
         guide.SetPosition(1,transform.InverseTransformVector(direction*distance));
     }
 
+    public void WarnArea(float duration,float radius,bool leap)
+    {
+        Warn(duration,radius,Vector2.right);
+        guide.enabled = false;
+        areaWarning = true;
+        slam = leap;
+        floorY = rb.position.y-.81f;
+        areaRadius = radius;
+    }
+
+    public void AreaStrike(float radius,bool leap)
+    {
+        Swing(radius);
+        slam = leap;
+        areaStart = Time.time;
+    }
+
+    void DrawRing()
+    {
+        float t = (Time.time-areaStart)/.5f;
+        ring.enabled = areaWarning || t < 1;
+        if (!ring.enabled) return;
+        float r = areaRadius * (areaWarning ? 1 : .45f+.55f*Mathf.Sqrt(t));
+        float fade = areaWarning ? .65f+.32f*Mathf.Sin(Time.time*20) : 1-t;
+        var c = slam ? new Color(1,.64f,.13f,fade) : new Color(1,.09f,.26f,fade);
+        ring.startColor = ring.endColor = c;
+        ring.startWidth = ring.endWidth = areaWarning ? .075f : .35f*fade;
+        for (int i=0;i<=48;i++)
+        {
+            float a = i*Mathf.PI/24;
+            float height = slam || areaWarning ? .14f : .48f;
+            ring.SetPosition(i,new Vector3(rb.position.x+Mathf.Cos(a)*r,
+                floorY+(slam || areaWarning ? .16f : 1.3f)+Mathf.Sin(a)*height,0));
+        }
+    }
+
     public void Cancel()
     {
+        areaWarning = false;
         aiming = guide.enabled = false;
         wind = 0;
     }
@@ -193,11 +256,19 @@ public sealed class NightArmor : MonoBehaviour
     {
         if (!body || !weapon) return;
         float scale = Mathf.Abs(transform.lossyScale.x);
-        step += Mathf.Abs(rb.linearVelocity.x)*Time.deltaTime*4;
-        float bob = .022f*Mathf.Sin(Time.time*4) + .07f*Mathf.Abs(Mathf.Sin(step));
-        body.transform.localPosition = Vector3.up*(-.5f+bob);
-        body.transform.localRotation = Quaternion.Euler(0,0,Mathf.Sin(step)*3);
-        weapon.transform.localPosition = new Vector3(.38f,.06f+bob,0);
+        if (ring) DrawRing();
+        float vx = rb.linearVelocity.x;
+        float smooth = 1-Mathf.Exp(-12*Time.deltaTime);
+        stride = Mathf.Lerp(stride,Mathf.Clamp01(Mathf.Abs(vx)/3),smooth);
+        lean = Mathf.Lerp(lean,Mathf.Clamp(vx*Mathf.Sign(transform.lossyScale.x)/4,-1,1),smooth);
+        step += Mathf.Abs(vx)*Time.deltaTime*(reaper ? 2.1f : 3.6f);
+        float breath = Mathf.Sin(Time.time*3.8f+breathPhase);
+        float sway = Mathf.Sin(step)*stride;
+        if (!reaper) body.sprite = sway>.55f ? passing : sway<-.55f ? planted : suit;
+        float bob = .018f*breath+.055f*Mathf.Abs(sway)-.045f*wind;
+        body.transform.localPosition = new Vector3(.034f*sway,-.5f+bob,0);
+        body.transform.localRotation = Quaternion.Euler(0,0,sway*2.8f-lean*6+wind*5);
+        weapon.transform.localPosition = new Vector3((reaper ? .56f : .38f)+sway*.08f,(reaper ? .37f : .06f)+bob,0);
         if (aiming)
         {
             wind = Mathf.InverseLerp(start,end,Time.time);
@@ -207,7 +278,8 @@ public sealed class NightArmor : MonoBehaviour
             guide.endColor = accent;
         }
         float t = Mathf.Clamp01((Time.time-slash)/.26f);
-        float angle = -12 + wind*55;
+        float angle = -12 + wind*55 + 3*breath - sway*12;
+        float turn = (Time.time-areaStart)/.5f;
         arc.enabled = t < 1;
         if (edge) edge.emitting = t < .65f || Mathf.Abs(rb.linearVelocity.x) > 10;
         if (arc.enabled)
@@ -223,12 +295,15 @@ public sealed class NightArmor : MonoBehaviour
                 arc.SetPosition(i,new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*size/scale);
             }
         }
+        if (turn < 1 && !slam) angle = -12-360*Mathf.SmoothStep(0,1,turn);
         weapon.transform.localRotation = Quaternion.Euler(0,0,angle);
     }
 
     void OnDestroy()
     {
         if (suit) { Destroy(suit.texture); Destroy(suit); }
+        if (passing) { Destroy(passing.texture); Destroy(passing); }
+        if (planted) { Destroy(planted.texture); Destroy(planted); }
         if (steel) { Destroy(steel.texture); Destroy(steel); }
     }
 }
