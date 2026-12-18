@@ -24,12 +24,22 @@ public static class GOTYRouteTest
 
     static GOTYRouteTest()
     {
+        if (Application.isBatchMode) EditorApplication.update += WaitForEditor;
         EditorApplication.playModeStateChanged += state =>
         {
             if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(Flag, false))
             {
                 SessionState.SetBool(Flag, false);
                 if (SceneManager.GetActiveScene().path != Path) return;
+                if (Application.isBatchMode)
+                {
+                    // Chi thay ban sao trong bo nho cua tien trinh kiem thu.
+                    var options = Object.Instantiate(InputSystem.settings);
+                    options.hideFlags = HideFlags.HideAndDontSave;
+                    options.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                    options.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                    InputSystem.settings = options;
+                }
                 report.Clear();
                 Waiting = second = false;
                 SceneManager.sceneLoaded += Loaded;
@@ -74,7 +84,11 @@ public static class GOTYRouteTest
         keyboard = null;
     }
 
-    static void Keys(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+    static void Keys(params Key[] keys)
+    {
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+        if (Application.isBatchMode && !keys.Contains(Key.E)) InputSystem.Update();
+    }
     static WaitForSecondsRealtime Wait(float t) => new WaitForSecondsRealtime(t);
     static void At(float x, float y)
     {
@@ -88,6 +102,7 @@ public static class GOTYRouteTest
 
     static void Test(string name, bool ok)
     {
+        if (Application.isBatchMode) Debug.Log("GOTY " + name + " " + ok);
         report.Add((ok ? "OK   " : "LOI  ") + name + "   " + body.position.ToString("F1"));
     }
 
@@ -139,13 +154,53 @@ public static class GOTYRouteTest
             Keys();
             sword.OnAttack -= CheckSwing;
             Test("Phim J gay sat thuong "+swung+" "+inRange+" "+distance+" "+enemyHp.Current+"/"+enemyHp.Max, enemyHp.Current < enemyHp.Max);
-            if (!swung || enemyHp.Current == enemyHp.Max)
+            if (!Application.isBatchMode && (!swung || enemyHp.Current == enemyHp.Max))
                 EditorUtility.DisplayDialog("Kiem tra don danh",report.Last()+" J="+keyboard.jKey.isPressed+" active="+sword.isActiveAndEnabled,"Dong");
             int beforeHit = hp.Current;
             yield return Wait(1.65f);
             Test("Cung thu phan cong gan", lookout.Slashes > 0 && hp.Current < beforeHit);
         }
         else Test("Cung thu tren cao",false);
+        var captain = guards.FirstOrDefault(g => g.Captain && g.transform.position.x < 38);
+        var combo = body.GetComponent<MeleeAttack>();
+        var fx = body.GetComponent<HeroBlade>();
+        Test("Trang bi kiem va giap", fx && body.transform.Find("Giap vai sao bang"));
+        if (captain && fx)
+        {
+            var target = captain.GetComponent<Health>();
+            hp.SetInvincible(2.5f);
+            int step = 0;
+            foreach (int amount in new[]{10,13,20})
+            {
+                At(captain.transform.position.x - 1.45f,1);
+                yield return Wait(.06f);
+                int before = target.Current;
+                Keys(Key.J);
+                yield return Wait(.11f);
+                Keys();
+                step++;
+                Test("Combo " + step + " HP " + target.Current, combo.ComboStep == step && before-target.Current == amount && fx.ArcVisible);
+                yield return Wait(.15f);
+            }
+        }
+        else Test("Doi truong phe tich",false);
+        At(14,1);
+        yield return Wait(1.92f);
+        Test("Het chuoi chem", combo.ComboStep == 0 && fx && !fx.ArcVisible && !hp.IsInvincible);
+        Keys(Key.J);
+        yield return Wait(.12f);
+        Keys();
+        yield return Wait(.06f);
+        Test("Khoi dong lai don mot", combo.ComboStep == 1);
+        Keys(Key.LeftShift);
+        yield return Wait(.09f);
+        Keys();
+        int preDash = hp.Current;
+        hp.TakeDamage(new DamageInfo { Amount=7 });
+        Test("Dash huy combo va ne don", movement.IsDashing && fx && fx.DashVisible && combo.ComboStep==0 && hp.Current==preDash);
+        yield return Wait(.41f);
+        Test("Ket thuc Dash", !movement.IsDashing && body.position.x>16 && !hp.IsInvincible && fx && !fx.DashVisible &&
+            Mathf.Approximately(body.GetComponent<SpriteRenderer>().color.a,1));
         At(21, 1);
         yield return Wait(0.25f);
         Keys(Key.S, Key.Space);
@@ -191,6 +246,8 @@ public static class GOTYRouteTest
         Test("Be truoc vuc", Saved(37.8f));
         foreach (float bank in new[]{44.2f,55.5f,60.3f,71.6f})
         {
+            var surface = Physics2D.Raycast(new Vector2(bank,1),Vector2.down,3,LayerMask.GetMask("Ground"));
+            if (Application.isBatchMode) Debug.Log("Nen " + bank + " " + surface.collider + " " + surface.point);
             At(bank, 1);
             yield return Wait(0.26f);
             Test("Bo rong " + bank, movement.IsGrounded);
@@ -327,8 +384,36 @@ public static class GOTYRouteTest
         Application.logMessageReceived -= Log;
         Debug.Log(string.Join("\n", report));
         var failures = report.Where(line => !line.StartsWith("OK")).Distinct().ToArray();
+        if (Application.isBatchMode)
+        {
+            Debug.Log("Tong ket GOTY " + report.Count + " / Loi " + failures.Length);
+            EditorApplication.Exit(failures.Length == 0 ? 0 : 1);
+            yield break;
+        }
         EditorUtility.DisplayDialog("Ket qua thu 5 khu", "Dat: " + report.Count(line => line.StartsWith("OK"))
             + "  Loi: " + failures.Length + "\n" + string.Join("\n", failures.Take(9)), "Dong");
+    }
+
+    public static void RunBatch()
+    {
+        if (!Application.isBatchMode) return;
+        SessionState.SetBool(Flag + ".Pending",true);
+    }
+
+    static double readyAt;
+    static void WaitForEditor()
+    {
+        if (!SessionState.GetBool(Flag + ".Pending",false)) return;
+        if (EditorApplication.isUpdating || EditorApplication.isCompiling || readyAt == 0)
+        {
+            readyAt = EditorApplication.timeSinceStartup + 12;
+            return;
+        }
+        if (EditorApplication.timeSinceStartup < readyAt) return;
+        SessionState.SetBool(Flag + ".Pending",false);
+        EditorSceneManager.OpenScene(Path,OpenSceneMode.Single);
+        Debug.Log("GOTY bat dau kiem thu");
+        TestMap();
     }
 
     [MenuItem("Tools/DungeonDACN/Thu duong di 5 khu")]

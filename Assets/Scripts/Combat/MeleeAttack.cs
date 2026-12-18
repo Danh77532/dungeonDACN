@@ -11,43 +11,101 @@ public class MeleeAttack : MonoBehaviour
     [SerializeField] LayerMask targetLayers;
 
     float _nextAttackTime;
+    float expires, bufferedUntil;
+    HeroBlade blade;
+    PlayerMovement movement;
+    Health hp;
+    readonly System.Collections.Generic.HashSet<IDamageable> struck = new();
+    public int ComboStep { get; private set; }
+
+    void Awake()
+    {
+        if (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity") return;
+        movement = GetComponent<PlayerMovement>();
+        hp = GetComponent<Health>();
+        if (movement && hp && GetComponent<SpriteRenderer>())
+            blade = gameObject.AddComponent<HeroBlade>();
+    }
+
+    void ResetChain()
+    {
+        ComboStep = 0;
+        bufferedUntil = expires = 0;
+    }
+
+    void Interrupted(DamageInfo hit) => ResetChain();
+
+    void Update()
+    {
+        if (!blade) return;
+        if (movement.IsDashing || hp.Current <= 0) { ResetChain(); return; }
+        if (ComboStep > 0 && Time.time > expires) ResetChain();
+        if (bufferedUntil > 0 && Time.time <= bufferedUntil && Time.time >= _nextAttackTime)
+            Attack();
+    }
     public event System.Action OnAttack;
 
-    void OnEnable()  => input.AttackPressed += Attack;
-    void OnDisable() => input.AttackPressed -= Attack;
+    void OnEnable()
+    {
+        if (input) input.AttackPressed += Attack;
+        if (hp) hp.Damaged += Interrupted;
+    }
+
+    void OnDisable()
+    {
+        if (input) input.AttackPressed -= Attack;
+        if (hp) hp.Damaged -= Interrupted;
+        ResetChain();
+    }
 
     void Attack()
     {
         if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
-        if (Time.time < _nextAttackTime) return;
-        _nextAttackTime = Time.time + cooldown;
+        if (!attackPoint) return;
+        if (blade && (movement.IsDashing || hp.Current <= 0)) return;
+        if (Time.time < _nextAttackTime)
+        {
+            if (blade && _nextAttackTime - Time.time <= .14f) bufferedUntil = _nextAttackTime + .12f;
+            return;
+        }
+        bufferedUntil = 0;
+        if (blade)
+        {
+            ComboStep = Time.time > expires || ComboStep >= 3 ? 1 : ComboStep + 1;
+            expires = Time.time + .76f;
+            blade.Slash(ComboStep, movement.FacingDirection);
+        }
+        bool heavy = ComboStep == 3;
+        _nextAttackTime = Time.time + (blade ? heavy ? .46f : .23f : cooldown);
         OnAttack?.Invoke();
 
-        var hits = Physics2D.OverlapCircleAll(attackPoint.position, radius, targetLayers);
+        struck.Clear();
+        var hits = Physics2D.OverlapCircleAll(attackPoint.position, heavy ? radius + .48f : radius, targetLayers);
         bool hitAny = false;
 
         foreach (var hit in hits)
         {
             var target = hit.GetComponentInParent<IDamageable>();
-            if (target == null) continue;
+            if (target == null || (blade && !struck.Add(target))) continue;
 
             float dir = Mathf.Sign(hit.transform.position.x - transform.position.x);
             if (dir == 0f) dir = 1f;
 
             target.TakeDamage(new DamageInfo
             {
-                Amount = damage,
-                Knockback = new Vector2(dir * knockbackForce, 3f),
+                Amount = heavy ? damage * 2 : ComboStep == 2 ? Mathf.RoundToInt(damage * 1.3f) : damage,
+                Knockback = new Vector2(dir * knockbackForce * (heavy ? 1.5f : blade ? .44f : 1f), heavy ? 5 : 3),
                 Source = gameObject
             });
 
+            if (blade && !hitAny) blade.Impact(hit.bounds.center, heavy);
             hitAny = true;
         }
 
         if (hitAny && GameFeelManager.Instance != null)
         {
-            GameFeelManager.Instance.DoHitstop(0.04f);
-            GameFeelManager.Instance.DoCameraShake(0.18f);
+            GameFeelManager.Instance.DoHitstop(heavy ? .075f : .04f);
+            GameFeelManager.Instance.DoCameraShake(heavy ? .34f : .18f);
         }
     }
 
