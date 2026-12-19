@@ -84,6 +84,17 @@ public class Health : MonoBehaviour, IDamageable
         Damaged?.Invoke(info);
         if (info.Amount > 0 && TryGetComponent(out DamageFlash flash))
             flash.Flash();
-        if (Current == 0) Died?.Invoke();
+        if (Current == 0)
+        {
+            if (DungeonDACN.Inventory.GridInventoryManager.Instance != null &&
+                (GetComponent<EnemyAI>() != null ||
+                 GetComponent<RangedEnemyAI>() != null ||
+                 GetComponent<BossAI>() != null ||
+                 GetComponent<DummyEnemy>() != null))
+            {
+                DungeonDACN.Inventory.GridInventoryManager.Instance.AddRandomItemToStash();
+            }
+            Died?.Invoke();
+        }
     }
 }

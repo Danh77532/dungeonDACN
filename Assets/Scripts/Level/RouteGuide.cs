@@ -14,7 +14,56 @@ public class RouteGuide : MonoBehaviour
     Vector3 origin;
     PlayerInputReader input;
 
-    void Awake() => origin = transform.position;
+    static TMP_FontAsset _vietnameseFont;
+
+    void Awake()
+    {
+        origin = transform.position;
+        ApplyVietnameseFont();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void FixAllWorldSignFonts()
+    {
+        var font = GetOrCreateVietnameseFont();
+        if (font == null) return;
+        foreach (var tmp in FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (tmp != null && tmp.font != font)
+                tmp.font = font;
+        }
+    }
+
+    static TMP_FontAsset GetOrCreateVietnameseFont()
+    {
+        if (_vietnameseFont != null) return _vietnameseFont;
+
+        Font baseFont = Resources.Load<Font>("UI/MenuSerif");
+        if (baseFont == null)
+            baseFont = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial", "Tahoma" }, 32);
+
+        if (baseFont != null)
+        {
+            _vietnameseFont = TMP_FontAsset.CreateFontAsset(
+                baseFont,
+                48,
+                6,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                1024,
+                1024);
+            if (_vietnameseFont != null)
+                _vietnameseFont.isMultiAtlasTexturesEnabled = true;
+        }
+        return _vietnameseFont;
+    }
+
+    void ApplyVietnameseFont()
+    {
+        if (label == null) return;
+        var font = GetOrCreateVietnameseFont();
+        if (font != null)
+            label.font = font;
+    }
 
     void Update()
     {

@@ -1,0 +1,61 @@
+{
+  "character": {
+    "id": "f8980a01-95dc-4965-897a-53ae9b087813",
+    "name": "Holding a staff",
+    "prompt": "witch female with white low twins tails hair style holding a staff",
+    "size": {
+      "width": 32,
+      "height": 32
+    },
+    "directions": 8,
+    "view": "side"
+  },
+  "spritesheet": {
+    "path": "witch_female_with_white-Holding_a_staff.png",
+    "cell_size": {
+      "width": 48,
+      "height": 48
+    },
+    "sheet_size": {
+      "width": 432,
+      "height": 144
+    },
+    "columns": 9,
+    "pivot": "cell-center",
+    "rows": [
+      {
+        "row": 0,
+        "type": "rotations",
+        "frame_count": 8,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north",
+          "north-west",
+          "west",
+          "south-west"
+        ]
+      },
+      {
+        "row": 1,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "The character initiates a spirited run by leaning forward with a rhythmic cadence. The staff is held firmly in the right hand, swinging in sync with the legs to maintain balance and momentum throughout the continuous forward stride. The character faces to the right, striding with long, visible steps. The staff is clearly visible held to the right side while running to the right. Static camera, completely locked-off shot. Maintain the crisp 2D pixel art aesthetic, thick outlines, flat colors, and the strict original perspective throughout the entire fluid animation.",
+        "animation_group_id": "d714a220-02c7-49b7-8b6c-234c2f23954a",
+        "direction": "east"
+      },
+      {
+        "row": 2,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "The character initiates a spirited run by leaning forward with a rhythmic cadence. The staff is held firmly in the right hand, swinging in sync with the legs to maintain balance and momentum throughout the continuous forward stride. The character faces to the right, striding with long, visible steps. The staff is clearly visible held to the right side while running to the right. Static camera, completely locked-off shot. Maintain the crisp 2D pixel art aesthetic, thick outlines, flat colors, and the strict original perspective throughout the entire fluid animation.",
+        "animation_group_id": "d714a220-02c7-49b7-8b6c-234c2f23954a",
+        "direction": "west"
+      }
+    ]
+  },
+  "export_version": "1.0",
+  "export_date": "2026-12-18T18:34:40.696519+00:00"
+}

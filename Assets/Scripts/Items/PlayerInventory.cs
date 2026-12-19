@@ -41,6 +41,14 @@ public class PlayerInventory : MonoBehaviour
         RefreshUI();
     }
 
+    public bool SpendCoins(int amount)
+    {
+        if (amount <= 0 || coins < amount) return false;
+        coins -= amount;
+        RefreshUI();
+        return true;
+    }
+
     void RefreshUI()
     {
         if (keysText != null) keysText.text = $"Keys: {keys}";
