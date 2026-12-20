@@ -47,9 +47,18 @@ public class PlayerMovement : MonoBehaviour
     void OnJumpPressed()  => _jumpBuffer = jumpBufferTime;
     void OnJumpReleased() => _cutJump = true;
     public void Stun(float duration) => _stunUntil = Time.time + duration;
+    public bool IsDashing { get; set; }
+    public void ConsumeJumpForDrop(float downwardSpeed = -4.5f)
+    {
+        _jumpBuffer = 0f;
+        _coyote = 0f;
+        _cutJump = false;
+        if (_rb != null)
+            _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, Mathf.Min(_rb.linearVelocity.y, downwardSpeed));
+    }
     void FixedUpdate()
     {
-        if (Time.time < _stunUntil) return;
+        if (IsDashing || Time.time < _stunUntil) return;
         float dt = Time.fixedDeltaTime;
         Vector2 v = _rb.linearVelocity; // Unity 2022: dùng _rb.velocity
 

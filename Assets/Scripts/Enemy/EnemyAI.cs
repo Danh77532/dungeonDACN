@@ -36,6 +36,7 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Chỉ để xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
+    public EnemyState CurrentState => _state;
 
     Rigidbody2D _rb;
     Health _health;

@@ -52,7 +52,7 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDied()
     {
-        GameManager.Instance?.GameOver();
+        if (!RealmSession.Instance) GameManager.Instance?.GameOver();
         Debug.Log("Player đã chết");
         StopAllCoroutines();
         sprite.enabled = true;

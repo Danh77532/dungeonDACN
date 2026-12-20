@@ -8,6 +8,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/Map_01_Moonwood.unity
+    guid: 012955093ff8d8c429eb43550b050f27
+  - enabled: 1
+    path: Assets/Scenes/Map_02_Geode.unity
+    guid: cd54dd85d0e965747871a695653287a3
+  - enabled: 1
+    path: Assets/Scenes/Map_03_Foundry.unity
+    guid: 707b44a38ca95974cb6c951743c22b03
+  - enabled: 1
+    path: Assets/Scenes/Map_04_SkyTemple.unity
+    guid: 0c8e59206f5b396409d01a2622ce3961
+  - enabled: 1
+    path: Assets/Scenes/Map_05_Eclipse.unity
+    guid: b70848239218e054bb3d19d9074e47ee
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

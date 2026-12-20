@@ -32,7 +32,7 @@ public class PlayerAnimation : MonoBehaviour
 
     void Update()
     {
-        if (animator == null) return;
+        if (animator == null || _movement.IsDashing) return;
 
         // Vận tốc ngang (dùng cho Walk / Run)
         float speed = Mathf.Abs(_movement.Velocity.x);
