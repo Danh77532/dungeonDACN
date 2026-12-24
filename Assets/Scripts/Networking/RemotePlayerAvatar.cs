@@ -28,6 +28,10 @@ namespace DungeonDACN.Networking
         Vector2 _targetPos;
         Vector2 _velocity;
         PlayerStateFlags _flags;
+        HeroBlade _blade;
+        internal bool Dashing => (_flags & PlayerStateFlags.IsDashing) != 0;
+        internal int Facing => (_flags & PlayerStateFlags.FacingRight) != 0 ? 1 : -1;
+        internal float SpeedX => _velocity.x;
         bool _hasIsGround;
         bool _hasYVelocity;
         bool _hasInitializedPos;
@@ -36,6 +40,8 @@ namespace DungeonDACN.Networking
         public void Initialize(byte peerId, string playerName)
         {
             PeerId = peerId;
+            _blade = GetComponent<HeroBlade>();
+            if (_blade) _blade.Remote = this;
             PlayerName = playerName;
 
             _baseScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
@@ -129,7 +135,8 @@ namespace DungeonDACN.Networking
 
         public void TriggerAction(PlayerActionType action)
         {
-            if (_animator == null) return;
+            if (action == PlayerActionType.Attack && _blade) _blade.Slash(1, Facing);
+            if (_animator == null || !_animator.isActiveAndEnabled) return;
             switch (action)
             {
                 case PlayerActionType.Attack:
@@ -162,7 +169,7 @@ namespace DungeonDACN.Networking
             else
                 transform.position = Vector2.Lerp(current, _targetPos, 1f - Mathf.Exp(-lerpSpeed * Time.deltaTime));
 
-            int dir = (_flags & PlayerStateFlags.FacingRight) != 0 ? 1 : -1;
+            int dir = Facing;
             transform.localScale = new Vector3(_baseScale.x * dir, _baseScale.y, _baseScale.z);
 
             if (_nameLabel != null)

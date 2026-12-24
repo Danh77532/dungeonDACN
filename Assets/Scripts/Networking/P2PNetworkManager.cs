@@ -148,6 +148,15 @@ namespace DungeonDACN.Networking
 
         #region Public Session API
 
+        bool previousBackground;
+
+        void BeginSession(P2PRole role)
+        {
+            previousBackground = Application.runInBackground;
+            Application.runInBackground = true;
+            Role = role;
+        }
+
         public bool HostRoom(string roomName, string playerName, int port = P2PTransport.DefaultGamePort)
         {
             Disconnect();
@@ -163,7 +172,7 @@ namespace DungeonDACN.Networking
                 return false;
             }
 
-            Role = P2PRole.Host;
+            BeginSession(P2PRole.Host);
             IsConnected = true;
             IsConnecting = false;
             LocalPeerId = 1;
@@ -208,7 +217,7 @@ namespace DungeonDACN.Networking
             LocalPlayerName = string.IsNullOrWhiteSpace(playerName) ? "Client" : playerName.Trim();
             _hostEndPoint = new IPEndPoint(addr, port);
             HostPort = port;
-            Role = P2PRole.Client;
+            BeginSession(P2PRole.Client);
             IsConnected = false;
             IsConnecting = true;
             _connectStartTime = Time.realtimeSinceStartup;
@@ -256,6 +265,7 @@ namespace DungeonDACN.Networking
                 _worldSync = null;
             }
 
+            if (Role != P2PRole.Offline) Application.runInBackground = previousBackground;
             Role = P2PRole.Offline;
             IsConnected = false;
             IsConnecting = false;
@@ -821,7 +831,7 @@ namespace DungeonDACN.Networking
             clone.name = $"RemotePlayer_P{peer.PeerId}_{peer.Name}";
 
             StripComponent<PlayerInputReader>(clone);
-            StripComponent<PlayerMovement>(clone);
+            if (clone.TryGetComponent<PlayerMovement>(out var motor)) motor.enabled = false;
             StripComponent<PlayerDash>(clone);
             StripComponent<MeleeAttack>(clone);
             StripComponent<PlayerReaction>(clone);
@@ -849,6 +859,7 @@ namespace DungeonDACN.Networking
         static void StripComponent<T>(GameObject go) where T : Component
         {
             var comp = go.GetComponent<T>();
+            if (comp is Behaviour behaviour) behaviour.enabled = false;
             if (comp != null) Destroy(comp);
         }
 

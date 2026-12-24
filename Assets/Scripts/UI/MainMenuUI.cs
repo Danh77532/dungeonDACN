@@ -113,10 +113,15 @@ namespace DungeonDACN.UI
 
             SceneManager.sceneLoaded += OnSceneLoaded;
 
-            if (P2PNetworkManager.Instance != null)
-                P2PNetworkManager.Instance.SessionStateChanged += OnP2PSessionChanged;
-
             ShowMenu();
+        }
+
+        // Ca menu va bo quan ly mang deu khoi tao sau khi nap scene.
+        void Start()
+        {
+            if (Instance != this || !P2PNetworkManager.Instance) return;
+            P2PNetworkManager.Instance.SessionStateChanged += OnP2PSessionChanged;
+            OnP2PSessionChanged();
         }
 
         void OnDestroy()

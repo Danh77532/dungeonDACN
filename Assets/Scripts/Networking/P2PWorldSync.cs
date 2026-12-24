@@ -42,29 +42,39 @@ namespace DungeonDACN.Networking
             if (role == P2PRole.Offline) return;
 
             var candidates = new List<Health>();
-            foreach (var ai in FindObjectsByType<EnemyAI>(FindObjectsSortMode.None))
-                if (ai.TryGetComponent(out Health h)) candidates.Add(h);
-            foreach (var ai in FindObjectsByType<RangedEnemyAI>(FindObjectsSortMode.None))
-                if (ai.TryGetComponent(out Health h)) candidates.Add(h);
-            foreach (var boss in FindObjectsByType<BossAI>(FindObjectsSortMode.None))
-                if (boss.TryGetComponent(out Health h)) candidates.Add(h);
-            foreach (var dummy in FindObjectsByType<DummyEnemy>(FindObjectsSortMode.None))
-                if (dummy.TryGetComponent(out Health h)) candidates.Add(h);
-
-            // Deterministic sort across Host and Client
-            candidates.Sort((a, b) =>
+            var run = DungeonRun.Current;
+            if (run)
             {
-                int cmp = string.CompareOrdinal(a.gameObject.name, b.gameObject.name);
-                if (cmp != 0) return cmp;
-                cmp = a.transform.position.x.CompareTo(b.transform.position.x);
-                if (cmp != 0) return cmp;
-                return a.transform.position.y.CompareTo(b.transform.position.y);
-            });
+                // Dung thu tu sinh linh, ke ca vi tri cua linh da chet va Boss chua xuat hien.
+                candidates.AddRange(run.guards);
+                if (run.lord) candidates.Add(run.lord.GetComponent<Health>());
+            }
+            else
+            {
+                foreach (var ai in FindObjectsByType<EnemyAI>(FindObjectsSortMode.None))
+                    if (ai.TryGetComponent(out Health h)) candidates.Add(h);
+                foreach (var ai in FindObjectsByType<RangedEnemyAI>(FindObjectsSortMode.None))
+                    if (ai.TryGetComponent(out Health h)) candidates.Add(h);
+                foreach (var boss in FindObjectsByType<BossAI>(FindObjectsSortMode.None))
+                    if (boss.TryGetComponent(out Health h)) candidates.Add(h);
+                foreach (var dummy in FindObjectsByType<DummyEnemy>(FindObjectsSortMode.None))
+                    if (dummy.TryGetComponent(out Health h)) candidates.Add(h);
+
+                // Deterministic sort across Host and Client
+                candidates.Sort((a, b) =>
+                {
+                    int cmp = string.CompareOrdinal(a.gameObject.name, b.gameObject.name);
+                    if (cmp != 0) return cmp;
+                    cmp = a.transform.position.x.CompareTo(b.transform.position.x);
+                    if (cmp != 0) return cmp;
+                    return a.transform.position.y.CompareTo(b.transform.position.y);
+                });
+            }
 
             ushort id = 1;
             foreach (var h in candidates)
             {
-                if (h == null) continue;
+                if (h == null) { id++; continue; }
                 var tag = h.GetComponent<NetworkEnemyTag>() ?? h.gameObject.AddComponent<NetworkEnemyTag>();
                 tag.NetId = id;
                 tag.Health = h;
@@ -101,6 +111,7 @@ namespace DungeonDACN.Networking
             DisableBehaviour<EnemyAI>(go);
             DisableBehaviour<RangedEnemyAI>(go);
             DisableBehaviour<BossAI>(go);
+            DisableBehaviour<NightGuard>(go);
         }
 
         void DisableBehaviour<T>(GameObject go) where T : MonoBehaviour

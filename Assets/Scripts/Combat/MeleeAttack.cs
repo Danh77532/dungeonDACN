@@ -24,7 +24,7 @@ public class MeleeAttack : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         hp = GetComponent<Health>();
         if (movement && hp && GetComponent<SpriteRenderer>())
-            blade = gameObject.AddComponent<HeroBlade>();
+            blade = GetComponent<HeroBlade>() ?? gameObject.AddComponent<HeroBlade>();
     }
 
     void ResetChain()
