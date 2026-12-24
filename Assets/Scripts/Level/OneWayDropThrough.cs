@@ -60,25 +60,27 @@ public class OneWayDropThrough : MonoBehaviour
         if (_movement != null && _movement.IsDashing) return false;
         if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return false;
 
-        Vector2 checkCenter = groundCheck != null
-            ? (Vector2)groundCheck.position
-            : new Vector2(_playerCollider.bounds.center.x, _playerCollider.bounds.min.y);
-
-        var hits = Physics2D.OverlapBoxAll(checkCenter, checkBoxSize, 0f, groundLayer);
+        int mask = groundLayer.value != 0 ? groundLayer.value : ~0;
         var platformsToIgnore = new List<Collider2D>();
 
-        foreach (var hit in hits)
+        // 1. Check direct contacts first (most reliable for Tilemap CompositeCollider2D)
+        var contactBuffer = new List<Collider2D>();
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(mask);
+        int contactCount = _playerCollider.GetContacts(filter, contactBuffer);
+        for (int i = 0; i < contactCount; i++)
+            TryAddOneWayPlatform(contactBuffer[i], platformsToIgnore);
+
+        // 2. Also overlap-check just below the exact collider bottom
+        if (platformsToIgnore.Count == 0)
         {
-            if (hit == null || hit == _playerCollider) continue;
+            Bounds b = _playerCollider.bounds;
+            Vector2 checkCenter = new Vector2(b.center.x, b.min.y - 0.05f);
+            Vector2 boxSize = new Vector2(Mathf.Max(checkBoxSize.x, b.size.x * 0.9f), Mathf.Max(checkBoxSize.y, 0.35f));
 
-            if (hit.isTrigger || !hit.usedByEffector || !_playerCollider.IsTouching(hit)) continue;
-            var effector = hit.GetComponent<PlatformEffector2D>();
-            if (effector == null && hit.attachedRigidbody != null)
-                effector = hit.attachedRigidbody.GetComponent<PlatformEffector2D>();
-
-            if (effector != null && effector.isActiveAndEnabled && effector.useOneWay &&
-                !Physics2D.GetIgnoreCollision(_playerCollider, hit))
-                platformsToIgnore.Add(hit);
+            var hits = Physics2D.OverlapBoxAll(checkCenter, boxSize, 0f, mask);
+            foreach (var hit in hits)
+                TryAddOneWayPlatform(hit, platformsToIgnore);
         }
 
         if (platformsToIgnore.Count == 0)
@@ -89,6 +91,19 @@ public class OneWayDropThrough : MonoBehaviour
 
         StartCoroutine(IgnorePlatformsRoutine(platformsToIgnore));
         return true;
+    }
+
+    void TryAddOneWayPlatform(Collider2D col, List<Collider2D> targetList)
+    {
+        if (col == null || col == _playerCollider || col.isTrigger || !col.usedByEffector) return;
+        if (targetList.Contains(col) || Physics2D.GetIgnoreCollision(_playerCollider, col)) return;
+
+        var effector = col.GetComponent<PlatformEffector2D>();
+        if (effector == null && col.attachedRigidbody != null)
+            effector = col.attachedRigidbody.GetComponent<PlatformEffector2D>();
+
+        if (effector != null && effector.isActiveAndEnabled && effector.useOneWay)
+            targetList.Add(col);
     }
 
     IEnumerator IgnorePlatformsRoutine(List<Collider2D> platforms)

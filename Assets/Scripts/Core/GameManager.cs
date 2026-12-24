@@ -80,6 +80,12 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if(RestHall.Active) return;
+        if (DungeonDACN.UI.MainMenuUI.Instance != null && DungeonDACN.UI.MainMenuUI.Instance.IsOpen)
+            return;
+        if (DungeonDACN.Inventory.GridInventoryUI.BlocksInput)
+            return;
+
         if (_isEnded) return;
 
         // Bao hiem neu Player roi khoi gioi han ban do
@@ -119,8 +125,12 @@ public class GameManager : MonoBehaviour
         if (_isEnded) return;
 
         _isPaused = !_isPaused;
-        Time.timeScale = _isPaused ? 0f : 1f;
-        if (pausePanel != null) pausePanel.SetActive(_isPaused);
+        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
+                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
+        Time.timeScale = (_isPaused && !isOnline) ? 0f : 1f;
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
+            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(_isPaused);
     }
 
     public void ResumeGame()
@@ -128,30 +138,75 @@ public class GameManager : MonoBehaviour
         _isPaused = false;
         Time.timeScale = 1f;
         if (pausePanel != null) pausePanel.SetActive(false);
+        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
+            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
     }
 
     public void TriggerGameOver()
     {
         if (_isEnded) return;
+
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net != null && net.IsOnline)
+        {
+            if (!net.AreAllPlayersDead()) return;
+            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.GameOver);
+        }
+
+        TriggerGameOverFromNetwork();
+    }
+
+    public void TriggerGameOverFromNetwork()
+    {
+        if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        Time.timeScale = 0f;
+        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
+                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
+        Time.timeScale = isOnline ? 1f : 0f;
         if (pausePanel != null) pausePanel.SetActive(false);
+        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
+            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
     }
 
     public void TriggerVictory()
     {
         if (_isEnded) return;
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net != null && net.IsOnline)
+            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.Victory);
+
+        TriggerVictoryFromNetwork();
+    }
+
+    public void TriggerVictoryFromNetwork()
+    {
+        if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        Time.timeScale = 0f;
+        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
+                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
+        Time.timeScale = isOnline ? 1f : 0f;
         if (pausePanel != null) pausePanel.SetActive(false);
+        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
+            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
         if (victoryPanel != null) victoryPanel.SetActive(true);
     }
 
     public void RestartGame()
     {
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net != null && net.IsOnline)
+            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.RestartLevel);
+
+        RestartLevelFromNetwork();
+    }
+
+    public void RestartLevelFromNetwork()
+    {
+        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
+            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
         ResetRuntimeState();
         var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR

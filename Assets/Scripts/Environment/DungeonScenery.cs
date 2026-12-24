@@ -509,6 +509,66 @@ public sealed class DungeonScenery : MonoBehaviour
         portal.forceRenderingOff=true;
     }
 
+    // Keo dai kien truc cua tung khu cu tren toan chieu ngang tang.
+    void Hall(int floor)
+    {
+        int tone=new[]{0x3a3845,0x23425b,0x38333b,0x54403c,0x412636}[floor];
+        int light=new[]{0x679da9,0x27bdff,0x50bd9c,0xffae51,0xd94065}[floor];
+        Wall(-64,2624,-264,450,tone);
+        for(int n=0;n<14;n++)
+        {
+            int x=96+n*192;
+            int baseY=(n<11?DungeonRun.Elevation(n*12):0)*16;
+            int spring=baseY+(floor==2?54:105);
+            int radius=floor==2?60:89;
+            Box(x-radius,baseY,radius*2,spring-baseY,C(0x101323));
+            Halo(x,spring,135,light,.42f);
+            Arch(x,baseY-128,spring,radius,tone,floor==4,14);
+            Chain(x+58,spring+R(10,50),400);
+            if(floor==0)
+            {
+                for(int j=-50;j<50;j+=22)
+                {
+                    int h=R(32,91);
+                    Box(x+j,baseY,20,h,C(0x1b2b3b));
+                    for(int k=16;k<h;k+=24) Box(x+j+6,baseY+k,5,10,C(0x476467));
+                }
+            }
+            if(floor==1)
+            {
+                for(int j=0;j<16;j++) Box(x+j,baseY-100,1,R(150,240),C(0x305373,j*2));
+                Cluster(x-44,baseY); Cluster(x+35,baseY+102);
+            }
+            if(floor==2)
+            {
+                for(int j=-42;j<50;j+=28)
+                {
+                    Box(x+j,baseY,19,41,C(0x201e2b));
+                    Arch(x+j+10,baseY,baseY+36,12,0x514454,false,5);
+                    for(int k=2;k<19;k+=5) Box(x+j+k,baseY,2,37,C(0x625561));
+                }
+                Halo(x,baseY+22,65,light,.65f);
+            }
+            if(floor==3)
+            {
+                Arch(x,baseY+96,baseY+176,72,0x755444);
+                for(int j=-1;j<=1;j++) Box(x+j*38-4,baseY+34,9,41,C(0xb57d49));
+                Block(x-94,baseY+92,188,6,0x745245);
+            }
+            if(floor==4)
+            {
+                for(int j=-3;j<=3;j++)
+                {
+                    int h=146-Mathf.Abs(j)*21;
+                    for(int v=0;v<h;v+=15) Block(x+j*12,baseY+19+v,11,14,(v/15+j)%2==0?0x843353:0x4d4074);
+                }
+                Arch(x+5,baseY,baseY+97,46,0x68374e,true,7);
+            }
+            Fire(x-78,baseY+43,floor==4);
+            if(n%2==0) Fire(x+76,baseY+43,floor==4);
+        }
+    }
+
     void Build()
     {
         rng=new System.Random(77532);
@@ -523,10 +583,8 @@ public sealed class DungeonScenery : MonoBehaviour
         glow=Make(soft,32,32,Vector2.one*0.5f);
         pixels=new Color32[W*H];
         System.Array.Fill(pixels,C(0x111625));
-        Ruins();
-        Abyss();
-        Tower();
-        Cathedral();
+        if(Application.isPlaying && DungeonRun.Current) Hall(DungeonRun.Floor);
+        else { Ruins(); Abyss(); Tower(); Cathedral(); }
         Platforms();
         for(int i=0;i<pixels.Length;i++)
         {

@@ -18,6 +18,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] float jumpBufferTime = 0.1f;
 
     Rigidbody2D _rb;
+    Collider2D _col;
     float _coyote, _jumpBuffer;
     bool _cutJump;
     float _stunUntil;
@@ -30,18 +31,27 @@ public class PlayerMovement : MonoBehaviour
     void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _col = GetComponent<Collider2D>();
+        if (input == null) input = GetComponent<PlayerInputReader>();
         _baseScale = transform.localScale; // nho Scale da dat trong Editor
     }
 
     void OnEnable()
     {
-        input.JumpPressed += OnJumpPressed;
-        input.JumpReleased += OnJumpReleased;
+        if (input == null) input = GetComponent<PlayerInputReader>();
+        if (input != null)
+        {
+            input.JumpPressed += OnJumpPressed;
+            input.JumpReleased += OnJumpReleased;
+        }
     }
     void OnDisable()
     {
-        input.JumpPressed -= OnJumpPressed;
-        input.JumpReleased -= OnJumpReleased;
+        if (input != null)
+        {
+            input.JumpPressed -= OnJumpPressed;
+            input.JumpReleased -= OnJumpReleased;
+        }
     }
 
     void OnJumpPressed()  => _jumpBuffer = jumpBufferTime;
@@ -62,15 +72,36 @@ public class PlayerMovement : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         Vector2 v = _rb.linearVelocity;
 
-        bool grounded = v.y <= 0.01f &&
-            Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer);
+        bool grounded = false;
+        if (v.y <= 0.1f)
+        {
+            if (groundCheck != null &&
+                Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer))
+            {
+                grounded = true;
+            }
+            else if (_col != null)
+            {
+                // Always check right below the exact Collider2D bounds so resizing CapsuleCollider2D
+                // or standing on OneWay bridges never breaks ground detection or jumping.
+                Vector2 boxCenter = new Vector2(_col.bounds.center.x, _col.bounds.min.y - 0.04f);
+                Vector2 boxSize = new Vector2(Mathf.Max(0.2f, _col.bounds.size.x * 0.9f), 0.18f);
+                grounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, groundLayer) != null;
+
+                if (!grounded && Mathf.Abs(v.y) < 0.05f && groundLayer.value != 0)
+                    grounded = _col.IsTouchingLayers(groundLayer);
+            }
+        }
         IsGrounded = grounded;
 
         _coyote = grounded ? coyoteTime : _coyote - dt;
         _jumpBuffer -= dt;
 
         // Di chuyen ngang
-        v.x = Mathf.MoveTowards(v.x, input.Move * moveSpeed, acceleration * dt);
+        float bonusSpeed = DungeonDACN.Inventory.GridInventoryManager.Instance != null
+            ? DungeonDACN.Inventory.GridInventoryManager.Instance.Stats.BonusMoveSpeed
+            : 0f;
+        v.x = Mathf.MoveTowards(v.x, input.Move * (moveSpeed + bonusSpeed), acceleration * dt);
 
         // Nhay
         if (_jumpBuffer > 0f && _coyote > 0f)

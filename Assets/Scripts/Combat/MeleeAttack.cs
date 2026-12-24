@@ -76,12 +76,22 @@ public class MeleeAttack : MonoBehaviour
             blade.Slash(ComboStep, movement.FacingDirection);
         }
         bool heavy = ComboStep == 3;
-        _nextAttackTime = Time.time + (blade ? heavy ? .46f : .23f : cooldown);
+        var bagMgr = DungeonDACN.Inventory.GridInventoryManager.Instance;
+        var bagStats = bagMgr != null ? bagMgr.Stats : default;
+
+        float effectiveCooldown = (blade ? heavy ? .46f : .23f : cooldown) * Mathf.Max(0.25f, 1f - bagStats.AttackSpeedPercent / 100f);
+        _nextAttackTime = Time.time + effectiveCooldown;
         OnAttack?.Invoke();
 
         struck.Clear();
         var hits = Physics2D.OverlapCircleAll(attackPoint.position, heavy ? radius + .48f : radius, targetLayers);
         bool hitAny = false;
+
+        int finalDamage = damage + bagStats.BonusDamage + (DungeonRun.Current ? RestHall.Power*3 : 0);
+        if (bagStats.CritChancePercent > 0f && Random.Range(0f, 100f) < bagStats.CritChancePercent)
+            finalDamage = Mathf.RoundToInt(finalDamage * 1.75f);
+
+        float finalKnockback = knockbackForce + bagStats.KnockbackBonus;
 
         foreach (var hit in hits)
         {
@@ -90,22 +100,62 @@ public class MeleeAttack : MonoBehaviour
 
             float dir = Mathf.Sign(hit.transform.position.x - transform.position.x);
             if (dir == 0f) dir = 1f;
+            Vector2 knockback = new Vector2(dir * finalKnockback * (heavy ? 1.5f : blade ? .44f : 1f), heavy ? 5 : 3);
 
-            target.TakeDamage(new DamageInfo
+            int comboDamage = heavy ? finalDamage * 2 : ComboStep == 2 ? Mathf.RoundToInt(finalDamage * 1.3f) : finalDamage;
+            int totalHitDmg = comboDamage + bagStats.LightningDamage;
+
+            var enemyTag = hit.GetComponentInParent<DungeonDACN.Networking.NetworkEnemyTag>();
+            var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+            if (net != null && net.IsClient && enemyTag != null && enemyTag.IsClientControlled)
             {
-                Amount = heavy ? damage * 2 : ComboStep == 2 ? Mathf.RoundToInt(damage * 1.3f) : damage,
-                Knockback = new Vector2(dir * knockbackForce * (heavy ? 1.5f : blade ? .44f : 1f), heavy ? 5 : 3),
-                Source = gameObject
-            });
+                net.SendToHost(DungeonDACN.Networking.P2PPacketType.EnemyHitRequest, true, bw =>
+                {
+                    bw.Write(enemyTag.NetId);
+                    bw.Write(totalHitDmg);
+                    bw.Write(knockback.x);
+                    bw.Write(knockback.y);
+                });
+            }
+            else
+            {
+                target.TakeDamage(new DamageInfo
+                {
+                    Amount = totalHitDmg,
+                    Knockback = knockback,
+                    Source = gameObject
+                });
+
+                if (bagStats.BurnDamage > 0 && target is Health targetHealth)
+                    StartCoroutine(ApplyBurnRoutine(targetHealth, bagStats.BurnDamage));
+            }
 
             if (blade && !hitAny) blade.Impact(hit.bounds.center, heavy);
             hitAny = true;
         }
 
+        if (hitAny && bagStats.LifeStealAmount > 0 && TryGetComponent(out Health selfHealth))
+            selfHealth.Heal(bagStats.LifeStealAmount);
+
         if (hitAny && GameFeelManager.Instance != null)
         {
             GameFeelManager.Instance.DoHitstop(heavy ? .075f : .04f);
             GameFeelManager.Instance.DoCameraShake(heavy ? .34f : .18f);
+        }
+    }
+
+    System.Collections.IEnumerator ApplyBurnRoutine(Health target, int burnDamage)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            yield return new WaitForSeconds(0.6f);
+            if (target == null || target.Current <= 0) yield break;
+            target.TakeDamage(new DamageInfo
+            {
+                Amount = burnDamage,
+                Knockback = Vector2.zero,
+                Source = gameObject
+            });
         }
     }
 

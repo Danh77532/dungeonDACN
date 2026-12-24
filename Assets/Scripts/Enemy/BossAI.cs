@@ -64,6 +64,7 @@ public class BossAI : MonoBehaviour
     public int Sweeps { get; private set; }
     public int Lunges { get; private set; }
 
+    int attackIndex;
     internal void EquipScythe()
     {
         _rb = GetComponent<Rigidbody2D>();
@@ -75,6 +76,15 @@ public class BossAI : MonoBehaviour
         {
             box.size = new Vector2(1.22f,1.62f);
             box.offset = new Vector2(0,.31f);
+        }
+        if(DungeonRun.Current)
+        {
+            int id=DungeonRun.Floor;
+            _health.SetEncounterHealth(110+35*id);
+            meleeDamage=10+2*id;
+            aggroRange=18;
+            attackCooldown=1.85f-id*.13f;
+            spreadAngle=10+id*3;
         }
         scythe = gameObject.AddComponent<NightArmor>();
         scythe.Dress(true,true,false);
@@ -243,9 +253,17 @@ public class BossAI : MonoBehaviour
             int action = pattern % 4;
             if (Time.time >= _nextAttackTime && dist <= (action == 2 ? 3.25f : 7.5f))
             {
+                int id = DungeonRun.Current ? DungeonRun.Floor : 0;
+                bool volley = (id == 1 || id == 3) && attackIndex % (id == 1 ? 2 : 3) == 0;
+                attackIndex++;
+                if (volley)
+                {
+                    StartCoroutine(RangedRoutine());
+                    return;
+                }
                 pattern++;
                 if (action >= 2) StartCoroutine(Special(action == 3));
-                else StartCoroutine(Reap(dist > 2.65f));
+                else StartCoroutine(Reap(dist > 2.65f || (id == 2 && action == 1)));
             }
             else
             {
@@ -407,7 +425,7 @@ public class BossAI : MonoBehaviour
         _state = BossState.Dead;
         StopAllCoroutines();
         if (bossHealthBarUI != null) bossHealthBarUI.SetActive(false);
-        onBossDied?.Invoke();
+        if(!DungeonRun.Current) onBossDied?.Invoke();
         Destroy(gameObject);
     }
 
