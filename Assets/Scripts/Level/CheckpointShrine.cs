@@ -24,12 +24,12 @@ public class CheckpointShrine : MonoBehaviour
     [SerializeField] float activeIntensity = 2.3f;
     [SerializeField] float activeOuterRadius = 4.5f;
 
-    const string PrefHasSave = "Dungeon_HasSave";
-    const string PrefSceneName = "Dungeon_SaveSceneName";
-    const string PrefSceneIndex = "Dungeon_SaveSceneIndex";
-    const string PrefPosX = "Dungeon_SavePosX";
-    const string PrefPosY = "Dungeon_SavePosY";
-    const string PrefPosZ = "Dungeon_SavePosZ";
+    const string PrefHasSave = "HallsV1_HasSave";
+    const string PrefSceneName = "HallsV1_SaveSceneName";
+    const string PrefSceneIndex = "HallsV1_SaveSceneIndex";
+    const string PrefPosX = "HallsV1_SavePosX";
+    const string PrefPosY = "HallsV1_SavePosY";
+    const string PrefPosZ = "HallsV1_SavePosZ";
 
     static bool _hasCheckpoint;
     static int _savedSceneIndex = -1;
@@ -83,6 +83,17 @@ public class CheckpointShrine : MonoBehaviour
         }
         position = Vector3.zero;
         return false;
+    }
+
+    internal static void ForgetSpawn()=>ResetStaticCheckpoint();
+
+    internal static void SaveRoom(Vector3 position)
+    {
+        var scene=SceneManager.GetActiveScene();
+        _hasCheckpoint=true;
+        _savedSceneIndex=scene.buildIndex;
+        _savedPosition=position;
+        WriteCheckpoint(scene.name);
     }
 
     public static void ClearCheckpoint()
@@ -182,21 +193,25 @@ public class CheckpointShrine : MonoBehaviour
         _savedSceneIndex = SceneManager.GetActiveScene().buildIndex;
         _savedPosition = transform.position + spawnOffset;
 
-        PlayerPrefs.SetInt(PrefHasSave, 1);
-        PlayerPrefs.SetString(PrefSceneName, SceneManager.GetActiveScene().name);
-        PlayerPrefs.SetInt(PrefSceneIndex, _savedSceneIndex);
-        PlayerPrefs.SetFloat(PrefPosX, _savedPosition.x);
-        PlayerPrefs.SetFloat(PrefPosY, _savedPosition.y);
-        PlayerPrefs.SetFloat(PrefPosZ, _savedPosition.z);
-        PlayerPrefs.Save();
+        DungeonRun.Current?.SaveProgress();
+        WriteCheckpoint(SceneManager.GetActiveScene().name);
 
         if (playerHealth != null)
             playerHealth.Heal(playerHealth.Max);
 
         ApplyVisualState(true, true);
+        if(promptUI) promptUI.SetActive(false);
+    }
 
-        if (promptUI != null)
-            promptUI.SetActive(false);
+    static void WriteCheckpoint(string sceneName)
+    {
+        PlayerPrefs.SetInt(PrefHasSave, 1);
+        PlayerPrefs.SetString(PrefSceneName, sceneName);
+        PlayerPrefs.SetInt(PrefSceneIndex, _savedSceneIndex);
+        PlayerPrefs.SetFloat(PrefPosX, _savedPosition.x);
+        PlayerPrefs.SetFloat(PrefPosY, _savedPosition.y);
+        PlayerPrefs.SetFloat(PrefPosZ, _savedPosition.z);
+        PlayerPrefs.Save();
 
         if (GameFeelManager.Instance != null)
             GameFeelManager.Instance.DoCameraShake(0.14f);

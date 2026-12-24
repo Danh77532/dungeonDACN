@@ -61,8 +61,20 @@ public class BossAI : MonoBehaviour
     public int Sweeps { get; private set; }
     public int Lunges { get; private set; }
 
+    int attackIndex;
     internal void EquipScythe()
     {
+        _rb.constraints|=RigidbodyConstraints2D.FreezeRotation;
+        _rb.rotation=0;
+        if(DungeonRun.Current)
+        {
+            int id=DungeonRun.Floor;
+            _health.SetEncounterHealth(110+35*id);
+            meleeDamage=10+2*id;
+            aggroRange=18;
+            attackCooldown=1.85f-id*.13f;
+            spreadAngle=10+id*3;
+        }
         scythe = gameObject.AddComponent<NightArmor>();
         scythe.Dress(true,true,false);
     }
@@ -175,7 +187,13 @@ public class BossAI : MonoBehaviour
         if (scythe)
         {
             if (Time.time >= _nextAttackTime && dist <= 7.5f)
-                StartCoroutine(Reap(dist > 2.65f));
+                {
+                    int id=DungeonRun.Current?DungeonRun.Floor:0;
+                    bool volley=(id==1 || id==3) && attackIndex% (id==1?2:3)==0;
+                    attackIndex++;
+                    if(volley) StartCoroutine(RangedRoutine());
+                    else StartCoroutine(Reap(dist>2.65f || (id==2 && attackIndex%2==0)));
+                }
             else Move(dist > 2 ? _facing * (_isEnraged ? 4.8f : 3.7f) : 0);
             return;
         }
@@ -331,7 +349,7 @@ public class BossAI : MonoBehaviour
         _state = BossState.Dead;
         StopAllCoroutines();
         if (bossHealthBarUI != null) bossHealthBarUI.SetActive(false);
-        onBossDied?.Invoke();
+        if(!DungeonRun.Current) onBossDied?.Invoke();
         Destroy(gameObject);
     }
 

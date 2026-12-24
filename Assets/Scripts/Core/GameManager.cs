@@ -80,9 +80,10 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if(RestHall.Active) return;
         if (DungeonDACN.UI.MainMenuUI.Instance != null && DungeonDACN.UI.MainMenuUI.Instance.IsOpen)
             return;
-        if (DungeonDACN.Inventory.GridInventoryUI.Instance != null && DungeonDACN.Inventory.GridInventoryUI.Instance.IsOpen)
+        if (DungeonDACN.Inventory.GridInventoryUI.BlocksInput)
             return;
 
         if (_isEnded) return;

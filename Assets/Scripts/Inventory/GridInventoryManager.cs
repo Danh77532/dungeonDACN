@@ -85,6 +85,39 @@ namespace DungeonDACN.Inventory
                 Instance = null;
         }
 
+        [Serializable] class Slot { public string id; public int x,y,rotation; }
+        [Serializable] class Snapshot { public int slots; public Slot[] items; }
+
+        internal string Capture()
+        {
+            var data=new Snapshot{slots=UnlockedCount,items=new Slot[_allItems.Count]};
+            for(int i=0;i<_allItems.Count;i++)
+            {
+                var item=_allItems[i];
+                data.items[i]=new Slot{id=item.Def.Id,x=item.IsInBag?item.GridX:-1,y=item.GridY,rotation=item.Rotation};
+            }
+            return JsonUtility.ToJson(data);
+        }
+
+        internal void Restore(string json)
+        {
+            var data=string.IsNullOrEmpty(json)?null:JsonUtility.FromJson<Snapshot>(json);
+            InitializeGrid();
+            _allItems.Clear();
+            if(data?.items==null) PopulateStarterItems();
+            else
+            {
+                for(int i=16;i<Mathf.Min(data.slots,MaxCols*MaxRows);i++) TryExpandNextSlot(true);
+                foreach(var slot in data.items)
+                {
+                    var item=CreateInstance(slot.id);
+                    if(item!=null && slot.x>=0) PlaceItem(item,slot.x,slot.y,slot.rotation);
+                }
+            }
+            RecalculateStats();
+            InventoryChanged?.Invoke();
+        }
+
         void InitializeGrid()
         {
             UnlockedCount = 0;
@@ -154,7 +187,7 @@ namespace DungeonDACN.Inventory
             if (def == null) return null;
             var inst = AddToStash(def.Id);
             if (inst != null)
-                ProcTriggered?.Invoke($"Looted: {def.DisplayName} ({def.Category})");
+                ProcTriggered?.Invoke($"Nhặt được {def.DisplayName}");
             return inst;
         }
 
@@ -231,7 +264,7 @@ namespace DungeonDACN.Inventory
             if (!bypassCost)
             {
                 var inv = FindFirstObjectByType<PlayerInventory>();
-                if (inv != null && !inv.SpendCoins(ExpandSlotCost))
+                if (inv == null || !inv.SpendCoins(ExpandSlotCost))
                     return false;
             }
 
@@ -378,7 +411,7 @@ namespace DungeonDACN.Inventory
                 if (hp.Current < hp.Max)
                 {
                     hp.Heal(Stats.HealingPulseValue);
-                    ProcTriggered?.Invoke($"Healing Pulse (+{Stats.HealingPulseValue} HP)");
+                    ProcTriggered?.Invoke($"Hồi {Stats.HealingPulseValue} máu");
                 }
             }
 
@@ -416,7 +449,7 @@ namespace DungeonDACN.Inventory
                 }
             }
             if (hitEnemy)
-                ProcTriggered?.Invoke($"Sunfire Shockwave ({Stats.ShockwaveDamage} DMG)");
+                ProcTriggered?.Invoke($"Sóng xung kích gây {Stats.ShockwaveDamage} sát thương");
         }
     }
 }

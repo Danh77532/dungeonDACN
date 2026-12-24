@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.Tilemaps;
+
+public sealed class DungeonRun : MonoBehaviour
+{
+    public static DungeonRun Current {get;private set;}
+    public static int Floor {get;private set;}
+    static int gold,keys,defeated;
+    static bool resumeRoom,restoreBag;
+    internal RestHall hall;
+    internal static readonly string[] Titles={"Phế tích lối vào","Vực pha lê xanh","Hầm mộ cổ","Tháp canh","Thánh đường"};
+    static readonly string[] Lords={"Vệ sĩ Phế Tích","Pháp quan Pha Lê","Kẻ giữ mộ","Chỉ huy Tháp Canh","Tử thần Lưỡi Hái"};
+    // Do cao tung doan duong, moi doan dai 10 o.
+    static readonly int[][] Heights={
+        new[]{0,0,0,1,1,0,0,0,1,2,1,0,0},
+        new[]{0,0,-1,-2,-3,-2,-1,0,0,-1,-2,-1,0},
+        new[]{0,-1,-2,-3,-4,-4,-3,-2,-2,-3,-2,-1,0},
+        new[]{0,1,2,3,4,5,6,6,5,4,3,2,1},
+        new[]{0,0,1,2,2,1,0,0,1,2,2,1,0}
+    };
+    internal static int Elevation(int x)=>Heights[Floor][Mathf.Clamp(x/10,0,12)];
+    internal readonly List<Health> guards=new();
+    internal BossAI lord;
+    internal LevelPortal exit;
+    internal PlayerMovement hero;
+    PlayerInventory bag;
+    int mask;
+    bool loading;
+    internal int Remaining=>guards.Count(g=>g && g.Current>0);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    public static void ResetCampaign(){Floor=gold=keys=defeated=RestHall.Power=0; resumeRoom=restoreBag=false;}
+
+    internal void SaveProgress(bool inHall=false)
+    {
+        PlayerPrefs.SetInt("Halls.Room",inHall?1:0);
+        PlayerPrefs.SetInt("Halls.Power",RestHall.Power);
+        var grid=DungeonDACN.Inventory.GridInventoryManager.Instance;
+        PlayerPrefs.SetString("Halls.Items",grid?grid.Capture():"");
+        PlayerPrefs.SetInt("Halls.Map",Floor);
+        PlayerPrefs.SetInt("Halls.Kills",mask);
+        PlayerPrefs.SetInt("Halls.Gold",bag.Coins);
+        PlayerPrefs.SetInt("Halls.Keys",bag.Keys);
+        defeated=mask; gold=bag.Coins; keys=bag.Keys;
+    }
+
+    public static void RestoreProgress()
+    {
+        resumeRoom=PlayerPrefs.GetInt("Halls.Room")==1;
+        restoreBag=true;
+        RestHall.Power=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Power"),0,10);
+        Floor=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Map"),0,4);
+        defeated=PlayerPrefs.GetInt("Halls.Kills");
+        gold=PlayerPrefs.GetInt("Halls.Gold");
+        keys=PlayerPrefs.GetInt("Halls.Keys");
+    }
+
+    internal static bool Build(Scene scene,PlayerMovement player,EnemyAI sword,RangedEnemyAI bow,BossAI boss)
+    {
+        var root=scene.GetRootGameObjects().FirstOrDefault(o=>o.name=="GOTY_5_Zones");
+        if(!root || !root.TryGetComponent<DungeonScenery>(out var art)) return false;
+        var gate=root.GetComponentInChildren<LevelPortal>(true);
+        var shrine=root.GetComponentInChildren<CheckpointShrine>(true);
+        var chest=root.GetComponentInChildren<Chest>(true);
+        if(!gate || !shrine || !art.ground || !art.wood) return false;
+        Current=root.AddComponent<DungeonRun>();
+        var run=Current;
+        run.hero=player;
+        run.bag=player.GetComponent<PlayerInventory>();
+        run.bag.AddCoins(gold); run.bag.AddKey(keys);
+        run.mask=defeated;
+        run.exit=gate;
+        run.lord=boss;
+        foreach(Transform child in root.transform)
+            if(child.name.StartsWith("Zone_") || child.name=="RouteGuides") child.gameObject.SetActive(false);
+        gate.enabled=false;
+        gate.gameObject.SetActive(false);
+        gate.transform.SetParent(root.transform,true);
+        gate.transform.position=new Vector3(155,1.5f);
+        boss.gameObject.SetActive(false);
+        boss.transform.SetParent(root.transform,true);
+        boss.transform.position=new Vector3(141,1);
+        boss.name=Lords[Floor];
+        run.Draw(art,sword,bow,shrine,chest);
+        run.hall=root.AddComponent<RestHall>();
+        return true;
+    }
+
+    void Draw(DungeonScenery art,EnemyAI sword,RangedEnemyAI bow,CheckpointShrine shrine,Chest chest)
+    {
+        Tilemap rock=art.ground, deck=art.wood;
+        var stone=rock.GetTile(new Vector3Int(4,-1,0));
+        var fill=rock.GetTile(new Vector3Int(4,-2,0))??stone;
+        var plank=deck.GetTile(new Vector3Int(10,2,0));
+        if(!plank) plank=deck.GetTilesBlock(deck.cellBounds).First(t=>t);
+        rock.ClearAllTiles(); deck.ClearAllTiles();
+        var hp=hero.GetComponent<Health>();
+        var heights=Heights[Floor];
+        void Ledge(int a,int b,int y)
+        {
+            for(int x=a;x<b;x++) deck.SetTile(new Vector3Int(x,y-1,0),plank);
+        }
+        void Copy(Component template,int x,float y)
+        {
+            if(!template) return;
+            var obj=Instantiate(template.gameObject,new Vector3(x,y),Quaternion.identity,transform);
+            obj.SetActive(true);
+        }
+        for(int x=-2;x<162;x++)
+        {
+            int top=x<0 || x>=160 ? 22 : x>=130 ? 0 : heights[x/10];
+            bool bridge=Floor==1 && x>=30 && x<60;
+            if(bridge)
+            {
+                Ledge(x,x+1,top);
+                top=-6;
+            }
+            for(int y=-14;y<top;y++) rock.SetTile(new Vector3Int(x,y,0),y==top-1?stone:fill);
+            if(x>0 && x<130 && x%10==0)
+            {
+                int prev=heights[x/10-1];
+                if(prev!=top && !bridge) Ledge(x-2,x+2,Mathf.Max(prev,top));
+            }
+        }
+        if(Floor==1)
+        {
+            Ledge(32,38,-4); Ledge(52,58,-4); Copy(chest,45,-5.4f);
+        }
+        for(int n=0;n<3;n++)
+        {
+            int x=10+40*n+Floor%2*3;
+            int y=heights[x/10];
+            Ledge(x,x+7,y+3);
+            Ledge(x+5,x+15,y+6);
+            Ledge(x+13,x+20,y+3);
+            if(Floor==3) { Ledge(x+12,x+21,y+9); Ledge(x+5,x+13,y+12); }
+            Copy(chest,x+10,y+(Floor==3?12:6)+.6f);
+        }
+        foreach(int block in new[]{3,7,12}) Copy(shrine,block*10+2,heights[block]+.6f);
+        int[] posts={1,2,4,5,6,8,9,10,11};
+        for(int i=0;i<posts.Length;i++)
+        {
+            int bit=1<<i;
+            if((mask&bit)!=0) continue;
+            int section=posts[i];
+            bool captain=i==4 || i==8;
+            bool ranged=!captain && (i+Floor)%3==2;
+            var spawn=new Vector2(section*10+5,heights[section]+.55f);
+            var enemy=NightGuard.Spawn(ranged?bow.gameObject:sword.gameObject,transform,spawn,hp,bow.Ammunition,captain);
+            guards.Add(enemy);
+            enemy.Died+=()=>{mask|=bit;};
+        }
+        foreach(var c in rock.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
+        foreach(var c in deck.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
+    }
+
+    void Start()
+    {
+        var grid=DungeonDACN.Inventory.GridInventoryManager.Instance;
+        if(restoreBag && grid) grid.Restore(PlayerPrefs.GetString("Halls.Items",""));
+        else if(grid) grid.RecalculateStats();
+        restoreBag=false;
+        if(!resumeRoom) return;
+        resumeRoom=false;
+        Destroy(lord.gameObject);
+        lord=null;
+        exit.gameObject.SetActive(true);
+        hall.Open(true);
+    }
+
+    void Update()
+    {
+        if(loading || RestHall.Active || hall.ClosedFrame==Time.frameCount || Time.timeScale<=0 || !hero) return;
+        if(Remaining==0 && lord && !lord.gameObject.activeSelf)
+        {
+            lord.gameObject.SetActive(true);
+            lord.EquipScythe();
+            lord.GetComponent<Health>().Died+=()=>{
+                bag.AddCoins(20+5*Floor);
+                exit.gameObject.SetActive(true);
+            };
+        }
+        if(Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame) Enter();
+    }
+
+    internal void Enter()
+    {
+        if(loading || !exit.gameObject.activeSelf || Remaining>0 ||
+            Vector2.Distance(hero.transform.position,exit.transform.position)>2.5f) return;
+        hall.Open();
+    }
+
+    internal void Advance()
+    {
+        if(loading) return;
+        loading=true;
+        if(Floor==4){GameManager.Instance.TriggerVictory();return;}
+        gold=bag.Coins; keys=bag.Keys; defeated=0;
+        Floor++;
+        CheckpointShrine.ForgetSpawn();
+        GameManager.Instance.RestartLevelFromNetwork();
+    }
+
+    void OnGUI()
+    {
+        if(Time.timeScale<=0 || !hero || !exit) return;
+        string status;
+        if(Remaining>0)
+        {
+            var nearest=guards.Where(h=>h && h.Current>0).OrderBy(h=>Mathf.Abs(h.transform.position.x-hero.transform.position.x)).First();
+            status=$"Còn {Remaining} lính  ·  "+(nearest.transform.position.x<hero.transform.position.x?"←":"→");
+        }
+        else status=exit.gameObject.activeSelf ? "E  ·  Phòng nghỉ" : Lords[Floor]+"  →";
+        float w=Mathf.Min(310,Screen.width*.35f);
+        var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Clamp((int)(w/18),10,17),alignment=TextAnchor.MiddleCenter};
+        style.normal.textColor=new Color(1,.86f,.58f);
+        GUI.Box(new Rect(Screen.width-w-16,15,w,58),$"{Floor+1}/5    {Titles[Floor]}\n{status}",style);
+    }
+}

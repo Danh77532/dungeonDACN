@@ -37,6 +37,7 @@ public sealed class NightGuard : MonoBehaviour
         var hero = All<PlayerMovement>().FirstOrDefault();
         var arena = All<EnemyArenaTrigger>().FirstOrDefault();
         var boss = All<BossAI>().FirstOrDefault();
+        if(hero && bow && melee.Length>0 && boss && DungeonRun.Build(scene,hero,melee[0],bow,boss)) return;
         if (boss && !boss.GetComponent<NightArmor>()) boss.EquipScythe();
         if (!hero || !bow || melee.Length == 0 || melee[0].GetComponent<NightGuard>()) return;
 
@@ -90,9 +91,28 @@ public sealed class NightGuard : MonoBehaviour
         }
     }
 
+    internal static Health Spawn(GameObject source,Transform parent,Vector2 position,Health hero,Projectile ammo,bool captain)
+    {
+        var obj=Instantiate(source,position,Quaternion.identity,parent);
+        if(obj.TryGetComponent<EnemyAI>(out var sword)) sword.enabled=false;
+        if(obj.TryGetComponent<RangedEnemyAI>(out var bow)) bow.enabled=false;
+        var g=obj.AddComponent<NightGuard>();
+        g.Archer=bow!=null;
+        g.Captain=captain;
+        g.bounds=new Vector2(position.x-2,position.x+2);
+        g.homeY=position.y-.5f;
+        g.player=hero;
+        g.bolt=ammo;
+        g.hp=obj.GetComponent<Health>();
+        obj.SetActive(true);
+        g.hp.SetEncounterHealth(captain?55:g.Archer?25:32);
+        return g.hp;
+    }
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
         art = gameObject.AddComponent<NightArmor>();
         art.Dress(false,Captain,Archer);
         hp.Damaged += Hurt;

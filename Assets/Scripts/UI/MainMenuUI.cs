@@ -265,6 +265,11 @@ namespace DungeonDACN.UI
         void OnPlayClicked()
         {
             bool shouldReload = _enteredGameOnce;
+            if(DungeonRun.Current)
+            {
+                DungeonRun.ResetCampaign();
+                if(shouldReload) DungeonDACN.Inventory.GridInventoryManager.Instance?.Restore(null);
+            }
             CheckpointShrine.ClearCheckpoint();
             if (_statusText != null) _statusText.text = string.Empty;
 
@@ -287,6 +292,12 @@ namespace DungeonDACN.UI
             HideMenuAndStartGame();
 
             var activeScene = SceneManager.GetActiveScene();
+            if(DungeonRun.Current && sceneName==activeScene.name)
+            {
+                DungeonRun.RestoreProgress();
+                GameManager.Instance.RestartLevelFromNetwork();
+                return;
+            }
             if (!string.IsNullOrEmpty(sceneName) && activeScene.name != sceneName)
             {
                 if (buildIndex >= 0) SceneManager.LoadScene(buildIndex);

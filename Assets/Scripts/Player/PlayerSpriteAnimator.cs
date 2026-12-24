@@ -140,6 +140,12 @@ public class PlayerSpriteAnimator : MonoBehaviour
         runSpriteSheet.wrapMode = TextureWrapMode.Clamp;
 
         Vector2 pivot = new Vector2(0.5f, pivotY);
+        float density=pixelsPerUnit;
+        if(gameObject.scene.name=="Level_01_GOTY" && TryGetComponent<CapsuleCollider2D>(out var shape) && shape.size.y>0)
+        {
+            density=32/shape.size.y;
+            pivot-=shape.offset*density/48;
+        }
         int row0Y = runSpriteSheet.height - CellHeight;
         int row1Y = runSpriteSheet.height - CellHeight * 2;
 
@@ -148,11 +154,11 @@ public class PlayerSpriteAnimator : MonoBehaviour
             runSpriteSheet,
             new Rect(2 * CellWidth, row0Y, CellWidth, CellHeight),
             pivot,
-            pixelsPerUnit);
+            density);
         _idleSprite.name = "Witch_Idle";
 
         // Row 1, Col 0..8 = East run
-        _runSprites = SliceRow(runSpriteSheet, row1Y, pivot, "Witch_Run");
+        _runSprites = SliceRow(runSpriteSheet, row1Y, pivot, density, "Witch_Run");
 
         // Jump sheet Row 1, Col 0..8 = East jump
         if (jumpSpriteSheet != null)
@@ -160,7 +166,7 @@ public class PlayerSpriteAnimator : MonoBehaviour
             jumpSpriteSheet.filterMode = FilterMode.Point;
             jumpSpriteSheet.wrapMode = TextureWrapMode.Clamp;
             int jumpRow1Y = jumpSpriteSheet.height - CellHeight * 2;
-            _jumpSprites = SliceRow(jumpSpriteSheet, jumpRow1Y, pivot, "Witch_Jump");
+            _jumpSprites = SliceRow(jumpSpriteSheet, jumpRow1Y, pivot, density, "Witch_Jump");
         }
         else
         {
@@ -173,11 +179,11 @@ public class PlayerSpriteAnimator : MonoBehaviour
             attackSpriteSheet.filterMode = FilterMode.Point;
             attackSpriteSheet.wrapMode = TextureWrapMode.Clamp;
             int atkRow1Y = attackSpriteSheet.height - CellHeight * 2;
-            _attackSprites = SliceRow(attackSpriteSheet, atkRow1Y, pivot, "Witch_Attack");
+            _attackSprites = SliceRow(attackSpriteSheet, atkRow1Y, pivot, density, "Witch_Attack");
         }
     }
 
-    Sprite[] SliceRow(Texture2D tex, int y, Vector2 pivot, string prefix)
+    Sprite[] SliceRow(Texture2D tex, int y, Vector2 pivot, float density, string prefix)
     {
         var arr = new Sprite[FrameCount];
         for (int col = 0; col < FrameCount; col++)
@@ -186,7 +192,7 @@ public class PlayerSpriteAnimator : MonoBehaviour
                 tex,
                 new Rect(col * CellWidth, y, CellWidth, CellHeight),
                 pivot,
-                pixelsPerUnit);
+                density);
             arr[col].name = $"{prefix}_{col}";
         }
         return arr;
