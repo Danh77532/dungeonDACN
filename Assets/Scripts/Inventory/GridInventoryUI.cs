@@ -9,7 +9,14 @@ namespace DungeonDACN.Inventory
         public static GridInventoryUI Instance { get; private set; }
         public bool IsOpen { get; private set; }
         public static bool BlocksInput => Instance && (Instance.IsOpen || Instance.closedFrame==Time.frameCount);
-        int closedFrame=-1;
+        int closedFrame=-1, lastToggle=-10;
+        bool hallKeyDown;
+        void Toggle()
+        {
+            if(Time.frameCount-lastToggle<=1) return;
+            lastToggle=Time.frameCount;
+            SetOpen(!IsOpen);
+        }
         float previousTime;
         bool inputEnabled, paused;
         PlayerInventory wallet;
@@ -24,10 +31,87 @@ namespace DungeonDACN.Inventory
         readonly List<Canvas> hidden=new();
         GUIStyle text;
         const int W=1060,H=642,Step=60,GX=538,GY=143;
-        static readonly Color Gold=new Color32(255,210,125,255), Mint=new Color32(118,235,212,255),
-            Paper=new Color32(245,240,227,255), Muted=new Color32(191,197,221,255),
-            Edge=new Color32(84,83,121,255), Ink=new Color32(18,17,35,255),
-            Panel=new Color32(34,33,57,255), Lilac=new Color32(204,175,255,255);
+        static readonly Color Gold=new Color32(126,59,14,255), Mint=new Color32(12,86,77,255),
+            Paper=new Color32(49,29,47,255), Muted=new Color32(83,54,48,255),
+            Edge=new Color32(167,117,70,255), Ink=new Color32(251,232,193,255),
+            Panel=new Color32(237,209,163,255), Lilac=new Color32(94,44,119,255);
+        Texture2D book;
+
+        // Ve bia da, cac lop giay va day danh dau mot lan khi mo sach.
+        static Texture2D MakeBook()
+        {
+            const int w=560,h=350,fold=275;
+            var pixels=new Color32[w*h];
+            var leather=new Color32(59,32,74,255);
+            var brass=new Color32(221,158,71,255);
+            var light=new Color32(255,226,137,255);
+            void Dot(int x,int y,Color32 c)=>pixels[(h-1-y)*w+x]=c;
+            void Star(int x,int y,int size,Color32 c)
+            {
+                for(int i=-size;i<=size;i++)
+                for(int j=-size;j<=size;j++)
+                    if(Mathf.Abs(i)+Mathf.Abs(j)+Mathf.Min(Mathf.Abs(i),Mathf.Abs(j))*2<=size)
+                        Dot(x+i,y+j,c);
+            }
+
+            for(int x=0;x<w;x++)
+            for(int y=3;y<h;y++)
+            {
+                int dx=Mathf.Min(x,w-1-x),dy=Mathf.Min(y-3,h-1-y);
+                int rim=Mathf.Min(Mathf.Min(dx,dy),dx+dy-8);
+                if(rim>=0) Dot(x,y,rim<2?new Color32(29,15,36,255):
+                    rim==3||dx+dy<21?brass:leather);
+            }
+
+            var grain=new System.Random(27);
+            for(int layer=4;layer>=0;layer--)
+            for(int x=15-layer*2;x<=544+layer*2;x++)
+            {
+                int dist=Mathf.Abs(x-fold);
+                float t=dist/(x<fold?260f:269f);
+                int curve=Mathf.RoundToInt(13*(1-t)-9*Mathf.Sin(t*Mathf.PI));
+                int top=12+curve+layer*2,bottom=328+curve+layer*2;
+                int edge=Mathf.Min(x-15,544-x)+layer*2;
+                for(int y=top;y<=bottom;y++)
+                {
+                    int margin=Mathf.Min(edge,Mathf.Min(y-top,bottom-y));
+                    if(margin==0){Dot(x,y,new Color32(124,73,43,255));continue;}
+                    if(layer>0){Dot(x,y,brass);continue;}
+                    int shade=grain.Next(-4,5)+Mathf.Max(0,10-margin)*3+
+                        Mathf.RoundToInt(105*Mathf.Exp(-dist*.16f));
+                    Dot(x,y,new Color32((byte)(250-shade),(byte)(230-shade),
+                        (byte)(189-shade),255));
+                }
+            }
+            for(int y=58;y<320;y+=64)
+            for(int x=-5;x<=5;x++)
+            {
+                Dot(fold+x,y,leather);
+                Dot(fold+x,y+1,light);
+                Dot(fold+x,y+2,brass);
+                Dot(fold+x,y+3,leather);
+            }
+            for(int x=30;x<530;x++)
+                if(Mathf.Abs(x-fold)>8){Dot(x,53,Edge);Dot(x,301,Edge);}
+            for(int x=-11;x<=11;x++)
+            for(int y=1;y<40+Mathf.Abs(x)/2;y++)
+                Dot(228+x,y,Mathf.Abs(x)==9?brass:leather);
+            Star(228,26,8,light);
+            Star(228,26,3,Lilac);
+            for(int x=-13;x<=13;x++)
+            for(int y=-13;y<=13;y++)
+                if(x*x+y*y<=156 && (x-5)*(x-5)+(y+4)*(y+4)>108)
+                    Dot(46+x,36+y,leather);
+            Star(51,32,6,Gold);
+            Star(60,40,3,Lilac);
+            Star(305,36,7,Lilac);
+            Star(316,31,3,Gold);
+            var texture=new Texture2D(w,h,TextureFormat.RGBA32,false)
+                {filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            texture.SetPixels32(pixels);
+            texture.Apply(false,true);
+            return texture;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -49,6 +133,7 @@ namespace DungeonDACN.Inventory
 
         void OnDestroy()
         {
+            if(book) Destroy(book);
             if(Instance!=this) return;
             if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered-=Notify;
             Instance=null;
@@ -61,7 +146,7 @@ namespace DungeonDACN.Inventory
             var kb=Keyboard.current;
             if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true) return;
             if(!IsOpen && GameManager.Instance && GameManager.Instance.IsPausedOrEnded) return;
-            if(kb.iKey.wasPressedThisFrame) SetOpen(!IsOpen);
+            if(kb.iKey.wasPressedThisFrame) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             if(IsOpen && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
         }
@@ -142,11 +227,15 @@ namespace DungeonDACN.Inventory
         }
         void Label(Rect r,string value,int size,Color color,bool bold=false,bool center=false)
         {
-            text.fontSize=size;
+            text.fontSize=Mathf.Max(size,18);
             text.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
             text.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
-            text.normal.textColor=color;
-            GUI.Label(r,value,text);
+            text.normal.textColor=text.hover.textColor=text.active.textColor=text.focused.textColor=color;
+            var content=new GUIContent(value);
+            // Giu dau tieng Viet trong khung khi chu dai hoac phong chu thay doi.
+            while(text.fontSize>15 && text.CalcHeight(content,r.width)>r.height+.1f)
+                text.fontSize--;
+            GUI.Label(r,content,text);
         }
         bool Button(Rect r,string value,Color tint)
         {
@@ -166,6 +255,18 @@ namespace DungeonDACN.Inventory
         void OnGUI()
         {
             var grid=GridInventoryManager.Instance;
+            // Nhan phim ca khi Game View dang dung thoi gian.
+            var keyEvent=Event.current;
+            if(RestHall.Active && keyEvent.keyCode==KeyCode.I)
+            {
+                if(keyEvent.type==EventType.KeyUp) hallKeyDown=false;
+                if(keyEvent.type==EventType.KeyDown && !hallKeyDown)
+                {
+                    hallKeyDown=true;
+                    Toggle();
+                    keyEvent.Use();
+                }
+            }
             if(!grid || (!IsOpen && Time.unscaledTime>=until)) return;
             text??=new GUIStyle(GUI.skin.label){wordWrap=true,clipping=TextClipping.Clip,padding=new RectOffset()};
             if(!IsOpen)
@@ -179,7 +280,7 @@ namespace DungeonDACN.Inventory
             GUI.depth=-200;
             Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.035f,.025f,.08f,.81f));
             var previous=GUI.matrix;
-            float scale=Mathf.Min(Screen.width/(W+22f),Screen.height/(H+22f));
+            float scale=Mathf.Min(Screen.width/(W+60f),Screen.height/(H+58f));
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-W*scale)/2,(Screen.height-H*scale)/2),Quaternion.identity,Vector3.one*scale);
             try{Draw(grid);}
             finally{GUI.matrix=previous;}
@@ -190,16 +291,14 @@ namespace DungeonDACN.Inventory
             var evt=Event.current;
             var mouse=evt.mousePosition;
             hover=null;
-            Frame(new Rect(0,0,W,H),Gold,Ink,2);
-            Frame(new Rect(7,7,W-14,H-14),Edge,Ink);
-            Fill(new Rect(18,16,W-36,58),Panel);
-            Fill(new Rect(18,16,5,58),Gold);
-            Label(new Rect(39,15,440,58),"Túi đồ phù thủy",30,Gold,true);
-            Label(new Rect(635,16,340,58),$"Trượng +{RestHall.Power}     •     {wallet?.Coins??0} vàng",20,Gold,true,true);
+            if(!book) book=MakeBook();
+            GUI.DrawTexture(new Rect(-30,-29,1120,700),book);
+            Label(new Rect(105,15,307,58),"Túi đồ phù thủy",30,Lilac,true);
+            Label(new Rect(622,16,321,58),$"Trượng +{RestHall.Power}     •     {wallet?.Coins??0} vàng",20,Gold,true,true);
             if(Button(new Rect(957,26,73,37),"Đóng",Muted)){SetOpen(false);return;}
             foreach(var item in grid.AllItems) if(!item.IsInBag) stash.Add(item);
             Label(new Rect(32,84,240,42),$"Kho đồ   /   {stash.Count}",22,Paper,true);
-            Label(new Rect(290,85,215,42),"Chọn vật phẩm để cầm",16,Muted);
+            Label(new Rect(273,85,232,42),"Chọn vật phẩm để cầm",16,Muted);
             var box=new Rect(30,135,475,240);
             Frame(box,Edge,Panel);
             scroll=GUI.BeginScrollView(new Rect(34,139,467,232),scroll,new Rect(0,0,440,Mathf.Max(232,stash.Count*58)));
@@ -211,11 +310,11 @@ namespace DungeonDACN.Inventory
                 bool over=row.Contains(evt.mousePosition) && box.Contains(mouse);
                 if(over) hover=item;
                 var tint=Tint(d);
-                Fill(row,over||item==held?new Color32(68,61,94,255):Ink);
+                Fill(row,over||item==held?new Color32(224,196,221,255):Ink);
                 Fill(new Rect(0,row.y,4,55),tint);
                 Icon(new Rect(13,row.y+5,45,45),d);
-                Label(new Rect(69,row.y,266,55),d.DisplayName,19,Paper,true);
-                Label(new Rect(333,row.y,105,55),$"{Kind(d)} · {d.BaseShape.Length} ô",16,tint);
+                Label(new Rect(69,row.y,237,55),d.DisplayName,19,Paper,true);
+                Label(new Rect(309,row.y,130,55),$"{Kind(d)} · {d.BaseShape.Length} ô",16,tint);
                 if(GUI.Button(row,GUIContent.none,GUIStyle.none))
                 {
                     if(item==held) held=null; else Pick(item);
@@ -234,15 +333,17 @@ namespace DungeonDACN.Inventory
             DrawGrid(grid,evt,mouse);
             Details(held??hover);
             Stats(grid.Stats);
-            Fill(new Rect(28,573,1004,1),Edge);
             string tip=Time.unscaledTime<until?notice:held!=null?
-                "Chuột trái  Đặt vật phẩm     •     R / chuột phải  Xoay     •     Bấm lại vật phẩm để hủy":
-                "Chuột trái  Chọn / đặt     •     Chuột phải  Tháo     •     R  Xoay     •     I / Esc  Đóng túi";
-            Label(new Rect(16,578,W-32,49),tip,18,Gold,true,true);
+                "Chuột trái  Đặt đồ   •   Bấm lại vật phẩm để hủy":
+                "Chuột trái  Chọn / đặt   •   Chuột phải  Tháo";
+            Label(new Rect(28,576,476,42),tip,17,Gold,true,true);
+            Label(new Rect(535,576,495,42),held!=null?
+                "R / chuột phải  Xoay   •   I / Esc  Đóng sách":
+                "R  Xoay   •   I / Esc  Đóng sách",17,Gold,true,true);
             if(held!=null)
             {
                 if(Button(new Rect(914,354,108,38),"Hủy cầm",Muted)) held=null;
-                else if(!new Rect(GX,GY,360,300).Contains(mouse)) Icon(new Rect(mouse.x+15,mouse.y+12,42,42),held.Def);
+                else Icon(new Rect(947,237,44,44),held.Def);
             }
         }
 
@@ -274,7 +375,7 @@ namespace DungeonDACN.Inventory
                     continue;
                 }
                 Color tint=item!=null?Tint(item.Def):special?Gold:Edge;
-                Frame(r,item!=null && item==hover?Paper:tint,item!=null?Color.Lerp(Panel,tint,.18f):Panel,2);
+                Frame(r,item!=null && item==hover?Paper:tint,item!=null?Color.Lerp(Panel,tint,.18f):special?new Color32(255,202,92,255):Panel,2);
                 if(item!=null)
                 {
                     if(item.GetCells()[0]+new Vector2Int(item.GridX,item.GridY)==new Vector2Int(x,y))
@@ -294,8 +395,8 @@ namespace DungeonDACN.Inventory
                 }
             }
             Label(new Rect(906,146,125,32),"Ô vàng  +",18,Gold,true,true);
-            Label(new Rect(907,177,123,66),"Tăng 50% chỉ số cơ bản",16,Muted,false,true);
-            Label(new Rect(905,255,125,80),held!=null?$"Góc xoay\n{rotation*90}°":"Đặt đồ vào lưới để dùng",17,Mint,true,true);
+            Label(new Rect(907,177,123,66),"+50% chỉ số cơ bản",16,Muted,false,true);
+            Label(new Rect(905,282,125,66),held!=null?$"Góc xoay\n{rotation*90}°":"Đặt đồ vào lưới để dùng",17,Mint,true,true);
         }
 
         void Details(BagItemInstance item)
@@ -320,8 +421,8 @@ namespace DungeonDACN.Inventory
             if(d.OnHitValue>0) parts.Add((d.OnHitEffect switch {
                 OnHitEffectType.Burn=>"Đốt ",OnHitEffectType.LifeSteal=>"Hút máu ",_=>"Sét lan "})+d.OnHitValue);
             if(d.ProcValue>0) parts.Add((d.ProcEffect==ProcEffectType.HealingPulse?"Hồi máu ":"Sóng ")+$"{d.ProcValue}/{d.ProcCooldown:0.#} giây");
-            Label(new Rect(46,471,442,40),string.Join("  ·  ",parts),16,Mint,true);
-            Label(new Rect(46,511,442,42),d.SynergyNote??"",16,Gold);
+            Label(new Rect(46,470,442,43),string.Join("  ·  ",parts),16,Mint,true);
+            Label(new Rect(46,513,442,43),d.SynergyNote??"",16,Gold);
         }
 
         void Stats(BagComputedStats s)
@@ -329,7 +430,7 @@ namespace DungeonDACN.Inventory
             Frame(new Rect(534,450,496,108),Edge,Panel);
             Label(new Rect(548,453,465,32),$"Chỉ số cộng thêm     •     {s.ActiveSynergiesCount} cộng hưởng",18,Gold,true);
             Label(new Rect(548,486,465,30),$"Sát thương +{s.BonusDamage}     Máu +{s.BonusMaxHp}     Chí mạng +{s.CritChancePercent:0}%",17,Paper);
-            Label(new Rect(548,517,465,30),$"Tốc chạy +{s.BonusMoveSpeed:0.#}    Tốc đánh +{s.AttackSpeedPercent:0}%    Đẩy lùi +{s.KnockbackBonus:0.#}",16,Muted);
+            Label(new Rect(548,517,465,30),$"Tốc chạy +{s.BonusMoveSpeed:0.#}   Tốc đánh +{s.AttackSpeedPercent:0}%   Đẩy lùi +{s.KnockbackBonus:0.#}",16,Muted);
         }
     }
 }
