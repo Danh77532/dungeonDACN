@@ -382,8 +382,7 @@ namespace DungeonDACN.Networking
                         Port = port,
                         PlayerCount = count,
                         MaxPlayers = max,
-                        SceneName = scene,
-                        LastSeenTime = Time.realtimeSinceStartup
+                        SceneName = scene
                     });
                 }
                 catch (SocketException)

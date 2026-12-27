@@ -11,6 +11,7 @@ public class BossRoomWarpTool : MonoBehaviour
 {
     public static BossRoomWarpTool Instance { get; private set; }
 
+    #if UNITY_EDITOR || DEVELOPMENT_BUILD
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoBootstrap()
     {
@@ -19,6 +20,7 @@ public class BossRoomWarpTool : MonoBehaviour
         go.AddComponent<BossRoomWarpTool>();
     }
 
+    #endif
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -38,6 +40,7 @@ public class BossRoomWarpTool : MonoBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         bool pressed;
 #if ENABLE_INPUT_SYSTEM
         pressed = Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame;
@@ -46,6 +49,7 @@ public class BossRoomWarpTool : MonoBehaviour
 #endif
         if (pressed)
             WarpToBossRoom();
+#endif
     }
 
     public static bool WarpToBossRoom()
@@ -57,8 +61,8 @@ public class BossRoomWarpTool : MonoBehaviour
             return false;
         }
 
-        var trigger = FindFirstObjectByType<BossRoomTrigger>(FindObjectsInactive.Include);
-        var boss = FindFirstObjectByType<BossAI>(FindObjectsInactive.Include);
+        var trigger = FindAnyObjectByType<BossRoomTrigger>(FindObjectsInactive.Include);
+        var boss = FindAnyObjectByType<BossAI>(FindObjectsInactive.Include);
 
         Vector3 targetPos;
         if (trigger != null)

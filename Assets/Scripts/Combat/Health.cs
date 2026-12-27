@@ -64,6 +64,19 @@ public class Health : MonoBehaviour, IDamageable
             }
         }
 
+        ApplyHit(info);
+    }
+
+    // Ap dung mau tuyet doi tu chu phong, tranh tru hai lan neu goi tin den tre.
+    internal void SyncHealth(int remaining, Vector2 knockback = default)
+    {
+        remaining = Mathf.Max(0, remaining);
+        if (remaining >= Current || !gameObject.activeInHierarchy) return;
+        ApplyHit(new DamageInfo { Amount = Current - remaining, Knockback = knockback, Source = gameObject });
+    }
+
+    void ApplyHit(DamageInfo info)
+    {
         _invincibleUntil = Time.time + invincibleTime;
         Current = Mathf.Max(0, Current - info.Amount);
 
@@ -79,6 +92,9 @@ public class Health : MonoBehaviour, IDamageable
             var text = Instantiate(template, transform.position + damageTextOffset, Quaternion.identity);
             text.Show(info.Amount, info.Amount >= strongHitThreshold);
         }
+
+        else if (info.Amount > 0 && DungeonRun.Current && (GetComponent<NightGuard>() || GetComponent<BossAI>()))
+            FloatingDamageText.Spawn(transform.position + damageTextOffset, info.Amount, info.Amount >= strongHitThreshold);
 
         Changed?.Invoke(Current, maxHealth);
         Damaged?.Invoke(info);

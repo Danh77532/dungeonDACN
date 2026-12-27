@@ -170,8 +170,7 @@ namespace DungeonDACN.UI
                 RefreshLanRoomsUI();
             }
 
-            if (Time.timeScale != 0f && (P2PNetworkManager.Instance == null || !P2PNetworkManager.Instance.IsOnline))
-                Time.timeScale = 0f;
+
         }
 
         public void ShowMenu()
@@ -181,8 +180,7 @@ namespace DungeonDACN.UI
             SwitchPage(MenuPage.Main);
             RefreshLoadButtonState();
             IsolateMenuFromGameplay(true);
-            if (P2PNetworkManager.Instance == null || !P2PNetworkManager.Instance.IsOnline)
-                Time.timeScale = 0f;
+            GameplayClock.Refresh();
         }
 
         public void HideMenuAndStartGame()
@@ -191,7 +189,7 @@ namespace DungeonDACN.UI
             IsOpen = false;
             _enteredGameOnce = true;
             if (_rootPanel != null) _rootPanel.SetActive(false);
-            Time.timeScale = 1f;
+            GameplayClock.Refresh();
             RestoreGameplayWorld();
         }
 
@@ -305,8 +303,8 @@ namespace DungeonDACN.UI
             }
             if (!string.IsNullOrEmpty(sceneName) && activeScene.name != sceneName)
             {
-                if (buildIndex >= 0) SceneManager.LoadScene(buildIndex);
-                else SceneManager.LoadScene(sceneName);
+                if (Application.CanStreamedLevelBeLoaded(sceneName)) SceneManager.LoadScene(sceneName);
+                else ShowMenu();
                 return;
             }
 
@@ -464,7 +462,7 @@ namespace DungeonDACN.UI
 
         static void EnsureEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>() != null) return;
+            if (FindAnyObjectByType<EventSystem>() != null) return;
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
 #if ENABLE_INPUT_SYSTEM

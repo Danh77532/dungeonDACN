@@ -27,7 +27,7 @@ public class RouteGuide : MonoBehaviour
     {
         var font = GetOrCreateVietnameseFont();
         if (font == null) return;
-        foreach (var tmp in FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var tmp in FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include))
         {
             if (tmp != null && tmp.font != font)
                 tmp.font = font;

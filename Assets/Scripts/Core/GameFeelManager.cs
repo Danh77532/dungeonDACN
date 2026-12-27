@@ -16,6 +16,7 @@ public class GameFeelManager : MonoBehaviour
 
     Coroutine _hitstopRoutine;
     bool _inHitstop;
+    internal bool InHitstop => _inHitstop;
 
     void Awake()
     {
@@ -59,9 +60,10 @@ public class GameFeelManager : MonoBehaviour
 
     void OnDisable()
     {
-        if (_inHitstop && !IsPausedOrEnded())
-            Time.timeScale = 1f;
+        if (_hitstopRoutine != null) StopCoroutine(_hitstopRoutine);
+        _hitstopRoutine = null;
         _inHitstop = false;
+        GameplayClock.Refresh();
     }
 
     public void DoHitstop(float duration = -1f)
@@ -87,13 +89,12 @@ public class GameFeelManager : MonoBehaviour
     IEnumerator HitstopRoutine(float duration)
     {
         _inHitstop = true;
-        Time.timeScale = 0f;
+        GameplayClock.Refresh();
         yield return new WaitForSecondsRealtime(duration);
         _inHitstop = false;
         _hitstopRoutine = null;
 
-        if (!IsPausedOrEnded())
-            Time.timeScale = 1f;
+        GameplayClock.Refresh();
     }
 
     static bool IsPausedOrEnded()

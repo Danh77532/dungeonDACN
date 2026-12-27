@@ -29,6 +29,7 @@ namespace DungeonDACN.Networking
 
         void Update()
         {
+            if (DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true || RestHall.Active || DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
                 TogglePanel();

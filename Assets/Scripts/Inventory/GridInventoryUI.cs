@@ -17,7 +17,6 @@ namespace DungeonDACN.Inventory
             lastToggle=Time.frameCount;
             SetOpen(!IsOpen);
         }
-        float previousTime;
         bool inputEnabled, paused;
         PlayerInventory wallet;
         PlayerInputReader reader;
@@ -135,6 +134,7 @@ namespace DungeonDACN.Inventory
         {
             if(book) Destroy(book);
             if(Instance!=this) return;
+            SetOpen(false);
             if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered-=Notify;
             Instance=null;
         }
@@ -164,11 +164,10 @@ namespace DungeonDACN.Inventory
                 reader=hero?hero.GetComponent<PlayerInputReader>():null;
                 inputEnabled=reader && reader.enabled;
                 if(reader) reader.enabled=false;
-                previousTime=Time.timeScale;
                 paused=DungeonDACN.Networking.P2PNetworkManager.Instance?.IsOnline!=true;
-                if(paused) Time.timeScale=0;
+                GameplayClock.Refresh();
                 if(!RestHall.Active && paused)
-                    foreach(var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    foreach(var canvas in FindObjectsByType<Canvas>())
                     {
                         if(!canvas.enabled || !canvas.isRootCanvas || canvas.renderMode==RenderMode.WorldSpace) continue;
                         hidden.Add(canvas);
@@ -180,7 +179,7 @@ namespace DungeonDACN.Inventory
                 closedFrame=Time.frameCount;
                 foreach(var canvas in hidden) if(canvas) canvas.enabled=true;
                 hidden.Clear();
-                if(paused) Time.timeScale=RestHall.Active?0:previousTime;
+                GameplayClock.Refresh();
                 if(reader) reader.enabled=inputEnabled && !RestHall.Active;
             }
         }

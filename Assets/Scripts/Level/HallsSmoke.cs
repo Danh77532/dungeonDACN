@@ -42,6 +42,12 @@ public sealed class HallsSmoke : MonoBehaviour
         var keyboard=InputSystem.AddDevice<Keyboard>();
         Check(MainMenuUI.Instance,"Menu");
         MainMenuUI.Instance.HideMenuAndStartGame();
+        GameFeelManager.Instance.DoHitstop(.08f);
+        GridInventoryUI.Instance.SetOpen(true);
+        yield return new WaitForSecondsRealtime(.15f);
+        Check(Time.timeScale==0,"Hitstop ket thuc khi tui dang mo");
+        GridInventoryUI.Instance.SetOpen(false);
+        Check(Time.timeScale==1,"Dong tui sau hitstop");
         for(int i=0;i<5;i++)
         {
             yield return null;

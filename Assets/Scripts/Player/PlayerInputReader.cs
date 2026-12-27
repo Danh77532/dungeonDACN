@@ -4,6 +4,22 @@ using UnityEngine.InputSystem;
 
 public class PlayerInputReader : MonoBehaviour
 {
+    static int interactionFrame = -1;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetInteraction() => interactionFrame = -1;
+
+    internal static bool TryInteract(bool inHall = false)
+    {
+        if (interactionFrame == Time.frameCount || inHall != RestHall.Active ||
+            DungeonDACN.Inventory.GridInventoryUI.BlocksInput ||
+            DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
+            GameManager.Instance?.IsPausedOrEnded == true) return false;
+        bool pressed = Keyboard.current?.eKey.wasPressedThisFrame == true ||
+                       Gamepad.current?.buttonNorth.wasPressedThisFrame == true;
+        if (pressed) interactionFrame = Time.frameCount;
+        return pressed;
+    }
+
     public float Move { get; private set; }
     public event Action JumpPressed;
     public event Action JumpReleased;

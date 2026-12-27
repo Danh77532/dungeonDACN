@@ -4,6 +4,20 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 #endif
 
+// Moi he thong chi thay doi trang thai cua minh, khong khoi phuc gia tri cu cua he khac.
+internal static class GameplayClock
+{
+    internal static void Refresh()
+    {
+        bool online = DungeonDACN.Networking.P2PNetworkManager.Instance?.IsOnline == true;
+        bool paused = RestHall.Active || GameFeelManager.Instance?.InHitstop == true ||
+            (!online && (GameManager.Instance?.IsPausedOrEnded == true ||
+                         DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
+                         DungeonDACN.Inventory.GridInventoryUI.Instance?.IsOpen == true));
+        Time.timeScale = paused ? 0f : 1f;
+    }
+}
+
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -125,9 +139,7 @@ public class GameManager : MonoBehaviour
         if (_isEnded) return;
 
         _isPaused = !_isPaused;
-        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
-                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
-        Time.timeScale = (_isPaused && !isOnline) ? 0f : 1f;
+        GameplayClock.Refresh();
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(_isPaused);
@@ -136,7 +148,7 @@ public class GameManager : MonoBehaviour
     public void ResumeGame()
     {
         _isPaused = false;
-        Time.timeScale = 1f;
+        GameplayClock.Refresh();
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
@@ -161,9 +173,7 @@ public class GameManager : MonoBehaviour
         if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
-                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
-        Time.timeScale = isOnline ? 1f : 0f;
+        GameplayClock.Refresh();
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
@@ -185,9 +195,7 @@ public class GameManager : MonoBehaviour
         if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        bool isOnline = DungeonDACN.Networking.P2PNetworkManager.Instance != null &&
-                        DungeonDACN.Networking.P2PNetworkManager.Instance.IsOnline;
-        Time.timeScale = isOnline ? 1f : 0f;
+        GameplayClock.Refresh();
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
@@ -198,7 +206,10 @@ public class GameManager : MonoBehaviour
     {
         var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
         if (net != null && net.IsOnline)
+        {
+            if (net.IsClient && DungeonRun.Current) return;
             net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.RestartLevel);
+        }
 
         RestartLevelFromNetwork();
     }
@@ -207,6 +218,7 @@ public class GameManager : MonoBehaviour
     {
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
+        DungeonDACN.Inventory.GridInventoryUI.Instance?.SetOpen(false);
         ResetRuntimeState();
         var scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR

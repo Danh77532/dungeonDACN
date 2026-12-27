@@ -68,6 +68,8 @@ public class CheckpointShrine : MonoBehaviour
             PlayerPrefs.GetFloat(PrefPosY, 0f),
             PlayerPrefs.GetFloat(PrefPosZ, 0f));
 
+        if (sceneName == SceneManager.GetActiveScene().name)
+            buildIndex = SceneManager.GetActiveScene().buildIndex;
         _hasCheckpoint = true;
         _savedSceneIndex = buildIndex;
         _savedPosition = position;
@@ -150,7 +152,7 @@ public class CheckpointShrine : MonoBehaviour
     {
         if (!_playerInRange) return;
 
-        if (IsInteractPressed())
+        if (PlayerInputReader.TryInteract())
             ActivateShrine(_cachedPlayerHealth);
     }
 
@@ -246,16 +248,8 @@ public class CheckpointShrine : MonoBehaviour
 
     bool IsPlayer(Collider2D other)
     {
-        if (other == null) return false;
+        if (other == null || other.GetComponentInParent<DungeonDACN.Networking.RemotePlayerAvatar>()) return false;
         return playerLayer.value == 0 || (playerLayer.value & (1 << other.gameObject.layer)) != 0;
     }
 
-    static bool IsInteractPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.E);
-#endif
-    }
 }

@@ -100,6 +100,95 @@ namespace DungeonDACN.Networking
             }
         }
 
+        // Chi chu phong chot tang va cho ca nhom qua cong.
+        const int CampaignPacketBytes = sizeof(int) * 2 + sizeof(byte) + sizeof(ushort) + 3 * sizeof(bool);
+        readonly HashSet<byte> readyPeers = new();
+        int hallId, lastState = -1, stateSerial;
+        float nextState;
+        internal bool LocalReady => readyPeers.Contains(LocalPeerId);
+        internal bool Finished { get; private set; }
+
+        internal void SetReady(bool ready)
+        {
+            if (!IsOnline || !RestHall.Active) return;
+            if (ready) readyPeers.Add(LocalPeerId);
+            else readyPeers.Remove(LocalPeerId);
+            if (IsClient)
+                SendToHost(P2PPacketType.HallReady, true, w => {
+                    w.Write(hallId);
+                    w.Write(ready);
+                });
+        }
+
+        internal void HallChanged()
+        {
+            if (!IsHost) return;
+            hallId++;
+            readyPeers.Clear();
+            nextState = 0;
+        }
+
+        void SendCampaign(float now)
+        {
+            var run = DungeonRun.Current;
+            if (!IsHost || !run || run.Loading) return;
+            if (RestHall.Active && LocalReady)
+            {
+                bool allReady = true;
+                foreach (byte id in _peers.Keys)
+                    if (!readyPeers.Contains(id)) allReady = false;
+                if (allReady)
+                {
+                    run.hall.Close();
+                    Finished = DungeonRun.Floor == DungeonRun.Titles.Length - 1;
+                    run.Advance();
+                    if (!Finished) return;
+                }
+            }
+            if (now < nextState || _peers.Count == 0) return;
+            nextState = now + .25f;
+            int serial = ++stateSerial;
+            BroadcastToClients(P2PPacketType.CampaignState, false, w => {
+                w.Write(serial);
+                w.Write((byte)DungeonRun.Floor);
+                w.Write((ushort)run.Defeated);
+                w.Write(run.exit && run.exit.gameObject.activeSelf);
+                w.Write(hallId);
+                w.Write(RestHall.Active);
+                w.Write(Finished);
+            });
+        }
+
+        void ReceiveCampaign(BinaryReader r)
+        {
+            int serial = r.ReadInt32();
+            int floor = r.ReadByte();
+            int kills = r.ReadUInt16();
+            bool cleared = r.ReadBoolean();
+            int room = r.ReadInt32();
+            bool inside = r.ReadBoolean();
+            bool won = r.ReadBoolean();
+            var run = DungeonRun.Current;
+            if (!run || run.Loading || floor >= DungeonRun.Titles.Length || serial <= lastState) return;
+            lastState = serial;
+            if (hallId != room)
+            {
+                hallId = room;
+                readyPeers.Clear();
+            }
+            if (floor != DungeonRun.Floor)
+            {
+                run.ChangeFloor(floor);
+                return;
+            }
+            run.ApplyCampaign(kills, cleared, inside);
+            if (won && !Finished)
+            {
+                Finished = true;
+                GameManager.Instance?.TriggerVictoryFromNetwork();
+            }
+        }
+
         void Update()
         {
             float now = Time.realtimeSinceStartup;
@@ -110,6 +199,7 @@ namespace DungeonDACN.Networking
             if (Role == P2PRole.Offline) return;
 
             _transport.Pump(now, HandlePacket);
+            if (IsHost) SendCampaign(now);
 
             if (Role == P2PRole.Client && IsConnecting)
             {
@@ -159,6 +249,7 @@ namespace DungeonDACN.Networking
 
         public bool HostRoom(string roomName, string playerName, int port = P2PTransport.DefaultGamePort)
         {
+            if (Application.platform == RuntimePlatform.WebGLPlayer) return UnsupportedWeb();
             Disconnect();
 
             LocalPlayerName = string.IsNullOrWhiteSpace(playerName) ? "Host" : playerName.Trim();
@@ -186,8 +277,16 @@ namespace DungeonDACN.Networking
             return true;
         }
 
+        bool UnsupportedWeb()
+        {
+            StatusMessage = "Co-op UDP cần bản Windows.";
+            SessionStateChanged?.Invoke();
+            return false;
+        }
+
         public bool JoinRoom(string ip, int port, string playerName)
         {
+            if (Application.platform == RuntimePlatform.WebGLPlayer) return UnsupportedWeb();
             Disconnect();
 
             if (!IPAddress.TryParse(ip?.Trim(), out var addr))
@@ -252,6 +351,10 @@ namespace DungeonDACN.Networking
                     Destroy(kv.Value.Avatar.gameObject);
             }
             _peers.Clear();
+            readyPeers.Clear();
+            Finished = false;
+            lastState = -1;
+            nextState = 0;
 
             if (_localPlayerSync != null)
             {
@@ -267,6 +370,7 @@ namespace DungeonDACN.Networking
 
             if (Role != P2PRole.Offline) Application.runInBackground = previousBackground;
             Role = P2PRole.Offline;
+            GameplayClock.Refresh();
             IsConnected = false;
             IsConnecting = false;
             LocalPeerId = 0;
@@ -280,6 +384,7 @@ namespace DungeonDACN.Networking
 
         public void StartLanDiscovery()
         {
+            if (Application.platform == RuntimePlatform.WebGLPlayer) { UnsupportedWeb(); return; }
             _lanRooms.Clear();
             _isDiscoveringLan = _discovery.StartListening();
         }
@@ -423,6 +528,23 @@ namespace DungeonDACN.Networking
                     {
                         byte leftId = br.ReadByte();
                         RemovePeer(leftId, notifyOthers: false);
+                    }
+                    break;
+                case P2PPacketType.CampaignState:
+                    if (IsClient && IsConnected && pkt.Sender.Equals(_hostEndPoint) && ms.Length == CampaignPacketBytes)
+                        ReceiveCampaign(br);
+                    break;
+                case P2PPacketType.HallReady:
+                    if (IsHost && RestHall.Active && ms.Length == sizeof(int) + sizeof(bool) && br.ReadInt32() == hallId)
+                    {
+                        bool ready = br.ReadBoolean();
+                        foreach (var pair in _peers)
+                            if (pkt.Sender.Equals(pair.Value.EndPoint))
+                            {
+                                if (ready) readyPeers.Add(pair.Key);
+                                else readyPeers.Remove(pair.Key);
+                                break;
+                            }
                     }
                     break;
                 case P2PPacketType.SceneSync:
@@ -653,6 +775,7 @@ namespace DungeonDACN.Networking
             if (peer.Avatar != null)
                 Destroy(peer.Avatar.gameObject);
             _peers.Remove(peerId);
+            readyPeers.Remove(peerId);
 
             if (notifyOthers && Role == P2PRole.Host)
             {
@@ -764,6 +887,7 @@ namespace DungeonDACN.Networking
         void HandleGameStateEvent(BinaryReader br)
         {
             var evt = (GameStateEventType)br.ReadByte();
+            if (IsHost && DungeonRun.Current && evt != GameStateEventType.GameOver) return;
             if (Role == P2PRole.Host)
                 BroadcastToClients(P2PPacketType.GameStateEvent, true, bw => bw.Write((byte)evt));
 
@@ -774,6 +898,11 @@ namespace DungeonDACN.Networking
                     GameManager.Instance.TriggerGameOverFromNetwork();
                     break;
                 case GameStateEventType.Victory:
+                    if (IsClient && DungeonRun.Current)
+                    {
+                        if (RestHall.Active) DungeonRun.Current.hall.Close();
+                        Finished = true;
+                    }
                     GameManager.Instance.TriggerVictoryFromNetwork();
                     break;
                 case GameStateEventType.RestartLevel:
@@ -789,6 +918,10 @@ namespace DungeonDACN.Networking
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (Role == P2PRole.Offline) return;
+            Finished = false;
+            readyPeers.Clear();
+            nextState = 0;
+            if (IsHost) hallId++;
 
             if (Role == P2PRole.Host)
             {
@@ -810,7 +943,7 @@ namespace DungeonDACN.Networking
                     _localPlayerSync = playerObj.AddComponent<NetworkPlayerSync>();
             }
 
-            _worldSync = FindFirstObjectByType<P2PWorldSync>();
+            _worldSync = FindAnyObjectByType<P2PWorldSync>();
             if (_worldSync == null)
             {
                 var wsGo = new GameObject("P2PWorldSync");

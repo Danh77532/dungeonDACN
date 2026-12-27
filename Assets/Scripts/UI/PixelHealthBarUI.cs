@@ -73,7 +73,7 @@ namespace DungeonDACN.UI
 
             SceneManager.sceneLoaded += OnSceneLoaded;
             BuildHUD();
-            BindPlayerAndHideLegacyBar();
+            BindPlayer();
         }
 
         void OnDestroy()
@@ -88,10 +88,10 @@ namespace DungeonDACN.UI
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            BindPlayerAndHideLegacyBar();
+            BindPlayer();
         }
 
-        void BindPlayerAndHideLegacyBar()
+        void BindPlayer()
         {
             UnbindPlayer();
 
@@ -108,12 +108,6 @@ namespace DungeonDACN.UI
                 }
             }
 
-            // Hide legacy plain HealthBarUI so two HP bars do not overlap
-            foreach (var oldBar in FindObjectsByType<HealthBarUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (oldBar != null && oldBar.gameObject != null)
-                    oldBar.gameObject.SetActive(false);
-            }
         }
 
         void UnbindPlayer()

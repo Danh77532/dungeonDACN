@@ -209,6 +209,7 @@ public class BossAI : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (DungeonRun.Current && DungeonDACN.Networking.P2PNetworkManager.Instance?.IsClient == true) return;
         if (scythe && Mathf.Abs(Mathf.DeltaAngle(_rb.rotation,0)) > .01f)
         {
             _rb.angularVelocity = 0;

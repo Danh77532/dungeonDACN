@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using DungeonDACN.Networking;
+using DungeonDACN.Inventory;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
 public sealed class DungeonRun : MonoBehaviour
@@ -30,6 +31,9 @@ public sealed class DungeonRun : MonoBehaviour
     PlayerInventory bag;
     int mask;
     bool loading;
+    internal bool Loading => loading;
+    internal int Defeated => mask;
+    bool Client => P2PNetworkManager.Instance?.IsClient == true && P2PNetworkManager.Instance.IsConnected;
     internal int Remaining=>guards.Count(g=>g && g.Current>0);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -67,10 +71,18 @@ public sealed class DungeonRun : MonoBehaviour
         var shrine=root.GetComponentInChildren<CheckpointShrine>(true);
         var chest=root.GetComponentInChildren<Chest>(true);
         if(!gate || !shrine || !art.ground || !art.wood) return false;
+        if (!player || !player.TryGetComponent(out PlayerInventory inventory) ||
+            !player.TryGetComponent<Health>(out _) || !player.TryGetComponent<PlayerInputReader>(out _) ||
+            !boss || !boss.TryGetComponent<Health>(out _) || !sword || !bow ||
+            !art.ground.HasTile(new Vector3Int(4,-1,0)))
+        {
+            Debug.LogError("Khong the tao tang. Kiem tra Player, Boss va san gach.");
+            return false;
+        }
         Current=root.AddComponent<DungeonRun>();
         var run=Current;
         run.hero=player;
-        run.bag=player.GetComponent<PlayerInventory>();
+        run.bag=inventory;
         run.bag.AddCoins(gold); run.bag.AddKey(keys);
         run.mask=defeated;
         run.exit=gate;
@@ -96,7 +108,7 @@ public sealed class DungeonRun : MonoBehaviour
         var stone=rock.GetTile(new Vector3Int(4,-1,0));
         var fill=rock.GetTile(new Vector3Int(4,-2,0))??stone;
         var plank=deck.GetTile(new Vector3Int(10,2,0));
-        if(!plank) plank=deck.GetTilesBlock(deck.cellBounds).First(t=>t);
+        if(!plank) plank=deck.GetTilesBlock(deck.cellBounds).FirstOrDefault(t=>t) ?? stone;
         rock.ClearAllTiles(); deck.ClearAllTiles();
         var hp=hero.GetComponent<Health>();
         var heights=Heights[Floor];
@@ -145,7 +157,7 @@ public sealed class DungeonRun : MonoBehaviour
         for(int i=0;i<posts.Length;i++)
         {
             int bit=1<<i;
-            if((mask&bit)!=0) continue;
+            if((mask&bit)!=0) { guards.Add(null); continue; }
             int section=posts[i];
             bool captain=i==4 || i==8;
             bool ranged=!captain && (i+Floor)%3==2;
@@ -175,32 +187,67 @@ public sealed class DungeonRun : MonoBehaviour
     void Update()
     {
         if(loading || RestHall.Active || hall.ClosedFrame==Time.frameCount || Time.timeScale<=0 || !hero) return;
-        if(Remaining==0 && lord && !lord.gameObject.activeSelf)
+        if (Remaining == 0) ActivateBoss();
+        if (!Client && exit && exit.gameObject.activeSelf &&
+            Vector2.Distance(hero.transform.position,exit.transform.position)<=2.5f && PlayerInputReader.TryInteract()) Enter();
+    }
+
+    void ActivateBoss()
+    {
+        if(lord && !lord.gameObject.activeSelf)
         {
             lord.gameObject.SetActive(true);
             lord.EquipScythe();
             lord.GetComponent<Health>().Died+=()=>{
                 bag.AddCoins(20+5*Floor);
-                exit.gameObject.SetActive(true);
+                if (exit) exit.gameObject.SetActive(true);
             };
         }
-        if(Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame) Enter();
+
     }
 
     internal void Enter()
     {
-        if(loading || !exit.gameObject.activeSelf || Remaining>0 ||
+        if(Client || loading || !hero || !exit || !hall || !exit.gameObject.activeSelf || Remaining>0 ||
             Vector2.Distance(hero.transform.position,exit.transform.position)>2.5f) return;
         hall.Open();
     }
 
+    internal void ApplyCampaign(int kills, bool cleared, bool inside)
+    {
+        if (!Client || !exit || !hall) return;
+        for (int i=0; i<guards.Count; i++)
+            if ((kills & (1<<i)) != 0 && guards[i]) guards[i].SyncHealth(0);
+        if (Remaining == 0) ActivateBoss();
+        if (cleared && !exit.gameObject.activeSelf)
+        {
+            if (lord && lord.TryGetComponent(out Health bossHp)) bossHp.SyncHealth(0);
+            exit.gameObject.SetActive(true);
+        }
+        if (inside && !RestHall.Active)
+        {
+            GridInventoryUI.Instance?.SetOpen(false);
+            hall.Open();
+        }
+        else if (!inside && RestHall.Active) hall.Close();
+    }
+
     internal void Advance()
     {
-        if(loading) return;
+        if (loading || Client || !GameManager.Instance || !exit || !exit.gameObject.activeSelf) return;
+        if (Floor == Titles.Length-1) { GameManager.Instance.TriggerVictory(); return; }
+        ChangeFloor(Floor+1);
+    }
+
+    internal void ChangeFloor(int next)
+    {
+        if (loading || !GameManager.Instance || !bag || next<0 || next>=Titles.Length) return;
         loading=true;
-        if(Floor==4){GameManager.Instance.TriggerVictory();return;}
+        GridInventoryUI.Instance?.SetOpen(false);
+        if (hall && RestHall.Active) hall.Close();
         gold=bag.Coins; keys=bag.Keys; defeated=0;
-        Floor++;
+        Floor=next;
+        resumeRoom=restoreBag=false;
         CheckpointShrine.ForgetSpawn();
         GameManager.Instance.RestartLevelFromNetwork();
     }
@@ -214,7 +261,7 @@ public sealed class DungeonRun : MonoBehaviour
             var nearest=guards.Where(h=>h && h.Current>0).OrderBy(h=>Mathf.Abs(h.transform.position.x-hero.transform.position.x)).First();
             status=$"Còn {Remaining} lính  ·  "+(nearest.transform.position.x<hero.transform.position.x?"←":"→");
         }
-        else status=exit.gameObject.activeSelf ? "E  ·  Phòng nghỉ" : Lords[Floor]+"  →";
+        else status=exit.gameObject.activeSelf ? (Client ? "Chờ chủ phòng vào cổng" : "E  ·  Phòng nghỉ") : Lords[Floor]+"  →";
         float w=Mathf.Min(310,Screen.width*.35f);
         var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Clamp((int)(w/18),10,17),alignment=TextAnchor.MiddleCenter};
         style.normal.textColor=new Color(1,.86f,.58f);

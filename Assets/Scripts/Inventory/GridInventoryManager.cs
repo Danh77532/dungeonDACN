@@ -263,7 +263,7 @@ namespace DungeonDACN.Inventory
 
             if (!bypassCost)
             {
-                var inv = FindFirstObjectByType<PlayerInventory>();
+                var inv = FindAnyObjectByType<PlayerInventory>();
                 if (inv == null || !inv.SpendCoins(ExpandSlotCost))
                     return false;
             }

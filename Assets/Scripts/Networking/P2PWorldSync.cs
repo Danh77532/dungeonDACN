@@ -28,6 +28,7 @@ namespace DungeonDACN.Networking
         readonly Dictionary<ushort, NetworkEnemyTag> _entities = new();
         readonly List<NetworkEnemyTag> _entityList = new();
         readonly List<MonoBehaviour> _disabledAiScripts = new();
+        readonly List<Action> _unsubscribe = new();
 
         P2PRole _role = P2PRole.Offline;
         float _nextSnapshotTime;
@@ -51,13 +52,13 @@ namespace DungeonDACN.Networking
             }
             else
             {
-                foreach (var ai in FindObjectsByType<EnemyAI>(FindObjectsSortMode.None))
+                foreach (var ai in FindObjectsByType<EnemyAI>())
                     if (ai.TryGetComponent(out Health h)) candidates.Add(h);
-                foreach (var ai in FindObjectsByType<RangedEnemyAI>(FindObjectsSortMode.None))
+                foreach (var ai in FindObjectsByType<RangedEnemyAI>())
                     if (ai.TryGetComponent(out Health h)) candidates.Add(h);
-                foreach (var boss in FindObjectsByType<BossAI>(FindObjectsSortMode.None))
+                foreach (var boss in FindObjectsByType<BossAI>())
                     if (boss.TryGetComponent(out Health h)) candidates.Add(h);
-                foreach (var dummy in FindObjectsByType<DummyEnemy>(FindObjectsSortMode.None))
+                foreach (var dummy in FindObjectsByType<DummyEnemy>())
                     if (dummy.TryGetComponent(out Health h)) candidates.Add(h);
 
                 // Deterministic sort across Host and Client
@@ -71,7 +72,8 @@ namespace DungeonDACN.Networking
                 });
             }
 
-            ushort id = 1;
+            // Tach dai ma theo tang de bo qua goi tin con tre tu tang truoc.
+            ushort id = (ushort)(run ? 1 + 32 * DungeonRun.Floor : 1);
             foreach (var h in candidates)
             {
                 if (h == null) { id++; continue; }
@@ -89,8 +91,16 @@ namespace DungeonDACN.Networking
                 if (role == P2PRole.Host)
                 {
                     ushort capturedId = id;
-                    h.Damaged += info => OnHostEnemyDamaged(capturedId, info);
-                    h.Died += () => OnHostEnemyDied(capturedId);
+                    void Damaged(DamageInfo info) => OnHostEnemyDamaged(capturedId, info);
+                    void Died() => OnHostEnemyDied(capturedId);
+                    h.Damaged += Damaged;
+                    h.Died += Died;
+                    _unsubscribe.Add(() =>
+                    {
+                        if (!h) return;
+                        h.Damaged -= Damaged;
+                        h.Died -= Died;
+                    });
                 }
                 else if (role == P2PRole.Client)
                 {
@@ -110,8 +120,7 @@ namespace DungeonDACN.Networking
         {
             DisableBehaviour<EnemyAI>(go);
             DisableBehaviour<RangedEnemyAI>(go);
-            DisableBehaviour<BossAI>(go);
-            DisableBehaviour<NightGuard>(go);
+            if (!DungeonRun.Current) DisableBehaviour<BossAI>(go);
         }
 
         void DisableBehaviour<T>(GameObject go) where T : MonoBehaviour
@@ -125,6 +134,8 @@ namespace DungeonDACN.Networking
 
         public void RestoreOfflineAI()
         {
+            foreach (var unbind in _unsubscribe) unbind();
+            _unsubscribe.Clear();
             foreach (var mb in _disabledAiScripts)
             {
                 if (mb != null) mb.enabled = true;
@@ -225,6 +236,7 @@ namespace DungeonDACN.Networking
                     tag.TargetPos = new Vector2(x, y);
                     tag.Facing = facing >= 0 ? 1 : -1;
                     tag.HasSnapshot = true;
+                    if (DungeonRun.Current && tag.Health) tag.Health.SyncHealth(hp);
                 }
             }
         }
@@ -237,7 +249,7 @@ namespace DungeonDACN.Networking
             net.BroadcastToClients(P2PPacketType.EnemyDamaged, true, bw =>
             {
                 bw.Write(netId);
-                bw.Write(info.Amount);
+                bw.Write(DungeonRun.Current ? _entities[netId].Health.Current : info.Amount);
                 bw.Write(info.Knockback.x);
                 bw.Write(info.Knockback.y);
             });
@@ -278,6 +290,11 @@ namespace DungeonDACN.Networking
 
             if (_entities.TryGetValue(netId, out var tag) && tag != null && tag.Health != null && tag.Health.Current > 0)
             {
+                if (DungeonRun.Current)
+                {
+                    tag.Health.SyncHealth(amount, new Vector2(kbX, kbY));
+                    return;
+                }
                 tag.Health.TakeDamage(new DamageInfo
                 {
                     Amount = amount,
@@ -292,6 +309,7 @@ namespace DungeonDACN.Networking
             ushort netId = br.ReadUInt16();
             if (_entities.TryGetValue(netId, out var tag) && tag != null && tag.Health != null && tag.Health.Current > 0)
             {
+                if (DungeonRun.Current) { tag.Health.SyncHealth(0); return; }
                 tag.Health.TakeDamage(new DamageInfo
                 {
                     Amount = tag.Health.Current + 9999,

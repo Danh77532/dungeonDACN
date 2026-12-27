@@ -27,8 +27,8 @@ public static class BossWarpEditorTool
     [MenuItem("Tools/Dungeon/Focus Boss Room in Scene")]
     public static void FocusBossRoomInScene()
     {
-        var trigger = Object.FindFirstObjectByType<BossRoomTrigger>(FindObjectsInactive.Include);
-        var boss = Object.FindFirstObjectByType<BossAI>(FindObjectsInactive.Include);
+        var trigger = Object.FindAnyObjectByType<BossRoomTrigger>(FindObjectsInactive.Include);
+        var boss = Object.FindAnyObjectByType<BossAI>(FindObjectsInactive.Include);
 
         Transform target = boss != null ? boss.transform : (trigger != null ? trigger.transform : null);
         if (target == null)

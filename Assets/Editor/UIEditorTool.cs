@@ -39,7 +39,7 @@ public static class UIEditorTool
 
     static T EnsureInScene<T>(string name) where T : Component
     {
-        var existing = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+        var existing = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
         if (existing != null)
             return existing;
 

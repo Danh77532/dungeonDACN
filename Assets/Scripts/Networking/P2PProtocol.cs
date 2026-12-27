@@ -41,7 +41,9 @@ namespace DungeonDACN.Networking
         EnemyDied = 33,
 
         // Game Flow
-        GameStateEvent = 40
+        GameStateEvent = 40,
+        CampaignState = 41,
+        HallReady = 42
     }
 
     public enum PlayerActionType : byte

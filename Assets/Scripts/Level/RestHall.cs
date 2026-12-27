@@ -1,4 +1,5 @@
 using UnityEngine;
+using DungeonDACN.Networking;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
@@ -10,7 +11,10 @@ public sealed class RestHall : MonoBehaviour
     PlayerInventory bag;
     Health hp;
     Texture2D room,witch;
-    float x,until,oldScale;
+    float x,until;
+    PlayerInputReader reader;
+    P2PNetworkManager Net => P2PNetworkManager.Instance;
+    bool Online => Net && Net.IsOnline;
     bool walking,left,wasEnabled;
     string message;
     readonly List<Canvas> hidden=new();
@@ -24,6 +28,8 @@ public sealed class RestHall : MonoBehaviour
     void Awake()
     {
         map=GetComponent<DungeonRun>();
+        if (!map || !map.hero) return;
+        reader=map.hero.GetComponent<PlayerInputReader>();
         bag=map.hero.GetComponent<PlayerInventory>();
         hp=map.hero.GetComponent<Health>();
         room=Resources.Load<Texture2D>("AcademyHall");
@@ -32,33 +38,35 @@ public sealed class RestHall : MonoBehaviour
 
     internal void Open(bool restored=false)
     {
-        if(Active || !room || !witch) return;
+        if(Active || !room || !witch || !reader || !hp || !bag) return;
         Active=true;
         opened=Time.frameCount;
-        foreach(var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        foreach(var canvas in FindObjectsByType<Canvas>())
         {
             if(!canvas.enabled || !canvas.isRootCanvas || canvas.renderMode==RenderMode.WorldSpace) continue;
             hidden.Add(canvas);
             canvas.enabled=false;
         }
-        oldScale=Time.timeScale>0 ? Time.timeScale : 1f;
-        Time.timeScale=0;
+        GameplayClock.Refresh();
+        if (Online) Net.HallChanged();
         x=restored ? .66f:.17f;
         left=walking=false;
         until=0;
-        var reader=map.hero.GetComponent<PlayerInputReader>();
         wasEnabled=reader.enabled;
         reader.enabled=false;
         if(restored){ hp.Heal(hp.Max); Notify("Đã tải bản lưu"); }
     }
 
-    void Close()
+    internal void Close()
     {
+        if (!Active) return;
+        DungeonDACN.Inventory.GridInventoryUI.Instance?.SetOpen(false);
         ClosedFrame=Time.frameCount;
         Active=false;
         RestoreCanvas();
-        Time.timeScale=oldScale;
-        map.hero.GetComponent<PlayerInputReader>().enabled=wasEnabled;
+        if (Online) Net.HallChanged();
+        GameplayClock.Refresh();
+        if (reader) reader.enabled=wasEnabled;
     }
 
     void RestoreCanvas()
@@ -67,7 +75,7 @@ public sealed class RestHall : MonoBehaviour
         hidden.Clear();
     }
 
-    void OnDestroy(){RestoreCanvas(); if(Active){Active=false;Time.timeScale=1;}}
+    void OnDestroy(){ RestoreCanvas(); Active=false; GameplayClock.Refresh(); }
     void Notify(string text){message=text;until=Time.unscaledTime+1.6f;}
 
     void Save()
@@ -84,14 +92,20 @@ public sealed class RestHall : MonoBehaviour
         if(!Active || DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
         switch(Station(pos))
         {
-            case 0: Close(); break;
+            case 0:
+                if (!Online || Net.IsHost) Close();
+                else Notify("Chủ phòng điều khiển cổng trở lại");
+                break;
             case 1:
                 if(Power>=10) Notify("Trượng đã đạt cấp tối đa");
                 else if(bag.SpendCoins(Price)){ Power++; Notify("Đã nâng trượng   +3 sát thương"); }
                 else Notify("Không đủ vàng");
                 break;
             case 2: Save(); break;
-            case 3: Close(); map.Advance(); break;
+            case 3:
+                if (Online) Net.SetReady(!Net.LocalReady);
+                else { Close(); map.Advance(); }
+                break;
         }
     }
 
@@ -100,13 +114,12 @@ public sealed class RestHall : MonoBehaviour
         var k=Keyboard.current;
         if(k==null) return;
         if(!Active || DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
-        Time.timeScale=0;
         if(Time.frameCount==opened) return;
         int dir=(k.dKey.isPressed || k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed || k.leftArrowKey.isPressed?1:0);
         walking=dir!=0;
         if(walking) left=dir<0;
         x=Mathf.Clamp(x+dir*.36f*Time.unscaledDeltaTime,.085f,.92f);
-        if(k.eKey.wasPressedThisFrame) Use(x);
+        if(PlayerInputReader.TryInteract(true)) Use(x);
     }
 
     void OnGUI()
@@ -132,6 +145,9 @@ public sealed class RestHall : MonoBehaviour
             2=>"E   Hồi đầy máu và lưu game",
             3=>DungeonRun.Floor==4?"E   Hoàn thành 5 thử thách":"E   "+DungeonRun.Titles[DungeonRun.Floor+1],
             _=>"Giáo sư Cú    ←       →    Suối Ma Thuật"};
+        if (Online && Station(x)==3)
+            prompt=Net.LocalReady ? "Đã sẵn sàng • Chờ đồng đội • E hủy" : "E   Sẵn sàng qua cổng cùng đội";
+        if (Online && Station(x)==0 && Net.IsClient) prompt="Chủ phòng điều khiển cổng trở lại";
         style.normal.textColor=Color.white;
         GUI.Label(new Rect(0,h*.837f,w,h*.07f),Time.unscaledTime<until?message:prompt,style);
         style.fontSize=(int)(h*.024f);

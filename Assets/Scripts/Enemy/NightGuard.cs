@@ -111,6 +111,7 @@ public sealed class NightGuard : MonoBehaviour
 
     void Start()
     {
+        if (!hp || hp.Current <= 0) { Destroy(gameObject); return; }
         rb = GetComponent<Rigidbody2D>();
         rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
         rb.rotation = 0;
@@ -128,6 +129,7 @@ public sealed class NightGuard : MonoBehaviour
         attack = null;
         art.Cancel();
         stun = Time.time + (Captain ? 0.14f : 0.24f);
+        if (rb.bodyType == RigidbodyType2D.Kinematic) return;
         rb.linearVelocity = new Vector2(Archer ? 0 : hit.Knockback.x * (Captain ? 0.25f : 0.5f),hit.Knockback.y);
     }
 
@@ -135,6 +137,7 @@ public sealed class NightGuard : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (DungeonDACN.Networking.P2PNetworkManager.Instance?.IsClient == true) return;
         if (!player || player.Current <= 0 || !hp || hp.Current <= 0 || !rb) return;
         float x = Mathf.Clamp(rb.position.x,bounds.x,bounds.y);
         // Ngan luc ep khi chen nhau day linh xuyen san mot chieu cua dau truong.
