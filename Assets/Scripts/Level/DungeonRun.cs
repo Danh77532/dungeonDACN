@@ -295,7 +295,8 @@ public sealed class DungeonRun : MonoBehaviour
     {
         if(Client || loading || !hero || !exit || !hall || !exit.gameObject.activeSelf || Remaining>0 ||
             Vector2.Distance(hero.transform.position,exit.transform.position)>2.5f) return;
-        hall.Open();
+        if (Floor == Titles.Length-1) Advance();
+        else hall.Open();
     }
 
     internal void ApplyCampaign(int kills, bool cleared, bool inside, byte phase)
@@ -327,8 +328,28 @@ public sealed class DungeonRun : MonoBehaviour
     internal void Advance()
     {
         if (loading || Client || !GameManager.Instance || !exit || !exit.gameObject.activeSelf) return;
-        if (Floor == Titles.Length-1) { GameManager.Instance.TriggerVictory(); return; }
+        if (Floor == Titles.Length-1)
+        {
+            if (!Application.CanStreamedLevelBeLoaded(MainMenuManager.Tower))
+            {
+                Debug.LogError("Thieu TowerHardMode trong Build Profiles.");
+                return;
+            }
+            PrepareAscent();
+            MainMenuManager.Load(MainMenuManager.Tower);
+            return;
+        }
         ChangeFloor(Floor+1);
+    }
+
+    internal void PrepareAscent()
+    {
+        loading=true;
+        if (hall && RestHall.Active) hall.Close();
+        GridInventoryUI.Instance?.SetOpen(false);
+        CheckpointShrine.ForgetSpawn();
+        TowerAscentManager.UnlockTowerMode();
+        TowerAscentManager.Carry(bag);
     }
 
     internal void ChangeFloor(int next)
@@ -354,7 +375,7 @@ public sealed class DungeonRun : MonoBehaviour
             var nearest=guards.Where(h=>h && h.Current>0).OrderBy(h=>Mathf.Abs(h.transform.position.x-hero.transform.position.x)).First();
             status=$"Còn {Remaining} lính  ·  "+(nearest.transform.position.x<hero.transform.position.x?"←":"→");
         }
-        else status=exit.gameObject.activeSelf ? (Client ? "Chờ chủ phòng vào cổng" : "E  ·  Phòng nghỉ") : Lords[Floor]+"  →";
+        else status=exit.gameObject.activeSelf ? (Client ? "Chờ chủ phòng vào cổng" : Floor == Titles.Length-1 ? "E  ·  Leo Tháp" : "E  ·  Phòng nghỉ") : Lords[Floor]+"  →";
         float w=Mathf.Min(310,Screen.width*.35f);
         var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Clamp((int)(w/18),10,17),alignment=TextAnchor.MiddleCenter};
         style.normal.textColor=new Color(1,.86f,.58f);

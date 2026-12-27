@@ -22,6 +22,7 @@ public class PlayerMovement : MonoBehaviour
     float _coyote, _jumpBuffer;
     bool _cutJump;
     float _stunUntil;
+    internal TowerAscentManager climb;
     Vector3 _baseScale;
     public int FacingDirection { get; private set; } = 1;
     public bool IsGrounded { get; private set; }
@@ -56,6 +57,11 @@ public class PlayerMovement : MonoBehaviour
 
     void OnJumpPressed()  => _jumpBuffer = jumpBufferTime;
     void OnJumpReleased() => _cutJump = true;
+    internal void ResetAtLanding()
+    {
+        _stunUntil = _jumpBuffer = _coyote = 0;
+        _cutJump = false;
+    }
     public void Stun(float duration) => _stunUntil = Time.time + duration;
 
     public void ConsumeJumpForDrop(float downwardSpeed = -4.5f)
@@ -92,6 +98,7 @@ public class PlayerMovement : MonoBehaviour
                     grounded = _col.IsTouchingLayers(groundLayer);
             }
         }
+        if (climb) grounded = v.y <= .1f && climb.OnPlatform;
         IsGrounded = grounded;
 
         _coyote = grounded ? coyoteTime : _coyote - dt;
@@ -104,6 +111,11 @@ public class PlayerMovement : MonoBehaviour
         v.x = Mathf.MoveTowards(v.x, input.Move * (moveSpeed + bonusSpeed), acceleration * dt);
 
         // Nhay
+        if (climb && !grounded && climb.WallJump(ref v, _jumpBuffer > 0f))
+        {
+            _coyote = _jumpBuffer = 0;
+            _cutJump = false;
+        }
         if (_jumpBuffer > 0f && _coyote > 0f)
         {
             v.y = jumpSpeed;
@@ -113,6 +125,7 @@ public class PlayerMovement : MonoBehaviour
         if (_cutJump && v.y > 0f) v.y *= 0.5f;
         _cutJump = false;
 
+        if (climb) climb.GuideJump(ref v);
         _rb.linearVelocity = v;
 
         // Quay mat

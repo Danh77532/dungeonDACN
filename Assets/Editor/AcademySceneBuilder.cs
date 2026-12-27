@@ -29,19 +29,6 @@ public static class AcademySceneBuilder
         data.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static void BindMany(Object owner,string field,params Object[] values)
-    {
-        var data=new SerializedObject(owner);
-        var list=data.FindProperty(field);
-        list.arraySize=values.Length;
-        for(int i=0;i<values.Length;i++)
-        {
-            if(!values[i]) throw new InvalidOperationException("Thieu " + field);
-            list.GetArrayElementAtIndex(i).objectReferenceValue=values[i];
-        }
-        data.ApplyModifiedPropertiesWithoutUndo();
-    }
-
     static RectTransform Rect(Transform parent,string title,float x,float y,float w,float h)
     {
         var r=new GameObject(title,typeof(RectTransform)).GetComponent<RectTransform>();
@@ -218,23 +205,9 @@ public static class AcademySceneBuilder
         var frame=Rect(banner,"Khung",0,177,510,68);
         Art(frame,AcademyArtwork.Layout.Banner);
         var text=Label(frame,"Tang","TẦNG 1 / 5  ·  CHẾ ĐỘ KHÓ",0,0,433,55,24,0xffe3a8,FontStyles.Bold,1.5f);
-        Transform Point(string name,float x,float y)
-        {
-            var p=new GameObject(name).transform;
-            p.SetParent(run.transform,false);
-            p.position=new Vector3(x,y,0);
-            return p;
-        }
-        GameObject Prefab(string name)=>AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/"+name+".prefab");
         Bind(run,"playerHealth",player.GetComponent<Health>());
-        BindMany(run,"enemyPrefabs",Prefab("Skeleton"),Prefab("RangedEnemy"));
-        BindMany(run,"spawnPoints",Point("Tien ve",140,.6f),Point("Cung thu",147,.6f),
-            Point("Canh trai",132.5f,.6f),Point("Canh phai",151,.6f),Point("Ho ve",143,.6f));
-        Bind(run,"bossPrefab",Prefab("Boss"));
-        Bind(run,"bossSpawnPoint",Point("Chua thap",146,1));
         Bind(run,"floorBanner",text);
         Bind(run,"bannerFrame",frame.gameObject);
-        Bind(run,"bossBar",bossBar);
         Bind(run,"certificate",Certificate());
         foreach(var t in bossBar.GetComponentsInChildren<TMP_Text>(true))
             if (t.text.Contains("GUARDIAN")) t.text="CHÚA THÁP";

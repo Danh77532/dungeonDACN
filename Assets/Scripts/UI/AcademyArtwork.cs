@@ -84,9 +84,11 @@ public sealed class AcademyArtwork : MaskableGraphic
         var gold=Ink(0xe7bd79);
         if (layout == Layout.Banner)
         {
-            Box(0,0,510,68,Ink(0x0f1025,238));
-            Frame(0,0,502,60,gold);
-            foreach(int s in new[]{-1,1}) Star(P(s*223,0),14,gold);
+            var area = rectTransform.parent is RectTransform panel ? panel.rect : rectTransform.rect;
+            Box(0,0,area.width,area.height,Ink(0x0f1025,238));
+            Frame(0,0,area.width-8,area.height-8,gold);
+            if (area.height >= 60)
+                foreach(int s in new[]{-1,1}) Star(P(s*(area.width/2-32),0),14,gold);
         }
         else
         {

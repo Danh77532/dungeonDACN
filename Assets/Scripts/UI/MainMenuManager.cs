@@ -38,6 +38,7 @@ public sealed class MainMenuManager : MonoBehaviour
             menu.ShowStatus("Thiếu TowerHardMode trong Build Profiles.");
             return;
         }
+        TowerAscentManager.Carry(null);
         menu.HideMenuAndStartGame();
         Load(Tower);
     }
@@ -56,6 +57,8 @@ public sealed class MainMenuManager : MonoBehaviour
             Debug.LogError("Can them Level_01_GOTY vao Build Profiles.");
             return;
         }
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net && net.IsOnline) net.Disconnect();
         DungeonRun.ResetCampaign();
         CheckpointShrine.ForgetSpawn();
         Load(Campaign);

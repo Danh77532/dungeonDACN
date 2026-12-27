@@ -54,7 +54,7 @@ public sealed class GraduationCertificateUI : MonoBehaviour
         int duration = Mathf.Max(0, Mathf.CeilToInt(seconds));
         if (studentText) studentText.text = studentName;
         if (timeText) timeText.text = $"Thời gian   <b>{duration / 60:00}:{duration % 60:00}</b>";
-        if (killsText) killsText.text = $"Kẻ địch đã hạ   <b>{kills}</b>";
+        if (killsText) killsText.text = $"Linh thú đã hạ   <b>{kills}</b>";
         if (hitsText) hitsText.text = $"Trúng đòn   <b>{hits} lần</b>";
         if (rankText) rankText.text = Rank(seconds, hits);
         gameObject.SetActive(true);
@@ -66,6 +66,8 @@ public sealed class GraduationCertificateUI : MonoBehaviour
         if (leaving) return;
         leaving = true;
         Time.timeScale = 1f;
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net && net.IsOnline) net.Disconnect();
         if (GameManager.Instance) GameManager.Instance.RestartLevelFromNetwork();
         else MainMenuManager.Load(SceneManager.GetActiveScene().name);
     }

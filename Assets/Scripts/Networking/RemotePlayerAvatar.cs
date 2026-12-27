@@ -29,6 +29,7 @@ namespace DungeonDACN.Networking
         Vector2 _velocity;
         PlayerStateFlags _flags;
         HeroBlade _blade;
+        internal bool OnSummit => (_flags & PlayerStateFlags.OnSummit) != 0;
         internal bool Dashing => (_flags & PlayerStateFlags.IsDashing) != 0;
         internal int Facing => (_flags & PlayerStateFlags.FacingRight) != 0 ? 1 : -1;
         internal float SpeedX => _velocity.x;

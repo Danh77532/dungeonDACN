@@ -143,7 +143,7 @@ public sealed class RestHall : MonoBehaviour
             0=>"E   Trở lại tầng vừa qua",
             1=>Power==10?"Trượng tối đa":$"E   Nâng trượng  +3 sát thương    ·    {Price} vàng",
             2=>"E   Hồi đầy máu và lưu game",
-            3=>DungeonRun.Floor==4?"E   Hoàn thành 5 thử thách":"E   "+DungeonRun.Titles[DungeonRun.Floor+1],
+            3=>DungeonRun.Floor==4?"E   Leo Tháp":"E   "+DungeonRun.Titles[DungeonRun.Floor+1],
             _=>"Giáo sư Cú    ←       →    Suối Ma Thuật"};
         if (Online && Station(x)==3)
             prompt=Net.LocalReady ? "Đã sẵn sàng • Chờ đồng đội • E hủy" : "E   Sẵn sàng qua cổng cùng đội";

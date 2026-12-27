@@ -394,40 +394,10 @@ public sealed class HallsSmoke : MonoBehaviour
         yield return null;yield return null;
         Up();
         Check(!GridInventoryUI.Instance.IsOpen,"Bag closed");
-        int count=0;
-        for(int floor=1;floor<=5;floor++)
-        {
-            while(!FindAnyObjectByType<EnemyStatsApplier>()) yield return null;
-            yield return null; yield return null;
-            var units=FindObjectsByType<EnemyStatsApplier>();
-            Check(tower.currentFloor==floor && units.Length==(floor==5?1:floor+1),"Enemies "+floor);
-            var main=units.First(u=>u.IsElite==(floor>=3));
-            Check(main.GetComponent<Health>().Max==new[]{52,64,171,198,1125}[floor-1],"Scaled HP "+floor);
-            if(floor==1)
-            {
-                var before=hp.Current;
-                hp.TakeDamage(new DamageInfo{Amount=50,Source=main.gameObject});
-                Check(tower.damageTakenCount==1 && hp.Current<before,"Damage tracked");
-                yield return new WaitForSecondsRealtime(.5f);
-                hp.SetInvincible(100);
-            }
-            if(floor==3 || floor==5)
-            {
-                if(floor==5) player.transform.position=new Vector3(141,.8f);
-                yield return new WaitForSecondsRealtime(.85f);
-                Shot("Tower"+floor);
-                yield return new WaitForSecondsRealtime(.35f);
-            }
-            int previous=hp.Current;
-            foreach(var u in units)
-                u.GetComponent<Health>().TakeDamage(new DamageInfo{Amount=9999,Source=player});
-            count+=units.Length;
-            yield return new WaitForSecondsRealtime(.6f);
-            Check(tower.enemiesDefeated==count,"Kills "+floor);
-            if(floor<5)Check(hp.Current==Mathf.Min(hp.Max,previous+Mathf.RoundToInt(hp.Max*.30f)),"Recovery "+floor);
-        }
+        var runner=Climb(tower,keyboard,Shot);
+        while(runner.MoveNext()) yield return runner.Current;
         var cert=FindAnyObjectByType<GraduationCertificateUI>();
-        Check(cert && Time.timeScale==0 && GameObject.Find("Hang").GetComponent<TMPro.TMP_Text>().text=="S","Graduate");
+        Check(cert && Time.timeScale==0 && GameObject.Find("Hang").GetComponent<TMPro.TMP_Text>().text==cert.Rank(tower.elapsedTime,tower.damageTakenCount),"Graduate");
         foreach(var label in cert.GetComponentsInChildren<TMPro.TMP_Text>())
             Check(!label.isTextOverflowing,"Text "+label.name);
         Shot("Diploma");
@@ -452,6 +422,96 @@ public sealed class HallsSmoke : MonoBehaviour
         Press("Btn_Vượt Tháp");
         yield return null; yield return null;
         Check(FindAnyObjectByType<TowerAscentManager>() && !menu.IsOpen,"Unlocked entry");
+    }
+
+    // Chi dieu khien bang phim ao khi leo. Khong dich chuyen hay sua van toc nhan vat.
+    IEnumerator Climb(TowerAscentManager tower, Keyboard keyboard, System.Action<string> capture)
+    {
+        var steps=tower.course.steps;
+        deadline=Time.realtimeSinceStartup+165;
+        var rb=GameObject.Find("Player").GetComponent<Rigidbody2D>();
+        keyboard.MakeCurrent();
+        void Keys(params Key[] keys)=>InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));
+        Keys();
+        yield return new WaitForSecondsRealtime(.35f);
+        bool testedFall=false, testedFire=false;
+        int prev=-1;
+        int attempts=0;
+        while(!tower.AtTop)
+        {
+            int i=steps.FindIndex(p=>p.y==tower.Landed);
+            var a=steps[i];
+            if(i==prev) attempts++; else attempts=0;
+            prev=i;
+            var b=steps[i+1];
+            if(attempts==3) capture?.Invoke("Stuck"+a.y);
+            Check(attempts<5,"Jump "+a.y+" x="+tower.X.ToString("F2")+" y="+tower.Feet.ToString("F2"));
+            if(capture!=null && attempts==0 && a.y is 6 or 30 or 51 or 81 or 102 or 111)
+                capture("Climb"+a.y);
+            if(capture!=null && a.y==24 && !testedFall)
+            {
+                testedFall=true;
+                int hits=tower.damageTakenCount;
+                Keys(Key.A);
+                while(tower.damageTakenCount==hits) yield return null;
+                Keys();
+                yield return new WaitForSecondsRealtime(.5f);
+                Check(tower.Landed==24 && tower.OnPlatform && tower.currentFloor==2,"Checkpoint fall");
+                continue;
+            }
+            if(capture!=null && a.y==102 && !testedFire)
+            {
+                testedFire=true;
+                int hits=tower.damageTakenCount;
+                while(tower.damageTakenCount==hits) yield return null;
+                yield return new WaitForSecondsRealtime(.5f);
+                Check(tower.Landed==96 && tower.currentFloor==5 && tower.OnPlatform,"Lava recovery");
+                continue;
+            }
+            bool wall=a.kind==TowerCourse.Type.Wall;
+            bool spirit=a.kind==TowerCourse.Type.Spirit;
+            bool dash=a.kind==TowerCourse.Type.Dash;
+            if(a.y==63 || a.y==51)
+            {
+                float jet=a.y==63?65:54;
+                while(Mathf.Repeat(Time.timeSinceLevelLoad+jet,3.6f)>1.35f) yield return null;
+            }
+            float start=Time.time;
+            bool released=false, used=false;
+            while(Time.time-start<2.1f && tower.Landed==a.y && !tower.AtTop)
+            {
+                float dt=Time.time-start;
+                float delta=b.x-tower.X;
+                float dy=tower.Feet-a.y;
+                if (wall && !used)
+                {
+                    if(dt>.32f) released=true;
+                    if(released && Mathf.Abs(tower.X)>9.5f && dt>.37f) used=true;
+                    else delta=Mathf.Sign(a.x)*12-tower.X;
+                }
+                Key dir=delta>0 ? Key.D : Key.A;
+                if (dash && !used && dy>3.3f)
+                {
+                    Keys(dir,Key.LeftShift);
+                    used=true;
+                }
+                else if (spirit && !used && dy>2.95f && Mathf.Abs(delta)<1.8f)
+                {
+                    Keys(Key.J,Key.S);
+                    used=true;
+                }
+                else if (wall && released && !used) Keys(dir);
+                else if (Mathf.Abs(delta)>.38f) Keys(Key.Space,dir);
+                else Keys(Key.Space);
+                yield return null;
+                if(dt>.6f && Mathf.Abs(rb.linearVelocity.y)<.01f && tower.OnPlatform) break;
+            }
+            Keys();
+            yield return new WaitForSecondsRealtime(tower.Landed<a.y?.48f:.13f);
+        }
+        Check(tower.currentFloor==5 && tower.Feet>=119.9f && tower.enemiesDefeated>=3,"Summit");
+        capture?.Invoke("Summit");
+        while (!FindAnyObjectByType<GraduationCertificateUI>()) yield return null;
     }
 
     IEnumerator Test()
@@ -558,11 +618,25 @@ public sealed class HallsSmoke : MonoBehaviour
                 Kill(hp);
             }
             while (!map.exit.gameObject.activeSelf) yield return null;
+            int carry=bag.Coins;
             if (!guest)
             {
                 yield return new WaitForSecondsRealtime(.55f);
                 player.transform.position = map.exit.transform.position;
-                map.Enter();
+                if(i==4)
+                {
+                    keyboard.MakeCurrent();
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E));
+                    yield return null; yield return null;
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                }
+                else map.Enter();
+            }
+            if(i==4)
+            {
+                while(!TowerAscentManager.Active || TowerAscentManager.Active.course==null) yield return null;
+                Check(GameObject.Find("Player").GetComponent<PlayerInventory>().Coins==carry,"Tower coins");
+                break;
             }
             while (!RestHall.Active) yield return null;
             Check(Time.timeScale == 0, "Hall");
@@ -583,8 +657,11 @@ public sealed class HallsSmoke : MonoBehaviour
             map.hall.Use(.9f);
             if (i < 4) while (map) yield return null;
         }
-        while (!GameManager.Instance.IsPausedOrEnded || (online && !net.Finished)) yield return null;
-        Check(!RestHall.Active, "Victory");
+        Check(RestHall.Power==4,"Kept upgrades");
+        Check(!RestHall.Active && !FindAnyObjectByType<GraduationCertificateUI>() && !GameManager.Instance.IsPausedOrEnded,"Tower portal");
+        var climb=Climb(TowerAscentManager.Active,keyboard,null);
+        while(climb.MoveNext()) yield return climb.Current;
+        Check(!online || net.IsOnline && net.Peers.Count>0,"Team victory");
         Check(TowerAscentManager.IsUnlocked,"Tower unlock");
     }
 }

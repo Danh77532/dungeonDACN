@@ -140,9 +140,8 @@ namespace DungeonDACN.Networking
                 if (allReady)
                 {
                     run.hall.Close();
-                    Finished = DungeonRun.Floor == DungeonRun.Titles.Length - 1;
                     run.Advance();
-                    if (!Finished) return;
+                    return;
                 }
             }
             if (now < nextState || _peers.Count == 0) return;
@@ -550,11 +549,15 @@ namespace DungeonDACN.Networking
                     }
                     break;
                 case P2PPacketType.SceneSync:
-                    if (Role == P2PRole.Client)
+                    if (IsClient && IsConnected && pkt.Sender.Equals(_hostEndPoint))
                     {
                         string sceneName = br.ReadString();
-                        if (SceneManager.GetActiveScene().name != sceneName)
-                            SceneManager.LoadScene(sceneName);
+                        if (SceneManager.GetActiveScene().name != sceneName && Application.CanStreamedLevelBeLoaded(sceneName))
+                        {
+                            if (sceneName == MainMenuManager.Tower && DungeonRun.Current)
+                                DungeonRun.Current.PrepareAscent();
+                            MainMenuManager.Load(sceneName);
+                        }
                     }
                     break;
                 case P2PPacketType.PlayerState:
@@ -894,6 +897,11 @@ namespace DungeonDACN.Networking
         void HandleGameStateEvent(BinaryReader br)
         {
             var evt = (GameStateEventType)br.ReadByte();
+            if (TowerAscentManager.Active && evt == GameStateEventType.Victory)
+            {
+                if (IsClient) Finished = true;
+                return;
+            }
             if (IsHost && DungeonRun.Current && evt != GameStateEventType.GameOver) return;
             if (Role == P2PRole.Host)
                 BroadcastToClients(P2PPacketType.GameStateEvent, true, bw => bw.Write((byte)evt));

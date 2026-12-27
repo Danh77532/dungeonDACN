@@ -76,6 +76,7 @@ namespace DungeonDACN.Networking
                 if (_movement.IsDashing) flags |= PlayerStateFlags.IsDashing;
                 if (_movement.FacingDirection >= 0) flags |= PlayerStateFlags.FacingRight;
             }
+            if (TowerAscentManager.Active && TowerAscentManager.Active.AtTop) flags |= PlayerStateFlags.OnSummit;
             if (hp <= 0) flags |= PlayerStateFlags.IsDead;
 
             byte peerId = net.LocalPeerId;

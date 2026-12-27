@@ -68,7 +68,8 @@ namespace DungeonDACN.Networking
         IsGrounded = 1 << 0,
         IsDashing = 1 << 1,
         IsDead = 1 << 2,
-        FacingRight = 1 << 3
+        FacingRight = 1 << 3,
+        OnSummit = 1 << 4
     }
 
     public struct P2PLanRoomInfo
