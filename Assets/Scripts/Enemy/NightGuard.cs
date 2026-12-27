@@ -11,7 +11,7 @@ public sealed class NightGuard : MonoBehaviour
     public int Slashes { get; private set; }
 
     Rigidbody2D rb;
-    Health player, hp;
+    Health player, hp, localHero;
     Projectile bolt;
     NightArmor art;
     Vector2 bounds;
@@ -112,6 +112,7 @@ public sealed class NightGuard : MonoBehaviour
     void Start()
     {
         if (!hp || hp.Current <= 0) { Destroy(gameObject); return; }
+        localHero = player;
         rb = GetComponent<Rigidbody2D>();
         rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
         rb.rotation = 0;
@@ -135,9 +136,29 @@ public sealed class NightGuard : MonoBehaviour
 
     void Die() => Destroy(gameObject);
 
+    // Chu phong chon nguoi song gan nhat. Giu nguyen muc tieu trong luc ra don.
+    Health NearestHero(DungeonDACN.Networking.P2PNetworkManager net)
+    {
+        Health best = localHero && localHero.Current > 0 ? localHero : null;
+        if (!net || !net.IsHost) return best;
+        float distance = best ? (best.transform.position - transform.position).sqrMagnitude : float.PositiveInfinity;
+        foreach (var peer in net.Peers.Values)
+        {
+            var avatar = peer.Avatar;
+            if (!avatar || avatar.IsDead || !avatar.TryGetComponent(out Health candidate) || candidate.Current <= 0) continue;
+            float d = (avatar.transform.position - transform.position).sqrMagnitude;
+            if (d >= distance) continue;
+            distance = d;
+            best = candidate;
+        }
+        return best;
+    }
+
     void FixedUpdate()
     {
-        if (DungeonDACN.Networking.P2PNetworkManager.Instance?.IsClient == true) return;
+        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
+        if (net && net.IsClient) return;
+        if (attack == null) player = NearestHero(net);
         if (!player || player.Current <= 0 || !hp || hp.Current <= 0 || !rb) return;
         float x = Mathf.Clamp(rb.position.x,bounds.x,bounds.y);
         // Ngan luc ep khi chen nhau day linh xuyen san mot chieu cua dau truong.
@@ -185,7 +206,10 @@ public sealed class NightGuard : MonoBehaviour
 
     void Walk(float speed)
     {
-        transform.localScale = new Vector3(facing,1,1);
+        var scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * facing;
+        transform.localScale = scale;
+        speed = EnemyStatsApplier.Speed(this, speed);
         float vx = Mathf.MoveTowards(rb.linearVelocity.x,speed*facing,Time.fixedDeltaTime*22);
         rb.linearVelocity = new Vector2(vx,rb.linearVelocity.y);
     }
@@ -219,8 +243,8 @@ public sealed class NightGuard : MonoBehaviour
             }
         }
         yield return new WaitForSeconds(0.32f);
-        next = Time.time + (close ? 0.65f : Archer ? 1.32f : 2.2f);
-        meleeReady = close ? next : Time.time + .23f;
+        next = Time.time + EnemyStatsApplier.Cooldown(this, close ? 0.65f : Archer ? 1.32f : 2.2f);
+        meleeReady = close ? next : Time.time + EnemyStatsApplier.Cooldown(this, .23f);
         attack = null;
     }
 }

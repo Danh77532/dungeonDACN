@@ -19,6 +19,7 @@ public class Health : MonoBehaviour, IDamageable
 
     public int Current { get; private set; }
     public int Max => maxHealth;
+    public int MaxHealth => maxHealth;
     public float InvincibleTime => invincibleTime;
     public bool IsInvincible => Time.time < _invincibleUntil;
 
@@ -28,6 +29,16 @@ public class Health : MonoBehaviour, IDamageable
     public event Func<DamageInfo, bool> DamageFilter;
 
     void Awake() => Current = maxHealth;
+
+    public void SetMaxHealth(int newMax, bool refillHealth = true)
+    {
+        int previousMax = maxHealth;
+        int previousHealth = Current;
+        maxHealth = Mathf.Max(1, newMax);
+        Current = refillHealth ? maxHealth : Mathf.Clamp(Current, 0, maxHealth);
+        if (previousMax != maxHealth || previousHealth != Current)
+            Changed?.Invoke(Current, maxHealth);
+    }
 
     internal void SetEncounterHealth(int amount)
     {

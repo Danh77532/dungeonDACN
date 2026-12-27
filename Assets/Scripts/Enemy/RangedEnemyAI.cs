@@ -122,7 +122,7 @@ public class RangedEnemyAI : MonoBehaviour
             proj.Launch(dir, gameObject);
         }
 
-        _nextFireTime = Time.time + fireCooldown;
+        _nextFireTime = Time.time + EnemyStatsApplier.Cooldown(this, fireCooldown);
         _shootRoutine = null;
         _state = EnemyState.Chase;
     }
@@ -180,12 +180,14 @@ public class RangedEnemyAI : MonoBehaviour
         return wall || !ground;
     }
 
-    void Move(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
+    void Move(float x) => _rb.linearVelocity = new Vector2(EnemyStatsApplier.Speed(this, x), _rb.linearVelocity.y);
 
     void Flip(int dir)
     {
         _facing = dir;
-        transform.localScale = new Vector3(dir, 1f, 1f);
+        var scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * dir;
+        transform.localScale = scale;
     }
 
     void OnDrawGizmosSelected()

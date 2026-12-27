@@ -101,7 +101,7 @@ namespace DungeonDACN.Networking
         }
 
         // Chi chu phong chot tang va cho ca nhom qua cong.
-        const int CampaignPacketBytes = sizeof(int) * 2 + sizeof(byte) + sizeof(ushort) + 3 * sizeof(bool);
+        const int CampaignPacketBytes = sizeof(int) * 2 + 2 * sizeof(byte) + sizeof(ushort) + 3 * sizeof(bool);
         readonly HashSet<byte> readyPeers = new();
         int hallId, lastState = -1, stateSerial;
         float nextState;
@@ -152,6 +152,7 @@ namespace DungeonDACN.Networking
                 w.Write(serial);
                 w.Write((byte)DungeonRun.Floor);
                 w.Write((ushort)run.Defeated);
+                w.Write(run.arena.Phase);
                 w.Write(run.exit && run.exit.gameObject.activeSelf);
                 w.Write(hallId);
                 w.Write(RestHall.Active);
@@ -164,6 +165,7 @@ namespace DungeonDACN.Networking
             int serial = r.ReadInt32();
             int floor = r.ReadByte();
             int kills = r.ReadUInt16();
+            byte phase = r.ReadByte();
             bool cleared = r.ReadBoolean();
             int room = r.ReadInt32();
             bool inside = r.ReadBoolean();
@@ -181,7 +183,7 @@ namespace DungeonDACN.Networking
                 run.ChangeFloor(floor);
                 return;
             }
-            run.ApplyCampaign(kills, cleared, inside);
+            run.ApplyCampaign(kills, cleared, inside, phase);
             if (won && !Finished)
             {
                 Finished = true;
@@ -797,6 +799,10 @@ namespace DungeonDACN.Networking
             int hp = br.ReadInt32();
             int maxHp = br.ReadInt32();
 
+            // Vi tri cu cua khach khong duoc kich hoat dau truong o tang moi.
+            if (DungeonRun.Current && (DungeonRun.Current.Loading || br.BaseStream.Position >= br.BaseStream.Length ||
+                br.ReadByte() != DungeonRun.Floor)) return;
+
             // Host relays client state to all other clients
             if (Role == P2PRole.Host)
             {
@@ -810,6 +816,7 @@ namespace DungeonDACN.Networking
                     bw.Write((byte)flags);
                     bw.Write(hp);
                     bw.Write(maxHp);
+                    if (DungeonRun.Current) bw.Write((byte)DungeonRun.Floor);
                 }, exceptPeerId: peerId);
             }
 

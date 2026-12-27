@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f6a4d3ab7fe7ca41b855a5cf72060bf, type: 3}
+  m_Name: Normal
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyCombatProfile
+  enemyName: "L\xEDnh"
+  baseMaxHealth: 40
+  isElite: 0
+  baseFlatDamage: 8
+  percentMaxHpDamage: 0
+  moveSpeedMultiplier: 1
+  attackCooldownMultiplier: 1

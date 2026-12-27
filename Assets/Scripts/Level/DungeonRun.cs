@@ -33,7 +33,8 @@ public sealed class DungeonRun : MonoBehaviour
     bool loading;
     internal bool Loading => loading;
     internal int Defeated => mask;
-    bool Client => P2PNetworkManager.Instance?.IsClient == true && P2PNetworkManager.Instance.IsConnected;
+    internal MultiWaveArena arena;
+    internal bool Client => P2PNetworkManager.Instance?.IsClient == true && P2PNetworkManager.Instance.IsConnected;
     internal int Remaining=>guards.Count(g=>g && g.Current>0);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -47,6 +48,7 @@ public sealed class DungeonRun : MonoBehaviour
         PlayerPrefs.SetString("Halls.Items",grid?grid.Capture():"");
         PlayerPrefs.SetInt("Halls.Map",Floor);
         PlayerPrefs.SetInt("Halls.Kills",mask);
+        PlayerPrefs.SetInt("Halls.Waves",1);
         PlayerPrefs.SetInt("Halls.Gold",bag.Coins);
         PlayerPrefs.SetInt("Halls.Keys",bag.Keys);
         defeated=mask; gold=bag.Coins; keys=bag.Keys;
@@ -59,6 +61,9 @@ public sealed class DungeonRun : MonoBehaviour
         RestHall.Power=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Power"),0,10);
         Floor=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Map"),0,4);
         defeated=PlayerPrefs.GetInt("Halls.Kills");
+        // Ban cu co 9 linh. Khong khoa lai cong neu da vuot hai tram cuoi.
+        if (!PlayerPrefs.HasKey("Halls.Waves"))
+            defeated = (defeated & 0x180) == 0x180 || resumeRoom ? defeated | 0xff80 : defeated & 0x7f;
         gold=PlayerPrefs.GetInt("Halls.Gold");
         keys=PlayerPrefs.GetInt("Halls.Keys");
     }
@@ -153,21 +158,100 @@ public sealed class DungeonRun : MonoBehaviour
             Copy(chest,x+10,y+(Floor==3?12:6)+.6f);
         }
         foreach(int block in new[]{3,7,12}) Copy(shrine,block*10+2,heights[block]+.6f);
-        int[] posts={1,2,4,5,6,8,9,10,11};
-        for(int i=0;i<posts.Length;i++)
-        {
-            int bit=1<<i;
-            if((mask&bit)!=0) { guards.Add(null); continue; }
-            int section=posts[i];
-            bool captain=i==4 || i==8;
-            bool ranged=!captain && (i+Floor)%3==2;
-            var spawn=new Vector2(section*10+5,heights[section]+.55f);
-            var enemy=NightGuard.Spawn(ranged?bow.gameObject:sword.gameObject,transform,spawn,hp,bow.Ammunition,captain);
-            guards.Add(enemy);
-            enemy.Died+=()=>{mask|=bit;};
-        }
+        BuildEncounters(sword,bow,hp);
         foreach(var c in rock.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
         foreach(var c in deck.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
+    }
+
+    // Giu 16 vi tri co dinh cho du lieu luu va ma quai cua hai may.
+    void BuildEncounters(EnemyAI sword,RangedEnemyAI bow,Health heroHp)
+    {
+        var normal = Resources.Load<EnemyCombatProfile>("Combat/Normal");
+        var elite = Resources.Load<EnemyCombatProfile>("Combat/Elite");
+        var boss = Resources.Load<EnemyCombatProfile>("Combat/Boss");
+        float hpScale = 1f + Floor * .1f;
+        float damageScale = 1f + Floor * .05f;
+        if (boss)
+        {
+            if (!lord.TryGetComponent(out EnemyStatsApplier stats))
+                stats = lord.gameObject.AddComponent<EnemyStatsApplier>();
+            stats.profile = boss;
+        }
+
+        Health Place(int x, bool ranged, bool captain, WaveData wave = null)
+        {
+            int bit = 1 << guards.Count;
+            if ((mask & bit) != 0) { guards.Add(null); return null; }
+            var pos = new Vector2(x, Elevation(x) + .55f);
+            var unit = NightGuard.Spawn(ranged ? bow.gameObject : sword.gameObject, transform,
+                pos, heroHp, bow.Ammunition, captain);
+            guards.Add(unit);
+            unit.Died += () => mask |= bit;
+            if (!unit.TryGetComponent(out EnemyStatsApplier stats))
+                stats = unit.gameObject.AddComponent<EnemyStatsApplier>();
+            stats.profile = captain ? elite : normal;
+            stats.ApplyScaling(wave?.hpMultiplier ?? hpScale, wave?.dmgMultiplier ?? damageScale, captain);
+            if (wave != null) unit.gameObject.SetActive(false);
+            return unit;
+        }
+
+        int[] posts = { 15,25,45,55,65,85,95 };
+        for (int i = 0; i < posts.Length; i++)
+            Place(posts[i], i != 4 && (i + Floor) % 3 == 2, i == 4);
+
+        var rounds = new List<WaveData>();
+        for (int i = 0; i < 3; i++)
+        {
+            var round = new WaveData {
+                hpMultiplier = hpScale, dmgMultiplier = damageScale,
+                delayBeforeWave = i == 0 ? .7f : 2f
+            };
+            round.reserve = new[] {
+                Place(104, false, false, round),
+                Place(108, false, i == 2, round),
+                Place(115, i == 1, false, round)
+            };
+            rounds.Add(round);
+        }
+
+        var area = new GameObject("Dau truong - " + Titles[Floor]);
+        area.transform.SetParent(transform, false);
+        area.transform.position = new Vector3(109, 6);
+        var trigger = area.AddComponent<BoxCollider2D>();
+        trigger.isTrigger = true;
+        trigger.size = new Vector2(18, 36);
+        arena = area.AddComponent<MultiWaveArena>();
+        var gate = GetComponentInChildren<LockedGate>(true);
+        var sprite = gate ? gate.GetComponentInChildren<SpriteRenderer>(true) : null;
+        var left = Barrier("Cua vao", 98, sprite);
+        var right = Barrier("Cua ra", 119, sprite);
+        arena.Configure(this, rounds, left, right, (mask & 0xff80) == 0xff80,
+            () => { if (bag) bag.AddCoins(10 + Floor * 2); });
+    }
+
+    GameObject Barrier(string title, int x, SpriteRenderer source)
+    {
+        var door = new GameObject(title);
+        door.transform.SetParent(transform, false);
+        door.transform.position = new Vector3(x, Elevation(x) + 8);
+        door.layer = gameObject.layer;
+        door.AddComponent<BoxCollider2D>().size = new Vector2(.75f, 18f);
+        // Dung lai hinh cua sat, khong gan logic tieu chia khoa.
+        if (source && source.sprite)
+        {
+            var size = source.sprite.bounds.size;
+            for (int i = 0; i < 4; i++)
+            {
+                var panel = new GameObject("Song sat").AddComponent<SpriteRenderer>();
+                panel.transform.SetParent(door.transform, false);
+                panel.sprite = source.sprite;
+                panel.sortingOrder = 8;
+                panel.transform.localScale = new Vector3(1.2f / size.x, 4.25f / size.y, 1);
+                panel.transform.localPosition = Vector3.up * (-5.875f + i * 4.25f)
+                    - Vector3.Scale(source.sprite.bounds.center,panel.transform.localScale);
+            }
+        }
+        return door;
     }
 
     void Start()
@@ -187,7 +271,7 @@ public sealed class DungeonRun : MonoBehaviour
     void Update()
     {
         if(loading || RestHall.Active || hall.ClosedFrame==Time.frameCount || Time.timeScale<=0 || !hero) return;
-        if (Remaining == 0) ActivateBoss();
+        if (Remaining == 0 && arena.Cleared) ActivateBoss();
         if (!Client && exit && exit.gameObject.activeSelf &&
             Vector2.Distance(hero.transform.position,exit.transform.position)<=2.5f && PlayerInputReader.TryInteract()) Enter();
     }
@@ -213,12 +297,19 @@ public sealed class DungeonRun : MonoBehaviour
         hall.Open();
     }
 
-    internal void ApplyCampaign(int kills, bool cleared, bool inside)
+    internal void ApplyCampaign(int kills, bool cleared, bool inside, byte phase)
     {
         if (!Client || !exit || !hall) return;
         for (int i=0; i<guards.Count; i++)
-            if ((kills & (1<<i)) != 0 && guards[i]) guards[i].SyncHealth(0);
-        if (Remaining == 0) ActivateBoss();
+        {
+            if ((kills & (1<<i)) == 0 || !guards[i]) continue;
+            if (!guards[i].gameObject.activeSelf) Destroy(guards[i].gameObject);
+            else guards[i].SyncHealth(0);
+            guards[i] = null;
+        }
+        mask |= kills;
+        arena.SyncPhase(phase);
+        if (Remaining == 0 && arena.Cleared) ActivateBoss();
         if (cleared && !exit.gameObject.activeSelf)
         {
             if (lord && lord.TryGetComponent(out Health bossHp)) bossHp.SyncHealth(0);
@@ -256,7 +347,8 @@ public sealed class DungeonRun : MonoBehaviour
     {
         if(Time.timeScale<=0 || !hero || !exit) return;
         string status;
-        if(Remaining>0)
+        if (arena && arena.Status.Length > 0) status = arena.Status;
+        else if(Remaining>0)
         {
             var nearest=guards.Where(h=>h && h.Current>0).OrderBy(h=>Mathf.Abs(h.transform.position.x-hero.transform.position.x)).First();
             status=$"Còn {Remaining} lính  ·  "+(nearest.transform.position.x<hero.transform.position.x?"←":"→");

@@ -63,6 +63,7 @@ namespace DungeonDACN.Networking
 
         void SendState(P2PNetworkManager net)
         {
+            if (DungeonRun.Current && DungeonRun.Current.Loading) return;
             Vector2 pos = transform.position;
             Vector2 vel = _rb != null ? _rb.linearVelocity : Vector2.zero;
             int hp = _health != null ? _health.Current : 100;
@@ -88,6 +89,7 @@ namespace DungeonDACN.Networking
                 bw.Write((byte)flags);
                 bw.Write(hp);
                 bw.Write(maxHp);
+                if (DungeonRun.Current) bw.Write((byte)DungeonRun.Floor);
             }
 
             if (net.IsHost)

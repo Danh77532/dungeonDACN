@@ -172,14 +172,14 @@ public class EnemyAI : MonoBehaviour
             float dir = Mathf.Sign(hit.transform.position.x - transform.position.x);
             target.TakeDamage(new DamageInfo
             {
-                Amount = attackDamage,
+                Amount = EnemyStatsApplier.Hit(this, target, attackDamage),
                 Knockback = new Vector2(dir * knockbackForce, 4f),
                 Source = gameObject
             });
         }
 
         yield return new WaitForSeconds(recoverTime);
-        _nextAttackTime = Time.time + attackCooldown;
+        _nextAttackTime = Time.time + EnemyStatsApplier.Cooldown(this, attackCooldown);
         _attackRoutine = null;
         _state = EnemyState.Chase;
     }
@@ -276,12 +276,14 @@ public class EnemyAI : MonoBehaviour
         return wall || !ground;
     }
 
-    void Move(float x) => _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
+    void Move(float x) => _rb.linearVelocity = new Vector2(EnemyStatsApplier.Speed(this, x), _rb.linearVelocity.y);
 
     void Flip(int dir)
     {
         _facing = dir;
-        transform.localScale = new Vector3(dir, 1f, 1f); // cac child tu quay theo
+        var scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * dir;
+        transform.localScale = scale;
     }
 
     void OnDrawGizmosSelected()

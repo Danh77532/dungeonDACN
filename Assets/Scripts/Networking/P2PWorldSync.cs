@@ -270,7 +270,7 @@ namespace DungeonDACN.Networking
             float kbX = br.ReadSingle();
             float kbY = br.ReadSingle();
 
-            if (_entities.TryGetValue(netId, out var tag) && tag != null && tag.Health != null && tag.Health.Current > 0)
+            if (_entities.TryGetValue(netId, out var tag) && tag != null && tag.Health != null && tag.gameObject.activeInHierarchy && tag.Health.Current > 0)
             {
                 tag.Health.TakeDamage(new DamageInfo
                 {

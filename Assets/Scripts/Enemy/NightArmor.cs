@@ -134,7 +134,8 @@ public sealed class NightArmor : MonoBehaviour
         if (visual && visual.TryGetComponent(out EnemyVisualAnimator motion)) motion.enabled = false;
         body = visual ? visual.GetComponent<SpriteRenderer>() : null;
         if (!body) body = Child("Giap").AddComponent<SpriteRenderer>();
-        body.transform.localScale = Vector3.one / Mathf.Abs(transform.lossyScale.x);
+        float visualScale = TryGetComponent(out EnemyStatsApplier stats) && stats.IsElite ? EnemyStatsApplier.EliteScale : 1f;
+        body.transform.localScale = Vector3.one * (visualScale / Mathf.Max(.001f, Mathf.Abs(transform.lossyScale.x)));
         body.sprite = suit;
         body.sortingOrder = 4;
         weapon = Child(boss ? "Luoi hai" : bow ? "Cung" : "Kiem").AddComponent<SpriteRenderer>();
@@ -254,7 +255,7 @@ public sealed class NightArmor : MonoBehaviour
         if (!target) return;
         Vector2 delta = target.transform.position - transform.position;
         if (delta.x*facing < -.2f || Mathf.Abs(delta.x)>reach || Mathf.Abs(delta.y) > (reaper ? 1.45f : 1.1f)) return;
-        target.TakeDamage(new DamageInfo { Amount=damage, Source=gameObject, Knockback=new Vector2(facing*6,4) });
+        target.TakeDamage(new DamageInfo { Amount=EnemyStatsApplier.Hit(this, target, damage), Source=gameObject, Knockback=new Vector2(facing*6,4) });
     }
 
     void LateUpdate()

@@ -16,7 +16,7 @@ public class ContactDamage : MonoBehaviour
         float dir = Mathf.Sign(other.transform.position.x - transform.position.x);
         target.TakeDamage(new DamageInfo
         {
-            Amount = damage,
+            Amount = EnemyStatsApplier.Hit(this, target, damage),
             Knockback = new Vector2(dir * knockbackForce, 5f),
             Source = gameObject
         });

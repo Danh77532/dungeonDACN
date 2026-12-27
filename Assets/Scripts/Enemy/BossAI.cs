@@ -53,7 +53,6 @@ public class BossAI : MonoBehaviour
     BossState _state = BossState.Idle;
     Color _baseColor = Color.white;
     int _facing = 1;
-    int _maxHealth;
     bool _isEnraged;
     float _nextAttackTime;
 
@@ -80,7 +79,9 @@ public class BossAI : MonoBehaviour
         if(DungeonRun.Current)
         {
             int id=DungeonRun.Floor;
-            _health.SetEncounterHealth(110+35*id);
+            if (TryGetComponent(out EnemyStatsApplier stats) && stats.profile)
+                stats.ApplyScaling(.6f + .1f * id, .8f + .05f * id);
+            else _health.SetEncounterHealth(110+35*id);
             meleeDamage=10+2*id;
             aggroRange=18;
             attackCooldown=1.85f-id*.13f;
@@ -125,16 +126,17 @@ public class BossAI : MonoBehaviour
             if (leap) Slams++; else Spins++;
             scythe.AreaStrike(radius,leap);
             var delta = _target.position - transform.position;
-            if (Mathf.Abs(delta.x) <= radius && Mathf.Abs(delta.y) <= (leap ? 1.1f : 1.75f))
-                _target.GetComponent<Health>().TakeDamage(new DamageInfo {
-                    Source=gameObject, Amount=leap ? 24 : 17,
+            if (Mathf.Abs(delta.x) <= radius && Mathf.Abs(delta.y) <= (leap ? 1.1f : 1.75f) &&
+                _target.TryGetComponent(out Health victim))
+                victim.TakeDamage(new DamageInfo {
+                    Source=gameObject, Amount=EnemyStatsApplier.Hit(this, victim, leap ? 24 : 17),
                     Knockback=new Vector2(Mathf.Sign(delta.x)*8,leap ? 7 : 4)
                 });
             if (GameFeelManager.Instance) GameFeelManager.Instance.DoCameraShake(leap ? .36f : .19f);
         }
         scythe.Cancel();
         yield return new WaitForSeconds(.48f);
-        _nextAttackTime = Time.time + (_isEnraged ? .62f : .9f);
+        _nextAttackTime = Time.time + EnemyStatsApplier.Cooldown(this, _isEnraged ? .62f : .9f);
         _state = BossState.Chase;
     }
 
@@ -172,7 +174,7 @@ public class BossAI : MonoBehaviour
             yield return new WaitForSeconds(.3f);
         }
         scythe.Cancel();
-        _nextAttackTime = Time.time + (_isEnraged ? .76f : 1.08f);
+        _nextAttackTime = Time.time + EnemyStatsApplier.Cooldown(this, _isEnraged ? .76f : 1.08f);
         _state = BossState.Chase;
     }
 
@@ -215,7 +217,6 @@ public class BossAI : MonoBehaviour
             _rb.angularVelocity = 0;
             _rb.rotation = 0;
         }
-        if (_health.Current > _maxHealth) _maxHealth = _health.Current;
 
         if (_state == BossState.Dead) return;
 
@@ -270,7 +271,7 @@ public class BossAI : MonoBehaviour
             {
                 float chaseLimit = _isEnraged ? 5.3f : 4.1f;
                 float desired = Mathf.Clamp((Mathf.Abs(dx)-1.95f)*3.6f,0,chaseLimit);
-                Move(Mathf.MoveTowards(_rb.linearVelocity.x,_facing*desired,24*Time.fixedDeltaTime));
+                Move(Mathf.MoveTowards(_rb.linearVelocity.x,_facing*EnemyStatsApplier.Speed(this, desired),24*Time.fixedDeltaTime));
             }
             return;
         }
@@ -285,7 +286,7 @@ public class BossAI : MonoBehaviour
         }
 
         float speed = _isEnraged ? moveSpeed * 1.25f : moveSpeed;
-        Move(dist > meleeRange * 0.8f ? speed * _facing : 0f);
+        Move(dist > meleeRange * 0.8f ? EnemyStatsApplier.Speed(this, speed) * _facing : 0f);
     }
 
     IEnumerator Telegraph(float windup, Color warning)
@@ -328,7 +329,7 @@ public class BossAI : MonoBehaviour
                 {
                     target.TakeDamage(new DamageInfo
                     {
-                        Amount = meleeDamage,
+                        Amount = EnemyStatsApplier.Hit(this, target, meleeDamage),
                         Knockback = new Vector2(_facing * meleeKnockback, 4f),
                         Source = gameObject
                     });
@@ -339,7 +340,7 @@ public class BossAI : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
         Move(0f);
 
-        _nextAttackTime = Time.time + (_isEnraged ? attackCooldown * 0.7f : attackCooldown);
+        _nextAttackTime = Time.time + EnemyStatsApplier.Cooldown(this, _isEnraged ? attackCooldown * 0.7f : attackCooldown);
         if (_state != BossState.Dead) _state = BossState.Chase;
     }
 
@@ -366,7 +367,7 @@ public class BossAI : MonoBehaviour
 
         yield return new WaitForSeconds(0.2f);
 
-        _nextAttackTime = Time.time + (_isEnraged ? attackCooldown * 0.7f : attackCooldown);
+        _nextAttackTime = Time.time + EnemyStatsApplier.Cooldown(this, _isEnraged ? attackCooldown * 0.7f : attackCooldown);
         if (_state != BossState.Dead) _state = BossState.Chase;
     }
 
@@ -380,7 +381,7 @@ public class BossAI : MonoBehaviour
             WakeUp();
         }
 
-        if (!_isEnraged && _maxHealth > 0 && _health.Current <= _maxHealth / 2)
+        if (!_isEnraged && _health && _health.Current <= _health.MaxHealth / 2)
         {
             EnterPhase2();
         }
