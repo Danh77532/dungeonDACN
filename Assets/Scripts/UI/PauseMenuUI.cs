@@ -274,7 +274,9 @@ namespace DungeonDACN.UI
             if (GameManager.Instance != null)
                 GameManager.Instance.ResumeGame();
 
-            if (MainMenuUI.Instance != null)
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Tower)
+                MainMenuManager.ReturnToMenu();
+            else if (MainMenuUI.Instance != null)
                 MainMenuUI.Instance.ShowMenu();
         }
 

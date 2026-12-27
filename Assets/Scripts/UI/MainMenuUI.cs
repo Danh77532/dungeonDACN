@@ -14,6 +14,7 @@ namespace DungeonDACN.UI
     /// Full-screen Main Menu completely separated from the gameplay screen.
     /// Provides Play, Load, Co-op (P2P), Option, and Exit.
     /// </summary>
+    [RequireComponent(typeof(MainMenuManager))]
     public class MainMenuUI : MonoBehaviour
     {
         public static MainMenuUI Instance { get; private set; }
@@ -88,6 +89,7 @@ namespace DungeonDACN.UI
         Camera _menuCamera;
         TMP_FontAsset _serifFontAsset;
         bool _enteredGameOnce;
+        MainMenuManager _modes;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
@@ -107,13 +109,19 @@ namespace DungeonDACN.UI
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
+            _modes = GetComponent<MainMenuManager>();
+            if (!_modes) _modes = gameObject.AddComponent<MainMenuManager>();
             ApplySavedOptions();
             EnsureEventSystem();
             BuildUI();
+            SetAcademyFonts(SceneManager.GetActiveScene());
 
             SceneManager.sceneLoaded += OnSceneLoaded;
 
-            ShowMenu();
+            string scene = SceneManager.GetActiveScene().name;
+            if (scene == MainMenuManager.Story || scene == MainMenuManager.Tower)
+                HideMenuAndStartGame();
+            else ShowMenu();
         }
 
         // Ca menu va bo quan ly mang deu khoi tao sau khi nap scene.
@@ -136,14 +144,26 @@ namespace DungeonDACN.UI
             }
         }
 
+        static void SetAcademyFonts(Scene scene)
+        {
+            if (scene.name != MainMenuManager.Tower && scene.name != MainMenuManager.Story) return;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+                    ApplyMenuFont(label);
+        }
+
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            SetAcademyFonts(scene);
             EnsureEventSystem();
             _cachedInput = null;
             _disabledGameplayCam = null;
 
             if (IsOpen)
+            {
                 IsolateMenuFromGameplay(true);
+                GameplayClock.Refresh();
+            }
         }
 
         void OnP2PSessionChanged()
@@ -178,6 +198,7 @@ namespace DungeonDACN.UI
             IsOpen = true;
             if (_rootPanel != null) _rootPanel.SetActive(true);
             SwitchPage(MenuPage.Main);
+            ShowStatus(string.Empty);
             RefreshLoadButtonState();
             IsolateMenuFromGameplay(true);
             GameplayClock.Refresh();
@@ -265,7 +286,22 @@ namespace DungeonDACN.UI
 
         #region Button Actions
 
-        void OnPlayClicked()
+        void OnPlayClicked() => _modes.StartStoryIntro();
+
+        // Dung lai font co dau cua menu neu nhan van dung font mac dinh cua TMP.
+        internal static void ApplyMenuFont(TMP_Text label)
+        {
+            if (!label || !Instance || !Instance._serifFontAsset) return;
+            if (!label.font || label.font == TMP_Settings.defaultFontAsset)
+                label.font = Instance._serifFontAsset;
+        }
+
+        internal void ShowStatus(string message)
+        {
+            if (_statusText) _statusText.text = message;
+        }
+
+        internal void BeginNewGame(bool intro)
         {
             bool shouldReload = _enteredGameOnce;
             if(DungeonRun.Current)
@@ -278,7 +314,8 @@ namespace DungeonDACN.UI
 
             HideMenuAndStartGame();
 
-            if (shouldReload && GameManager.Instance != null)
+            if (intro) MainMenuManager.Load(MainMenuManager.Story);
+            else if (shouldReload && GameManager.Instance != null)
                 GameManager.Instance.RestartLevelFromNetwork();
         }
 
@@ -604,6 +641,7 @@ namespace DungeonDACN.UI
             _mainPageVlg.childForceExpandHeight = false;
 
             CreateFramelessMenuButton(_mainPage.transform, "Play", OnPlayClicked);
+            CreateFramelessMenuButton(_mainPage.transform, "Vượt Tháp", _modes.StartTowerHardMode);
             var loadBtn = CreateFramelessMenuButton(_mainPage.transform, "Load", OnLoadClicked);
             _loadButtonLabel = loadBtn.GetComponentInChildren<TMP_Text>();
             CreateFramelessMenuButton(_mainPage.transform, "Co-op", OnCoopClicked);

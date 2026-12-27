@@ -144,7 +144,8 @@ namespace DungeonDACN.Inventory
         void Update()
         {
             var kb=Keyboard.current;
-            if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true) return;
+            if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true ||
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Story) return;
             if(!IsOpen && GameManager.Instance && GameManager.Instance.IsPausedOrEnded) return;
             if(kb.iKey.wasPressedThisFrame) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);

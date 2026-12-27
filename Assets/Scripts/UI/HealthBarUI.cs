@@ -17,7 +17,8 @@ public class HealthBarUI : MonoBehaviour
             gameObject.SetActive(false);
             return;
         }
-        if (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity" || !fillImage) return;
+        if (!fillImage || (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity" &&
+            gameObject.scene.name != MainMenuManager.Tower)) return;
         if (TryGetComponent<Image>(out var background)) background.enabled = false;
         fillImage.enabled = false;
         var go = new GameObject("Khung sinh luc",typeof(RectTransform),typeof(CanvasRenderer));

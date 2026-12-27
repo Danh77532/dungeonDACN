@@ -427,7 +427,7 @@ public class BossAI : MonoBehaviour
         _state = BossState.Dead;
         StopAllCoroutines();
         if (bossHealthBarUI != null) bossHealthBarUI.SetActive(false);
-        if(!DungeonRun.Current) onBossDied?.Invoke();
+        if(!DungeonRun.Current && gameObject.scene.name != MainMenuManager.Tower) onBossDied?.Invoke();
         Destroy(gameObject);
     }
 

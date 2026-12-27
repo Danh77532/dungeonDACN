@@ -283,6 +283,7 @@ public sealed class DungeonRun : MonoBehaviour
             lord.gameObject.SetActive(true);
             lord.EquipScythe();
             lord.GetComponent<Health>().Died+=()=>{
+                if (Floor == Titles.Length - 1) TowerAscentManager.UnlockTowerMode();
                 bag.AddCoins(20+5*Floor);
                 if (exit) exit.gameObject.SetActive(true);
             };

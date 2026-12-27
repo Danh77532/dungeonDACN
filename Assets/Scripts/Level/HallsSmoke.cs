@@ -224,7 +224,7 @@ public sealed class HallsSmoke : MonoBehaviour
 
     IEnumerator Start()
     {
-        var flow = Test();
+        var flow = System.Environment.GetCommandLineArgs().Contains("-academy") ? Academy() : Test();
         while (true)
         {
             try { if (!flow.MoveNext()) break; }
@@ -234,6 +234,224 @@ public sealed class HallsSmoke : MonoBehaviour
         Debug.Log("ALL OK " + role);
         yield return new WaitForSecondsRealtime(2);
         Application.Quit(0);
+    }
+
+    IEnumerator Academy()
+    {
+        role="Academy";
+        if (Application.productName!="AcademyTrialQA") throw new System.Exception("Sai ban thu");
+        Application.runInBackground=true;
+        Application.targetFrameRate=60;
+        deadline=Time.realtimeSinceStartup+150;
+        yield return new WaitForSecondsRealtime(1);
+        var settings=Instantiate(InputSystem.settings);
+        settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+        settings.updateMode=InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+        InputSystem.settings=settings;
+        var keyboard=InputSystem.AddDevice<Keyboard>();
+        InputSystem.EnableDevice(keyboard);
+        var mouse=InputSystem.AddDevice<Mouse>();
+        InputSystem.EnableDevice(mouse);
+        var menu=MainMenuUI.Instance;
+        var modes=menu.GetComponent<MainMenuManager>();
+        var target=System.IO.Path.GetDirectoryName(Application.dataPath);
+        void Shot(string name)
+        {
+            // Cua so thu chay an tren may dung ban. Ket xuat ca Canvas vao dich rieng.
+            var cam=Camera.allCameras.First(c=>c.isActiveAndEnabled);
+            bool temp=menu.IsOpen;
+            if(temp)
+            {
+                // Khong dung camera nam trong Canvas ma ta sap doi he toa do.
+                cam=new GameObject("Doc giao dien").AddComponent<Camera>();
+                cam.enabled=false;
+                cam.orthographic=true;
+                cam.farClipPlane=6;
+                cam.transform.position=new Vector3(0,0,-100);
+            }
+            var overlays=FindObjectsByType<Canvas>().Where(c=>c.isRootCanvas && c.enabled &&
+                c.renderMode==RenderMode.ScreenSpaceOverlay).OrderBy(c=>c.sortingOrder).ToArray();
+            var layers=overlays.Select(c=>c.sortingOrder).ToArray();
+            var oldMask=cam.cullingMask;
+            var oldTarget=cam.targetTexture;
+            var oldActive=RenderTexture.active;
+            var targetRT=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
+            var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            try
+            {
+                cam.cullingMask=-1;
+                cam.targetTexture=targetRT;
+                for (int k=0;k<overlays.Length;k++)
+                {
+                    var canvas=overlays[k];
+                    canvas.renderMode=RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera=cam;
+                    canvas.planeDistance=3f-.1f*k;
+                    canvas.sortingOrder=layers[k];
+                }
+                Canvas.ForceUpdateCanvases();
+                cam.Render();
+                RenderTexture.active=targetRT;
+                image.ReadPixels(new Rect(0,0,image.width,image.height),0,0);
+                image.Apply();
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(target,name+".png"),image.EncodeToPNG());
+            }
+            finally
+            {
+                foreach (var canvas in overlays)
+                {
+                    canvas.worldCamera=null;
+                    canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+                }
+                cam.targetTexture=oldTarget;
+                cam.cullingMask=oldMask;
+                RenderTexture.active=oldActive;
+                RenderTexture.ReleaseTemporary(targetRT);
+                Destroy(image);
+                if(temp) Destroy(cam.gameObject);
+            }
+            Debug.Log("CAPTURE "+name);
+        }
+        void Press(string name)
+        {
+            var button=FindObjectsByType<UnityEngine.UI.Button>().First(b=>b.name==name);
+            Check(button.IsInteractable(),name);
+            button.onClick.Invoke();
+        }
+        string SceneName()=>UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        void KeyDown(Key key)
+        {
+            keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(key));
+        }
+        void Up()=>InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        Check(menu && menu.IsOpen && modes && modes.forceUnlockTowerForDemo,"Startup");
+        PlayerPrefs.DeleteKey("TowerUnlocked");
+        modes.forceUnlockTowerForDemo=false;
+        Press("Btn_Vượt Tháp");
+        yield return null;
+        Check(menu.IsOpen && DungeonRun.Current && !TowerAscentManager.IsUnlocked,"Lock");
+        modes.forceUnlockTowerForDemo=true;
+        Press("Btn_Play");
+        yield return null; yield return null;
+        Check(SceneName()=="StoryIntro" && !menu.IsOpen,"Story");
+        for (int i=0;i<4;i++)
+        {
+            yield return new WaitForSecondsRealtime(.55f);
+            KeyDown(Key.Space);
+            yield return null; yield return null;
+            Up();
+            yield return null;
+            var label=GameObject.Find("Loi ke").GetComponent<TMPro.TMP_Text>();
+            Check(label.maxVisibleCharacters==label.textInfo.characterCount && !label.isTextOverflowing,"Reveal "+i);
+            Shot("Story"+i);
+            yield return new WaitForSecondsRealtime(.2f);
+            mouse.MakeCurrent();
+            InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Left));
+            yield return null; yield return null;
+            InputSystem.QueueStateEvent(mouse,new MouseState());
+            yield return new WaitForSecondsRealtime(.55f);
+        }
+        Check(DungeonRun.Current && !menu.IsOpen && Time.timeScale==1,"Campaign");
+        menu.ShowMenu();
+        Press("Btn_Play");
+        yield return null;yield return null;
+        KeyDown(Key.Escape);
+        yield return null;yield return null;
+        Up();
+        yield return new WaitForSecondsRealtime(.6f);
+        Check(DungeonRun.Current && Time.timeScale==1,"Skip");
+        menu.ShowMenu();
+        Press("Btn_Play");
+        yield return null; yield return null;
+        Press("Bo qua");
+        yield return null; yield return null;
+        Check(DungeonRun.Current && Time.timeScale==1,"Skip button");
+        menu.ShowMenu();
+        yield return null; yield return null;
+        Shot("Menu");
+        yield return new WaitForSecondsRealtime(.4f);
+        Press("Btn_Vượt Tháp");
+        yield return null; yield return null;
+        Check(SceneName()=="TowerHardMode" && !DungeonRun.Current && !TowerAscentManager.IsUnlocked,"Demo");
+        var player=GameObject.Find("Player");
+        var hp=player.GetComponent<Health>();
+        var tower=FindAnyObjectByType<TowerAscentManager>();
+        Check(player.GetComponent<HeroBlade>() && player.GetComponent<PlayerSpriteAnimator>() && tower,"Witch");
+        yield return new WaitForSecondsRealtime(.7f);
+        Shot("Banner");
+        var clock=tower.elapsedTime;
+        GameManager.Instance.TogglePause();
+        yield return new WaitForSecondsRealtime(.3f);
+        Check(Time.timeScale==0 && clock==tower.elapsedTime,"Pause clock");
+        GameManager.Instance.ResumeGame();
+        KeyDown(Key.I);
+        yield return null; yield return null;
+        Up();
+        Check(GridInventoryUI.Instance.IsOpen,"Bag");
+        yield return null;
+        KeyDown(Key.I);
+        yield return null;yield return null;
+        Up();
+        Check(!GridInventoryUI.Instance.IsOpen,"Bag closed");
+        int count=0;
+        for(int floor=1;floor<=5;floor++)
+        {
+            while(!FindAnyObjectByType<EnemyStatsApplier>()) yield return null;
+            yield return null; yield return null;
+            var units=FindObjectsByType<EnemyStatsApplier>();
+            Check(tower.currentFloor==floor && units.Length==(floor==5?1:floor+1),"Enemies "+floor);
+            var main=units.First(u=>u.IsElite==(floor>=3));
+            Check(main.GetComponent<Health>().Max==new[]{52,64,171,198,1125}[floor-1],"Scaled HP "+floor);
+            if(floor==1)
+            {
+                var before=hp.Current;
+                hp.TakeDamage(new DamageInfo{Amount=50,Source=main.gameObject});
+                Check(tower.damageTakenCount==1 && hp.Current<before,"Damage tracked");
+                yield return new WaitForSecondsRealtime(.5f);
+                hp.SetInvincible(100);
+            }
+            if(floor==3 || floor==5)
+            {
+                if(floor==5) player.transform.position=new Vector3(141,.8f);
+                yield return new WaitForSecondsRealtime(.85f);
+                Shot("Tower"+floor);
+                yield return new WaitForSecondsRealtime(.35f);
+            }
+            int previous=hp.Current;
+            foreach(var u in units)
+                u.GetComponent<Health>().TakeDamage(new DamageInfo{Amount=9999,Source=player});
+            count+=units.Length;
+            yield return new WaitForSecondsRealtime(.6f);
+            Check(tower.enemiesDefeated==count,"Kills "+floor);
+            if(floor<5)Check(hp.Current==Mathf.Min(hp.Max,previous+Mathf.RoundToInt(hp.Max*.30f)),"Recovery "+floor);
+        }
+        var cert=FindAnyObjectByType<GraduationCertificateUI>();
+        Check(cert && Time.timeScale==0 && GameObject.Find("Hang").GetComponent<TMPro.TMP_Text>().text=="S","Graduate");
+        foreach(var label in cert.GetComponentsInChildren<TMPro.TMP_Text>())
+            Check(!label.isTextOverflowing,"Text "+label.name);
+        Shot("Diploma");
+        yield return new WaitForSecondsRealtime(.6f);
+        Check(cert.Rank(190,4)=="A" && cert.Rank(301,1)=="B","Ranks");
+        Press("Thi lai");
+        yield return null; yield return null;
+        tower=FindAnyObjectByType<TowerAscentManager>();
+        Check(tower && tower.currentFloor==1 && tower.enemiesDefeated==0 && Time.timeScale==1,"Replay");
+        GameObject.Find("Player").GetComponent<Health>().TakeDamage(new DamageInfo{Amount=10000});
+        yield return new WaitForSecondsRealtime(.5f);
+        Check(GameManager.Instance.IsPausedOrEnded,"Defeat");
+        GameManager.Instance.RestartGame();
+        yield return null; yield return null;
+        cert=FindAnyObjectByType<GraduationCertificateUI>(FindObjectsInactive.Include);
+        cert.Show(220,15,6);
+        Press("Ve menu");
+        yield return null; yield return null;
+        Check(menu.IsOpen && DungeonRun.Current && !FindAnyObjectByType<TowerAscentManager>(),"Return");
+        modes.forceUnlockTowerForDemo=false;
+        TowerAscentManager.UnlockTowerMode();
+        Press("Btn_Vượt Tháp");
+        yield return null; yield return null;
+        Check(FindAnyObjectByType<TowerAscentManager>() && !menu.IsOpen,"Unlocked entry");
     }
 
     IEnumerator Test()
@@ -367,6 +585,7 @@ public sealed class HallsSmoke : MonoBehaviour
         }
         while (!GameManager.Instance.IsPausedOrEnded || (online && !net.Finished)) yield return null;
         Check(!RestHall.Active, "Victory");
+        Check(TowerAscentManager.IsUnlocked,"Tower unlock");
     }
 }
 #endif

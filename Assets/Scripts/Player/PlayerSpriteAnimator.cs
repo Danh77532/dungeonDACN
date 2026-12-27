@@ -141,7 +141,7 @@ public class PlayerSpriteAnimator : MonoBehaviour
 
         Vector2 pivot = new Vector2(0.5f, pivotY);
         float density=pixelsPerUnit;
-        if(gameObject.scene.name=="Level_01_GOTY" && TryGetComponent<CapsuleCollider2D>(out var shape) && shape.size.y>0)
+        if((gameObject.scene.name=="Level_01_GOTY" || gameObject.scene.name==MainMenuManager.Tower) && TryGetComponent<CapsuleCollider2D>(out var shape) && shape.size.y>0)
         {
             density=32/shape.size.y;
             pivot-=shape.offset*density/48;

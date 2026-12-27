@@ -190,16 +190,23 @@ public class GameManager : MonoBehaviour
         TriggerVictoryFromNetwork();
     }
 
-    public void TriggerVictoryFromNetwork()
+    public void TriggerVictoryFromNetwork() => FinishVictory(true);
+
+    internal void FinishTower() => FinishVictory(false);
+
+    void FinishVictory(bool showVictoryPanel)
     {
         if (_isEnded) return;
+        if (DungeonRun.Current && DungeonRun.Floor == DungeonRun.Titles.Length - 1 &&
+            DungeonRun.Current.exit && DungeonRun.Current.exit.gameObject.activeSelf)
+            TowerAscentManager.UnlockTowerMode();
         _isEnded = true;
         _isPaused = false;
         GameplayClock.Refresh();
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-        if (victoryPanel != null) victoryPanel.SetActive(true);
+        if (victoryPanel != null) victoryPanel.SetActive(showVictoryPanel);
     }
 
     public void RestartGame()

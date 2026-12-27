@@ -99,6 +99,6 @@ public class PlayerInputReader : MonoBehaviour
         Move = _move.ReadValue<float>();
         // Nhan phim J ca khi thiet bi tro choi dang chiem quyen dieu khien hanh dong.
         if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame &&
-            gameObject.scene.name == "Level_01_GOTY") RequestAttack();
+            (gameObject.scene.name == "Level_01_GOTY" || gameObject.scene.name == MainMenuManager.Tower)) RequestAttack();
     }
 }

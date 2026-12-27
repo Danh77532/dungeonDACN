@@ -20,7 +20,7 @@ public class MeleeAttack : MonoBehaviour
 
     void Awake()
     {
-        if (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity") return;
+        if (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity" && gameObject.scene.name != MainMenuManager.Tower) return;
         movement = GetComponent<PlayerMovement>();
         hp = GetComponent<Health>();
         if (movement && hp && GetComponent<SpriteRenderer>())
