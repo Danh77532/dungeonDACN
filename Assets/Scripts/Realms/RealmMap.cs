@@ -1,0 +1,318 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using static RealmLayout;
+
+[ExecuteAlways, DisallowMultipleComponent]
+public sealed class RealmMap : MonoBehaviour
+{
+    public PlayerMovement player;
+    public GameObject sword, bow, chest, spikes, pendulum;
+    public BossAI boss;
+    public GameObject bossBar;
+    public Camera view;
+    public Material unlit;
+
+    RealmLayout map;
+    RealmArt art;
+    RealmMinimap minimap;
+    Health hero;
+    Rigidbody2D body;
+    readonly List<Health> guardians=new();
+    readonly List<RealmDevice> machines=new();
+    readonly BoxCollider2D[] gates=new BoxCollider2D[4];
+    readonly bool[] closed=new bool[4];
+    readonly bool[] cleared=new bool[2];
+    readonly bool[] bonus=new bool[2];
+    int fight=-1, wave, sealBits;
+    bool loading;
+    float recall, nextWave;
+    static int runSeed, destination=-1, keys, coins;
+    static int savedSeals, savedScene=-1;
+    static float savedX;
+
+    internal static bool UsesHero(Scene scene) =>
+        System.Array.IndexOf(Scenes,scene.name)>=0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetRun()
+    {
+        runSeed=System.Environment.TickCount;
+        destination=savedScene=-1;
+        keys=coins=savedSeals=0;
+        savedX=0;
+    }
+
+    void OnEnable()
+    {
+        int id=System.Array.IndexOf(Scenes,gameObject.scene.name);
+        if(id<0) return;
+        bool play=Application.IsPlaying(gameObject);
+        map=new RealmLayout(id,play ? runSeed : 77532);
+        if(!play) return;
+
+        hero=player.GetComponent<Health>();
+        body=player.GetComponent<Rigidbody2D>();
+        if(destination==id && player.TryGetComponent(out PlayerInventory bag))
+        {
+            bag.AddCoins(coins);
+            bag.AddKey(keys);
+        }
+        bossBar.SetActive(false);
+        boss.transform.position=new Vector3(151,1);
+        var shrine=transform.Find("Checkpoint_02");
+        shrine.position=new Vector3(73,.6f);
+        Instantiate(shrine,new Vector3(134,.6f),Quaternion.identity,transform).name="Đền trước đại sảnh";
+        foreach(var (a,b,y,deck) in map.spans)
+        {
+            float h=deck ? .32f : y+17;
+            var box=Solid(deck?"Bệ":"Nền",(a+b)*.5f,y-h*.5f,b-a,h);
+            if(deck) OneWay(box);
+        }
+        Solid("Biên trái",-.5f,5,1,50);
+        Solid("Biên phải",Width+.5f,5,1,50);
+        for(int i=0;i<4;i++)
+            gates[i]=Solid("Cửa "+i,i%2==0 ? Gates[i/2] : Ends[i/2],11,.65f,24);
+        if(savedScene==id && CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var spawn))
+        {
+            sealBits=savedSeals;
+            cleared[0]=spawn.x>=70;
+            for(int i=0;i<2;i++) bonus[i]=Count(i)==2;
+        }
+        RefreshDoors();
+
+        foreach(var (x,y) in map.chests) Place(chest,x,y+.51f);
+        foreach(var (x,y) in map.spikes) Place(spikes,x+.5f,y+.5f);
+        foreach(var (x,y) in map.swings) Place(pendulum,x,y+5);
+        foreach(var (left,right,y,archer) in map.patrols)
+            Guard(left,right,y,archer,false);
+    }
+
+    void Start()
+    {
+        if(!Application.IsPlaying(gameObject) || map==null) return;
+        minimap=RealmMinimap.Create(map,player.transform,transform.Find("Canvas"));
+        player.GetComponent<PlayerInputReader>().InteractPressed+=EnterPortal;
+        if(map.id==4)
+        {
+            var replay=transform.Find("Canvas/VictoryPanel").GetComponentInChildren<Button>(true);
+            replay.onClick=new Button.ButtonClickedEvent();
+            replay.onClick.AddListener(()=>RealmSession.Instance.LoadScene(Scenes[0]));
+        }
+    }
+
+    BoxCollider2D Solid(string label,float x,float y,float w,float h)
+    {
+        GameObject go=new(label){layer=LayerMask.NameToLayer("Ground")};
+        go.transform.SetParent(transform,false);
+        go.transform.position=new Vector3(x,y);
+        var box=go.AddComponent<BoxCollider2D>();
+        box.size=new Vector2(w,h);
+        return box;
+    }
+
+    static void OneWay(BoxCollider2D box)
+    {
+        var effect=box.gameObject.AddComponent<PlatformEffector2D>();
+        effect.useOneWay=true;
+        effect.surfaceArc=160;
+        box.usedByEffector=true;
+    }
+
+    GameObject Place(GameObject prefab,float x,float y)
+    {
+        var go=Instantiate(prefab,new Vector3(x,y),Quaternion.identity,transform);
+        go.SetActive(true);
+        return go;
+    }
+
+    Health Guard(int a,int b,int y,bool archer,bool elite)
+    {
+        var go=Place(archer ? bow : sword,(a+b)*.5f,y+.53f);
+        NightGuard.Assign(go,elite,a,b,hero,bow.GetComponent<RangedEnemyAI>().Ammunition);
+        return go.GetComponent<Health>();
+    }
+
+    int Count(int wing)
+    {
+        int bits=sealBits>>(wing*2);
+        return (bits&1)+((bits>>1)&1);
+    }
+
+    void RefreshDoors()
+    {
+        for(int i=0;i<2;i++)
+        {
+            closed[i*2]=!cleared[i] && (Count(i)==0 || fight==i);
+            closed[i*2+1]=!cleared[i];
+        }
+        for(int i=0;i<4;i++) gates[i].enabled=closed[i];
+    }
+
+    void Collect(Vector2 pos)
+    {
+        for(int i=0;i<map.seals.Count;i++)
+        {
+            if((sealBits&(1<<i))!=0 || (pos-map.seals[i]).sqrMagnitude>1.45f) continue;
+            sealBits|=1<<i;
+            hero.Heal(12);
+            int wing=i/2;
+            if(!bonus[wing] && Count(wing)==2)
+            {
+                bonus[wing]=true;
+                Place(chest,Gates[wing]-3,.52f);
+                hero.Heal(18);
+            }
+            art.Burst(map.seals[i]);
+            RefreshDoors();
+        }
+    }
+
+    int Waves => fight==1 && map.id==4 ? 1 : 1+(map.id+fight>=2 ? 1 : 0)+(map.id==3 && fight==1 ? 1 : 0);
+    void SpawnWave()
+    {
+        guardians.Clear();
+        nextWave=0;
+        wave++;
+        int a=Gates[fight],b=Ends[fight];
+        if(fight==1 && map.id==4)
+        {
+            boss.gameObject.SetActive(true);
+            boss.EquipScythe();
+            guardians.Add(boss.GetComponent<Health>());
+            return;
+        }
+        bool left=player.transform.position.x>(a+b)/2;
+        int mid=left?a+5:b-6;
+        guardians.Add(Guard(mid-3,mid+3,0,false,wave>1 || map.id>=2 || fight==1));
+        if(map.id+fight>0)
+        {
+            int perch=left ? a+4 : b-5;
+            guardians.Add(Guard(perch-1,perch+1,3,true,false));
+        }
+        if((map.id==4 || fight==1 && map.id>=2) && wave==1)
+            guardians.Add(Guard(a+7,b-7,0,false,false));
+        art.Burst(new Vector2(mid,1));
+    }
+
+    void Combat(float x)
+    {
+        if(fight<0)
+        {
+            for(int i=0;i<2;i++)
+                if(!cleared[i] && Count(i)>0 && x>Gates[i]+1.1f && x<Ends[i])
+                {
+                    fight=i; wave=0;
+                    RefreshDoors();
+                    SpawnWave();
+                    break;
+                }
+            return;
+        }
+        if(guardians.Exists(h=>h && h.Current>0)) return;
+        if(wave<Waves)
+        {
+            if(nextWave==0) nextWave=Time.time+1.6f;
+            if(Time.time>=nextWave) SpawnWave();
+            return;
+        }
+        cleared[fight]=true;
+        if(fight==0 || map.id<4) Place(chest,Ends[fight]-2,.51f);
+        art.Burst(new Vector2(Ends[fight],2));
+        fight=-1;
+        RefreshDoors();
+    }
+
+    void Update()
+    {
+        if(map==null || !view) return;
+        bool play=Application.IsPlaying(gameObject);
+        if(art==null)
+        {
+            art=new RealmArt(transform,map,unlit);
+            foreach(var d in map.devices)
+            {
+                var machine=art.Machine(d.type,d.x,d.y,d.size);
+                if(!play) continue;
+                BoxCollider2D box=null;
+                if(d.type==Device.Ferry || d.type==Device.Crumble)
+                {
+                    box=Solid("Bệ động",d.type==Device.Ferry?d.x:d.x+d.size*.5f,d.y-.18f,d.type==Device.Ferry?3.6f:d.size,.36f);
+                    OneWay(box);
+                    var rb=box.gameObject.AddComponent<Rigidbody2D>();
+                    rb.bodyType=RigidbodyType2D.Kinematic;
+                }
+                machine.Bind(body,hero,box);
+                machines.Add(machine);
+            }
+        }
+        if(!play || loading || !hero || hero.Current<=0 || Time.timeScale==0) return;
+        Vector2 p=body.position;
+        Collect(p);
+        Combat(p.x);
+        if(CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var point) &&
+            (savedScene!=map.id || point.x!=savedX))
+        {
+            savedScene=map.id; savedX=point.x; savedSeals=sealBits;
+        }
+        // Recall outside combat lets players abandon a dead end or try the other path.
+        recall=fight<0 && Keyboard.current!=null && Keyboard.current.rKey.isPressed ? recall+Time.deltaTime : 0;
+        if(recall>=1.2f)
+        {
+            int wing=p.x>=80 ? 1 : 0;
+            body.position=new Vector2(wing*80+3,1);
+            body.linearVelocity=Vector2.zero;
+            recall=0;
+        }
+        if(minimap) minimap.Refresh(sealBits,closed,fight,wave,Waves,nextWave>0,recall);
+    }
+
+    void FixedUpdate()
+    {
+        if(!Application.IsPlaying(gameObject) || !hero || hero.Current<=0) return;
+        foreach(var device in machines) device.Step(Time.fixedTime,Time.fixedDeltaTime);
+    }
+
+    void EnterPortal()
+    {
+        if(!cleared[1] || loading || Time.timeScale==0 || !hero || hero.Current<=0) return;
+        var p=player.transform.position;
+        if(Mathf.Abs(p.x-Exit)>1.5f || p.y>3) return;
+        loading=true;
+        CheckpointShrine.ClearCheckpoint();
+        if(map.id==4)
+        {
+            ResetRun();
+            RealmSession.Instance.TriggerVictory();
+            return;
+        }
+        savedScene=-1;
+        savedSeals=0;
+        destination=map.id+1;
+        if(player.TryGetComponent(out PlayerInventory bag))
+        {
+            coins=bag.Coins;
+            keys=bag.Keys;
+        }
+        RealmSession.Instance.LoadScene(Scenes[destination]);
+    }
+
+    void LateUpdate()
+    {
+        if(view && art!=null)
+            art.Animate(view.transform.position,Application.IsPlaying(gameObject)?Time.time:0,closed,cleared[1],sealBits);
+    }
+
+    void OnDisable()
+    {
+        if(player && Application.IsPlaying(gameObject))
+            player.GetComponent<PlayerInputReader>().InteractPressed-=EnterPortal;
+        machines.Clear();
+        guardians.Clear();
+        art?.Dispose();
+        art=null;
+        map=null;
+    }
+}

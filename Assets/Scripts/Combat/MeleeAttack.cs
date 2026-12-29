@@ -156,6 +156,15 @@ public class MeleeAttack : MonoBehaviour
                 Knockback = Vector2.zero,
                 Source = gameObject
             });
+
+            if (blade && !hitAny) blade.Impact(hit.bounds.center, heavy);
+            hitAny = true;
+        }
+
+        if (hitAny && GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.DoHitstop(heavy ? .075f : .04f);
+            GameFeelManager.Instance.DoCameraShake(heavy ? .34f : .18f);
         }
     }
 

@@ -119,6 +119,7 @@ public class PlayerMovement : MonoBehaviour
         if (_jumpBuffer > 0f && _coyote > 0f)
         {
             v.y = jumpSpeed;
+            AudioManager.Instance?.PlaySfx("02_jump");
             _jumpBuffer = 0f;
             _coyote = 0f;
         }

@@ -1,264 +1,169 @@
+using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
-#endif
+using UnityEngine.SceneManagement;
 
-// Moi he thong chi thay doi trang thai cua minh, khong khoi phuc gia tri cu cua he khac.
-internal static class GameplayClock
-{
-    internal static void Refresh()
-    {
-        bool online = DungeonDACN.Networking.P2PNetworkManager.Instance?.IsOnline == true;
-        bool paused = RestHall.Active || GameFeelManager.Instance?.InHitstop == true ||
-            (!online && (GameManager.Instance?.IsPausedOrEnded == true ||
-                         DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
-                         DungeonDACN.Inventory.GridInventoryUI.Instance?.IsOpen == true));
-        Time.timeScale = paused ? 0f : 1f;
-    }
-}
+public enum GameState { Menu, Playing, Paused, GameOver }
 
-public class GameManager : MonoBehaviour
+public sealed class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
+    public GameState State { get; private set; }
+    public event Action<GameState> StateChanged;
+    private bool audioSettings;
+    private Health playerHealth;
 
-    [Header("Tham chieu")]
-    [SerializeField] Health playerHealth;
-
-    [Header("Cac bang UI")]
-    [SerializeField] GameObject pausePanel;
-    [SerializeField] GameObject gameOverPanel;
-    [SerializeField] GameObject victoryPanel;
-
-    [Header("An toan Demo")]
-    [SerializeField] float fallDeathY = -12f;
-
-    bool _isPaused;
-    bool _isEnded;
-
-    public bool IsPausedOrEnded => _isPaused || _isEnded;
-
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Bootstrap()
+    {
+        if (Instance == null) new GameObject("GameManager").AddComponent<GameManager>();
+    }
     void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
-
-        ResetRuntimeState();
-
-        if (playerHealth == null)
-        {
-            var playerObj = GameObject.Find("Player");
-            if (playerObj != null) playerHealth = playerObj.GetComponent<Health>();
-        }
+        DontDestroyOnLoad(gameObject);
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        SetState(GameState.Menu);
     }
-
-    void OnEnable()
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (playerHealth != null)
-            playerHealth.Died += TriggerGameOver;
+        var player = FindFirstObjectByType<MeleeAttack>();
+        playerHealth = player != null ? player.GetComponent<Health>() : null;
     }
-
-    void OnDisable()
-    {
-        if (playerHealth != null)
-            playerHealth.Died -= TriggerGameOver;
-    }
-
-    void OnDestroy()
-    {
-        if (Instance == this)
-        {
-            Time.timeScale = 1f;
-            Instance = null;
-        }
-    }
-
-    void Start()
-    {
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (gameOverPanel != null) gameOverPanel.SetActive(false);
-        if (victoryPanel != null) victoryPanel.SetActive(false);
-
-        if (playerHealth != null &&
-            CheckpointShrine.TryGetRespawnPoint(SceneManager.GetActiveScene().buildIndex, out Vector3 respawnPos))
-        {
-            playerHealth.transform.position = respawnPos;
-            if (playerHealth.TryGetComponent(out Rigidbody2D rb))
-                rb.linearVelocity = Vector2.zero;
-        }
-    }
-
     void Update()
     {
-        if(RestHall.Active) return;
-        if (DungeonDACN.UI.MainMenuUI.Instance != null && DungeonDACN.UI.MainMenuUI.Instance.IsOpen)
-            return;
-        if (DungeonDACN.Inventory.GridInventoryUI.BlocksInput)
-            return;
-
-        if (_isEnded) return;
-
-        // Bao hiem neu Player roi khoi gioi han ban do
-        if (playerHealth != null && playerHealth.Current > 0 &&
-            playerHealth.transform.position.y < fallDeathY)
-        {
-            TriggerGameOver();
-            return;
-        }
-
-        if (IsPauseKeyPressed())
-            TogglePause();
+        if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+        if (audioSettings) { audioSettings = false; PlayerPrefs.Save(); Confirm(); return; }
+        if (State == GameState.Playing) Pause();
+        else if (State == GameState.Paused) Resume();
     }
-
-    static void ResetRuntimeState()
+    void Confirm() { if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("01_ui_confirm"); }
+    public void StartGame()
     {
+        if (State != GameState.Menu) return;
+        Confirm(); SetState(GameState.Playing);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayAmbience("15_dungeon_ambience");
+    }
+    public void Pause()
+    {
+        if (State != GameState.Playing) return;
+        Confirm(); SetState(GameState.Paused);
+    }
+    public void Resume()
+    {
+        if (State != GameState.Paused) return;
+        Confirm(); SetState(GameState.Playing);
+    }
+    [ContextMenu("Test Game Over")]
+    public void GameOver()
+    {
+        if (State != GameState.Playing) return;
+        SetState(GameState.GameOver);
+        if (AudioManager.Instance != null) { AudioManager.Instance.StopAmbience(); AudioManager.Instance.PlaySfx("13_game_over"); }
+    }
+    public void Restart()
+    {
+        Confirm(); SetState(GameState.Playing);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayAmbience("15_dungeon_ambience");
+    }
+    public void ReturnToMenu()
+    {
+        Confirm();
+        if (AudioManager.Instance != null) AudioManager.Instance.StopAmbience();
+        SetState(GameState.Menu);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+    void SetState(GameState state)
+    {
+        audioSettings = false;
+        State = state;
+        Time.timeScale = state == GameState.Playing ? 1f : 0f;
+        StateChanged?.Invoke(state);
+    }
+    void OnDestroy()
+    {
+        if (Instance != this) return;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        PlayerPrefs.Save();
+        Instance = null;
         Time.timeScale = 1f;
-        AudioListener.pause = false;
-
-        int playerLayer = LayerMask.NameToLayer("Player");
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        if (playerLayer >= 0 && enemyLayer >= 0)
-            Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, false);
     }
-
-    bool IsPauseKeyPressed()
+    static void Fill(Rect rect, Color color)
     {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.Escape);
-#endif
+        var old = GUI.color;
+        GUI.color = color;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = old;
     }
-
-    public void TogglePause()
+    void OnGUI()
     {
-        if (_isEnded) return;
-
-        _isPaused = !_isPaused;
-        GameplayClock.Refresh();
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
-            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(_isPaused);
-    }
-
-    public void ResumeGame()
-    {
-        _isPaused = false;
-        GameplayClock.Refresh();
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
-            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-    }
-
-    public void TriggerGameOver()
-    {
-        if (_isEnded) return;
-
-        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
-        if (net != null && net.IsOnline)
+        float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+        if (scale <= 0f) return;
+        var oldMatrix = GUI.matrix;
+        GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280f * scale) / 2f, (Screen.height - 720f * scale) / 2f, 0), Quaternion.identity, Vector3.one * scale);
+        var title = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        title.normal.textColor = new Color(0.95f, 0.88f, 0.69f);
+        var subtitle = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
+        subtitle.normal.textColor = new Color(0.77f, 0.81f, 0.85f);
+        var button = new GUIStyle(GUI.skin.button) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        var text = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleLeft };
+        text.normal.textColor = Color.white;
+        if (State == GameState.Playing)
         {
-            if (!net.AreAllPlayersDead()) return;
-            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.GameOver);
+            if (playerHealth != null)
+            {
+                Fill(new Rect(22, 22, 260, 58), new Color(0.04f, 0.06f, 0.1f, 0.88f));
+                GUI.Label(new Rect(34, 25, 230, 23), "HEALTH   " + playerHealth.Current + " / " + playerHealth.Max, text);
+                Fill(new Rect(34, 55, 230, 11), new Color(0.23f, 0.12f, 0.13f));
+                Fill(new Rect(34, 55, 230 * Mathf.Clamp01((float)playerHealth.Current / Mathf.Max(1, playerHealth.Max)), 11), new Color(0.79f, 0.24f, 0.22f));
+            }
+            if (GUI.Button(new Rect(1124, 22, 130, 44), "PAUSE", button)) Pause();
         }
-
-        TriggerGameOverFromNetwork();
-    }
-
-    public void TriggerGameOverFromNetwork()
-    {
-        if (_isEnded) return;
-        _isEnded = true;
-        _isPaused = false;
-        GameplayClock.Refresh();
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
-            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-        if (gameOverPanel != null) gameOverPanel.SetActive(true);
-    }
-
-    public void TriggerVictory()
-    {
-        if (_isEnded) return;
-        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
-        if (net != null && net.IsOnline)
-            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.Victory);
-
-        TriggerVictoryFromNetwork();
-    }
-
-    public void TriggerVictoryFromNetwork() => FinishVictory(true);
-
-    internal void FinishTower() => FinishVictory(false);
-
-    void FinishVictory(bool showVictoryPanel)
-    {
-        if (_isEnded) return;
-        if (DungeonRun.Current && DungeonRun.Floor == DungeonRun.Titles.Length - 1 &&
-            DungeonRun.Current.exit && DungeonRun.Current.exit.gameObject.activeSelf)
-            TowerAscentManager.UnlockTowerMode();
-        _isEnded = true;
-        _isPaused = false;
-        GameplayClock.Refresh();
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
-            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-        if (victoryPanel != null) victoryPanel.SetActive(showVictoryPanel);
-    }
-
-    public void RestartGame()
-    {
-        var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
-        if (net != null && net.IsOnline)
+        else
         {
-            if (net.IsClient && DungeonRun.Current) return;
-            net.BroadcastGameStateEvent(DungeonDACN.Networking.GameStateEventType.RestartLevel);
+            Fill(new Rect(0, 0, 1280, 720), new Color(0.01f, 0.02f, 0.04f, 0.62f));
+            Fill(new Rect(400, 102, 480, 516), new Color(0.05f, 0.08f, 0.13f, 0.97f));
+            Fill(new Rect(400, 102, 480, 5), new Color(0.75f, 0.55f, 0.30f));
+            string heading = audioSettings ? "AUDIO SETTINGS" : State == GameState.Menu ? "DUNGEON CRAWLER" : State == GameState.Paused ? "PAUSED" : "GAME OVER";
+            string description = audioSettings ? "Adjust your sound" : State == GameState.Menu ? "Enter the dungeon and survive" : State == GameState.Paused ? "Take a breath" : "Your adventure has ended";
+            GUI.Label(new Rect(420, 132, 440, 54), heading, title);
+            GUI.Label(new Rect(420, 190, 440, 30), description, subtitle);
+            if (audioSettings)
+            {
+                var audio = AudioManager.Instance;
+                if (audio != null)
+                {
+                    GUI.Label(new Rect(456, 249, 368, 30), "Sound effects", text);
+                    float sfx = GUI.HorizontalSlider(new Rect(456, 286, 368, 24), audio.SfxVolume, 0f, 1f);
+                    if (Mathf.Abs(sfx - audio.SfxVolume) > 0.001f) audio.SetSfxVolume(sfx);
+                    GUI.Label(new Rect(456, 335, 368, 30), "Dungeon ambience", text);
+                    float ambience = GUI.HorizontalSlider(new Rect(456, 372, 368, 24), audio.AmbienceVolume, 0f, 1f);
+                    if (Mathf.Abs(ambience - audio.AmbienceVolume) > 0.001f) audio.SetAmbienceVolume(ambience);
+                }
+                if (GUI.Button(new Rect(456, 465, 368, 50), "BACK", button)) { audioSettings = false; PlayerPrefs.Save(); Confirm(); }
+            }
+            else if (State == GameState.Menu)
+            {
+                if (GUI.Button(new Rect(456, 266, 368, 54), "START", button)) StartGame();
+                if (GUI.Button(new Rect(456, 335, 368, 54), "AUDIO SETTINGS", button)) { Confirm(); audioSettings = true; }
+                GUI.Label(new Rect(440, 530, 400, 35), "Pause anytime with Esc", subtitle);
+            }
+            else if (State == GameState.Paused)
+            {
+                if (GUI.Button(new Rect(456, 244, 368, 48), "RESUME", button)) Resume();
+                if (GUI.Button(new Rect(456, 304, 368, 48), "RESTART", button)) Restart();
+                if (GUI.Button(new Rect(456, 364, 368, 48), "AUDIO SETTINGS", button)) { Confirm(); audioSettings = true; }
+                if (GUI.Button(new Rect(456, 424, 368, 48), "MAIN MENU", button)) ReturnToMenu();
+                GUI.Label(new Rect(440, 530, 400, 35), "Press Esc to resume", subtitle);
+            }
+            else
+            {
+                if (GUI.Button(new Rect(456, 280, 368, 54), "TRY AGAIN", button)) Restart();
+                if (GUI.Button(new Rect(456, 350, 368, 54), "MAIN MENU", button)) ReturnToMenu();
+            }
         }
-
-        RestartLevelFromNetwork();
-    }
-
-    public void RestartLevelFromNetwork()
-    {
-        if (DungeonDACN.UI.PauseMenuUI.Instance != null)
-            DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-        DungeonDACN.Inventory.GridInventoryUI.Instance?.SetOpen(false);
-        ResetRuntimeState();
-        var scene = SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-        // Cho phep thu lai canh chua co trong danh sach ban dung.
-        if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))
-        {
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
-                scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-            return;
-        }
-#endif
-        SceneManager.LoadScene(scene.buildIndex);
-    }
-
-    public void Retry() => RestartGame();
-
-    public void PlayAgain() => RestartGame();
-
-    public void LoadScene(int buildIndex)
-    {
-        ResetRuntimeState();
-        SceneManager.LoadScene(buildIndex);
-    }
-
-    public void LoadScene(string sceneName)
-    {
-        ResetRuntimeState();
-        SceneManager.LoadScene(sceneName);
-    }
-
-    public void QuitGame()
-    {
-        ResetRuntimeState();
-        Application.Quit();
+        GUI.matrix = oldMatrix;
     }
 }

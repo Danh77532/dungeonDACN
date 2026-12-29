@@ -28,7 +28,34 @@ public class Health : MonoBehaviour, IDamageable
     public event Action Died;
     public event Func<DamageInfo, bool> DamageFilter;
 
-    void Awake() => Current = maxHealth;
+
+    void Awake() { if (playerStats != null) maxHealth = Mathf.Max(1, playerStats.maxHealth); Current = maxHealth; }
+
+#if UNITY_EDITOR
+    [ContextMenu("Test lethal damage")]
+    void TestLethalDamage() { if (Application.isPlaying) TakeDamage(new DamageInfo { Amount = Current }); }
+#endif
+
+    internal void SetEncounterHealth(int amount)
+    {
+        Current = maxHealth = Mathf.Max(1, amount);
+    }
+
+    public void SetInvincible(float duration)
+    {
+        float until = Time.time + duration;
+        if (until > _invincibleUntil)
+            _invincibleUntil = until;
+    }
+
+    public void Heal(int amount)
+    {
+        if (amount <= 0 || Current <= 0) return;
+        int prev = Current;
+        Current = Mathf.Min(maxHealth, Current + amount);
+        if (Current != prev)
+            Changed?.Invoke(Current, maxHealth);
+    }
 
     public void SetMaxHealth(int newMax, bool refillHealth = true)
     {

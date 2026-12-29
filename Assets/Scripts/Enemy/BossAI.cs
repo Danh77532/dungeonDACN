@@ -126,10 +126,9 @@ public class BossAI : MonoBehaviour
             if (leap) Slams++; else Spins++;
             scythe.AreaStrike(radius,leap);
             var delta = _target.position - transform.position;
-            if (Mathf.Abs(delta.x) <= radius && Mathf.Abs(delta.y) <= (leap ? 1.1f : 1.75f) &&
-                _target.TryGetComponent(out Health victim))
-                victim.TakeDamage(new DamageInfo {
-                    Source=gameObject, Amount=EnemyStatsApplier.Hit(this, victim, leap ? 24 : 17),
+            if (Mathf.Abs(delta.x) <= radius && Mathf.Abs(delta.y) <= (leap ? 1.1f : 1.75f))
+                _target.GetComponent<Health>().TakeDamage(new DamageInfo {
+                    Source=gameObject, Amount=leap ? 24 : 17,
                     Knockback=new Vector2(Mathf.Sign(delta.x)*8,leap ? 7 : 4)
                 });
             if (GameFeelManager.Instance) GameFeelManager.Instance.DoCameraShake(leap ? .36f : .19f);
