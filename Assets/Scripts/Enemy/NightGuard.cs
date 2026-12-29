@@ -91,6 +91,21 @@ public sealed class NightGuard : MonoBehaviour
         }
     }
 
+    internal static void Assign(GameObject go, bool elite, float left, float right, Health heroHealth, Projectile ammo)
+    {
+        if (go.TryGetComponent(out EnemyAI sword)) sword.enabled = false;
+        if (go.TryGetComponent(out RangedEnemyAI ranged)) ranged.enabled = false;
+        var guard = go.AddComponent<NightGuard>();
+        guard.Archer = ranged != null;
+        guard.Captain = elite;
+        guard.bounds = new Vector2(left, right);
+        guard.homeY = go.transform.position.y - 0.5f;
+        guard.player = heroHealth;
+        guard.bolt = ammo;
+        guard.hp = go.GetComponent<Health>();
+        guard.hp.SetEncounterHealth(elite ? 65 : guard.Archer ? 30 : 40);
+    }
+
     internal static Health Spawn(GameObject source,Transform parent,Vector2 position,Health hero,Projectile ammo,bool captain)
     {
         var obj=Instantiate(source,position,Quaternion.identity,parent);

@@ -56,7 +56,7 @@ public class AudioManager : MonoBehaviour
     }
     private void OnAttack()
     {
-        if (GameManager.Instance != null && GameManager.Instance.State == GameState.Playing) PlaySfx("04_sword_swing");
+        if (GameManager.Instance != null && !GameManager.Instance.IsPausedOrEnded) PlaySfx("04_sword_swing");
     }
     private void OnPlayerHurt(DamageInfo damage) { PlaySfx("06_player_hurt"); }
     private void OnEnemyHurt(DamageInfo damage) { PlaySfx("05_sword_hit"); PlaySfx("07_enemy_hurt"); }
