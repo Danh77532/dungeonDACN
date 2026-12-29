@@ -22756,6 +22756,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 100
+  playerStats: {fileID: 11400000, guid: 9e84f3cc7c03aa847a780e3a446f38b4, type: 2}
   invincibleTime: 0.8
   hitVfxPrefab: {fileID: 6840998913238905349, guid: af36f09e0ade4e140bc7601fb37628fc, type: 3}
   hitVfxLifetime: 0.5

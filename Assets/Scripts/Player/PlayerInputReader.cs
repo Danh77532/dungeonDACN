@@ -101,6 +101,9 @@ public class PlayerInputReader : MonoBehaviour
         GameSettings.SettingsChanged -= OnSettingsChanged;
         UnbindActions();
     }
+    void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
+    int attackFrame = -1;
+    void OnAttackPerformed(InputAction.CallbackContext _) => RequestAttack();
 
     void OnJumpPerformed(InputAction.CallbackContext _)
     {

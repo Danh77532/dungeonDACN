@@ -45,6 +45,7 @@ public class EnemyAI : MonoBehaviour
 
     [Header("Chi de xem khi Play")]
     [SerializeField] EnemyState _state = EnemyState.Patrol;
+    public EnemyState CurrentState => _state;
 
     public EnemyState CurrentState => _state;
     public bool HasFrontShield => hasFrontShield;
