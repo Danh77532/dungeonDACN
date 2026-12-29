@@ -356,7 +356,13 @@ namespace DungeonDACN.UI
             }
         }
 
-        void OnOptionClicked() => SwitchPage(MenuPage.Option);
+        void OnOptionClicked()
+        {
+            if (SettingsMenuUI.Instance != null)
+                SettingsMenuUI.Instance.Open();
+            else
+                SwitchPage(MenuPage.Option);
+        }
 
         void OnCoopClicked()
         {

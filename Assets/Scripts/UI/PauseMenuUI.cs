@@ -15,7 +15,7 @@ namespace DungeonDACN.UI
         public static PauseMenuUI Instance { get; private set; }
 
         [Header("Khung & Nut bam")]
-        [SerializeField] Vector2 cardSize = new Vector2(360f, 430f);
+        [SerializeField] Vector2 cardSize = new Vector2(360f, 510f);
         [SerializeField] Vector2 buttonSize = new Vector2(284f, 62f);
         [SerializeField] Color backdropColor = new Color(0.03f, 0.02f, 0.05f, 0.72f);
 
@@ -27,6 +27,7 @@ namespace DungeonDACN.UI
         [Header("Chu & Mau nhan nut")]
         [SerializeField] string resumeLabel = "RESUME";
         [SerializeField] string resetLabel = "RESET";
+        [SerializeField] string settingsLabel = "SETTINGS";
         [SerializeField] string mainMenuLabel = "MAIN MENU";
         [SerializeField] int buttonFontSize = 24;
         [SerializeField] Color resumeTextColor = new Color(0.86f, 0.85f, 0.78f);
@@ -168,11 +169,11 @@ namespace DungeonDACN.UI
             titleRt.sizeDelta = new Vector2(300f, 60f);
             AddTextShadow(_titleTxt, 2.5f);
 
-            // Three textured buttons stacked like the reference image
+            // Four textured buttons stacked
             CreateTexturedButton(
                 card.transform,
                 resumeLabel,
-                new Vector2(0f, 22f),
+                new Vector2(0f, 70f),
                 CreateMossButtonSprite(Mathf.RoundToInt(buttonSize.x), Mathf.RoundToInt(buttonSize.y)),
                 resumeTextColor,
                 OnResumeClicked);
@@ -180,15 +181,23 @@ namespace DungeonDACN.UI
             CreateTexturedButton(
                 card.transform,
                 resetLabel,
-                new Vector2(0f, -66f),
+                new Vector2(0f, -12f),
                 CreateStoneBlueButtonSprite(Mathf.RoundToInt(buttonSize.x), Mathf.RoundToInt(buttonSize.y)),
                 resetTextColor,
                 OnResetClicked);
 
             CreateTexturedButton(
                 card.transform,
+                settingsLabel,
+                new Vector2(0f, -94f),
+                CreateStoneBlueButtonSprite(Mathf.RoundToInt(buttonSize.x), Mathf.RoundToInt(buttonSize.y)),
+                resetTextColor,
+                OnSettingsClicked);
+
+            CreateTexturedButton(
+                card.transform,
                 mainMenuLabel,
-                new Vector2(0f, -154f),
+                new Vector2(0f, -176f),
                 CreateMahoganyButtonSprite(Mathf.RoundToInt(buttonSize.x), Mathf.RoundToInt(buttonSize.y)),
                 mainMenuTextColor,
                 OnMainMenuClicked);
@@ -263,6 +272,13 @@ namespace DungeonDACN.UI
             SetVisible(false);
             if (GameManager.Instance != null)
                 GameManager.Instance.RestartGame();
+        }
+
+        void OnSettingsClicked()
+        {
+            if (SettingsMenuUI.Instance == null) return;
+            SetVisible(false);
+            SettingsMenuUI.Instance.Open(() => SetVisible(true));
         }
 
         void OnMainMenuClicked()
