@@ -18,36 +18,52 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] float jumpBufferTime = 0.1f;
 
     Rigidbody2D _rb;
+    Collider2D _col;
     float _coyote, _jumpBuffer;
     bool _cutJump;
     float _stunUntil;
+    internal TowerAscentManager climb;
     Vector3 _baseScale;
     public int FacingDirection { get; private set; } = 1;
     public bool IsGrounded { get; private set; }
+    public bool IsDashing { get; set; }
     public Vector2 Velocity => _rb != null ? _rb.linearVelocity : Vector2.zero;
 
     void Awake()
-{
-    _rb = GetComponent<Rigidbody2D>();
-    _baseScale = transform.localScale; // nhớ Scale bạn đã đặt trong Editor
-        var stats = GetComponent<Health>()?.BaseStats; if (stats != null) { moveSpeed = stats.moveSpeed; acceleration = stats.acceleration; jumpSpeed = stats.jumpSpeed; }
+    {
+        _rb = GetComponent<Rigidbody2D>();
+        _col = GetComponent<Collider2D>();
+        if (input == null) input = GetComponent<PlayerInputReader>();
+        _baseScale = transform.localScale; // nho Scale da dat trong Editor
     }
 
     void OnEnable()
     {
-        input.JumpPressed += OnJumpPressed;
-        input.JumpReleased += OnJumpReleased;
+        if (input == null) input = GetComponent<PlayerInputReader>();
+        if (input != null)
+        {
+            input.JumpPressed += OnJumpPressed;
+            input.JumpReleased += OnJumpReleased;
+        }
     }
     void OnDisable()
     {
-        input.JumpPressed -= OnJumpPressed;
-        input.JumpReleased -= OnJumpReleased;
+        if (input != null)
+        {
+            input.JumpPressed -= OnJumpPressed;
+            input.JumpReleased -= OnJumpReleased;
+        }
     }
 
     void OnJumpPressed()  => _jumpBuffer = jumpBufferTime;
     void OnJumpReleased() => _cutJump = true;
+    internal void ResetAtLanding()
+    {
+        _stunUntil = _jumpBuffer = _coyote = 0;
+        _cutJump = false;
+    }
     public void Stun(float duration) => _stunUntil = Time.time + duration;
-    public bool IsDashing { get; set; }
+
     public void ConsumeJumpForDrop(float downwardSpeed = -4.5f)
     {
         _jumpBuffer = 0f;
@@ -60,20 +76,46 @@ public class PlayerMovement : MonoBehaviour
     {
         if (IsDashing || Time.time < _stunUntil) return;
         float dt = Time.fixedDeltaTime;
-        Vector2 v = _rb.linearVelocity; // Unity 2022: dùng _rb.velocity
+        Vector2 v = _rb.linearVelocity;
 
-        bool grounded = v.y <= 0.01f &&
-            Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer);
-        if (grounded && !IsGrounded && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing) AudioManager.Instance?.PlaySfx("03_land");
+        bool grounded = false;
+        if (v.y <= 0.1f)
+        {
+            if (groundCheck != null &&
+                Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer))
+            {
+                grounded = true;
+            }
+            else if (_col != null)
+            {
+                // Always check right below the exact Collider2D bounds so resizing CapsuleCollider2D
+                // or standing on OneWay bridges never breaks ground detection or jumping.
+                Vector2 boxCenter = new Vector2(_col.bounds.center.x, _col.bounds.min.y - 0.04f);
+                Vector2 boxSize = new Vector2(Mathf.Max(0.2f, _col.bounds.size.x * 0.9f), 0.18f);
+                grounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, groundLayer) != null;
+
+                if (!grounded && Mathf.Abs(v.y) < 0.05f && groundLayer.value != 0)
+                    grounded = _col.IsTouchingLayers(groundLayer);
+            }
+        }
+        if (climb) grounded = v.y <= .1f && climb.OnPlatform;
         IsGrounded = grounded;
 
         _coyote = grounded ? coyoteTime : _coyote - dt;
         _jumpBuffer -= dt;
 
-        // Ngang
-        v.x = Mathf.MoveTowards(v.x, input.Move * moveSpeed, acceleration * dt);
+        // Di chuyen ngang
+        float bonusSpeed = DungeonDACN.Inventory.GridInventoryManager.Instance != null
+            ? DungeonDACN.Inventory.GridInventoryManager.Instance.Stats.BonusMoveSpeed
+            : 0f;
+        v.x = Mathf.MoveTowards(v.x, input.Move * (moveSpeed + bonusSpeed), acceleration * dt);
 
-        // Nhảy
+        // Nhay
+        if (climb && !grounded && climb.WallJump(ref v, _jumpBuffer > 0f))
+        {
+            _coyote = _jumpBuffer = 0;
+            _cutJump = false;
+        }
         if (_jumpBuffer > 0f && _coyote > 0f)
         {
             v.y = jumpSpeed;
@@ -84,9 +126,10 @@ public class PlayerMovement : MonoBehaviour
         if (_cutJump && v.y > 0f) v.y *= 0.5f;
         _cutJump = false;
 
+        if (climb) climb.GuideJump(ref v);
         _rb.linearVelocity = v;
 
-        // Quay mặt
+        // Quay mat
         if (Mathf.Abs(input.Move) > 0.01f)
         {
             FacingDirection = input.Move > 0 ? 1 : -1;

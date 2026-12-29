@@ -12,6 +12,7 @@ public class Projectile : MonoBehaviour
 
     Rigidbody2D _rb;
     GameObject _owner;
+    EnemyStatsApplier.Attack? _attack;
     Vector2 _dir;
 
     void Awake() => _rb = GetComponent<Rigidbody2D>();
@@ -19,6 +20,8 @@ public class Projectile : MonoBehaviour
     public void Launch(Vector2 direction, GameObject owner)
     {
         _owner = owner;
+        _attack = owner && owner.TryGetComponent(out EnemyStatsApplier stats)
+            ? new EnemyStatsApplier.Attack(stats, damage) : null;
         _dir = direction.normalized;
         _rb.linearVelocity = _dir * speed;
 
@@ -44,7 +47,7 @@ public class Projectile : MonoBehaviour
                 float dirX = _dir.x != 0 ? Mathf.Sign(_dir.x) : 1f;
                 target.TakeDamage(new DamageInfo
                 {
-                    Amount = damage,
+                    Amount = _attack?.Resolve(health) ?? damage,
                     Knockback = new Vector2(dirX * knockbackForce, 3f),
                     Source = _owner
                 });

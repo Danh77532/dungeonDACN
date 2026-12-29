@@ -1,0 +1,808 @@
+fileFormatVersion: 2
+guid: 417840eb41183364493dc6b5c532ddb0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8684779698605541898
+    second: witch_attack_0
+  - first:
+      213: 1154061332715630652
+    second: witch_attack_1
+  - first:
+      213: -5920837082867642001
+    second: witch_attack_2
+  - first:
+      213: 6562644628075577494
+    second: witch_attack_3
+  - first:
+      213: 2500664752844843241
+    second: witch_attack_4
+  - first:
+      213: -2425606272839854786
+    second: witch_attack_5
+  - first:
+      213: -3017270620901536245
+    second: witch_attack_6
+  - first:
+      213: -2555552083454329702
+    second: witch_attack_7
+  - first:
+      213: -2452368289700741830
+    second: witch_attack_8
+  - first:
+      213: -3968027990450401950
+    second: witch_attack_9
+  - first:
+      213: 4058182772602246342
+    second: witch_attack_10
+  - first:
+      213: 4165189785027969051
+    second: witch_attack_11
+  - first:
+      213: 3280985910694645201
+    second: witch_attack_12
+  - first:
+      213: -1111568628069436479
+    second: witch_attack_13
+  - first:
+      213: -1925649320013537886
+    second: witch_attack_14
+  - first:
+      213: -2711694778854035465
+    second: witch_attack_15
+  - first:
+      213: -3408952734121707281
+    second: witch_attack_16
+  - first:
+      213: -3893717254068858043
+    second: witch_attack_17
+  - first:
+      213: 6668331009444954453
+    second: witch_attack_18
+  - first:
+      213: 5503428206247922530
+    second: witch_attack_19
+  - first:
+      213: 7595559069053434683
+    second: witch_attack_20
+  - first:
+      213: 8698975780553059233
+    second: witch_attack_21
+  - first:
+      213: 3014433757030941060
+    second: witch_attack_22
+  - first:
+      213: 2512513827011251194
+    second: witch_attack_23
+  - first:
+      213: 5642386716171591983
+    second: witch_attack_24
+  - first:
+      213: 6652422896834066273
+    second: witch_attack_25
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: witch_attack_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0a48e73f19868870800000000000000
+      internalID: 8684779698605541898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_1
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 103
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c307789eaac040010800000000000000
+      internalID: 1154061332715630652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_2
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 103
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f61d6b60b06f4dda0800000000000000
+      internalID: -5920837082867642001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_3
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 103
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6900293d482331b50800000000000000
+      internalID: 6562644628075577494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_4
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e828a7f75524b220800000000000000
+      internalID: 2500664752844843241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_5
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 103
+        width: 28
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e35db6e32f3865ed0800000000000000
+      internalID: -2425606272839854786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_6
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 103
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0e01f14b508026d0800000000000000
+      internalID: -3017270620901536245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_7
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9cf1b48bead88cd0800000000000000
+      internalID: -2555552083454329702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_8
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 55
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3d74f1a80077fdd0800000000000000
+      internalID: -2452368289700741830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_9
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 55
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26d8562f09bbee8c0800000000000000
+      internalID: -3968027990450401950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_10
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 55
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c411920bbf815830800000000000000
+      internalID: 4058182772602246342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_11
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 55
+        width: 28
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b108da69a0abdc930800000000000000
+      internalID: 4165189785027969051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_12
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 55
+        width: 33
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dd04086d47688d20800000000000000
+      internalID: 3280985910694645201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_13
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 55
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c3f37cd83ae290f0800000000000000
+      internalID: -1111568628069436479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_14
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 55
+        width: 37
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2adde9e5528b645e0800000000000000
+      internalID: -1925649320013537886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_15
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 55
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ffaf1f37ff1e5ad0800000000000000
+      internalID: -2711694778854035465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_16
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 55
+        width: 40
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe8349abc87f0b0d0800000000000000
+      internalID: -3408952734121707281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_17
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 7
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5439a6789ccb6f9c0800000000000000
+      internalID: -3893717254068858043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_18
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 7
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55140b609bbaa8c50800000000000000
+      internalID: 6668331009444954453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_19
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 7
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26bc5409bca106c40800000000000000
+      internalID: 5503428206247922530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_20
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 7
+        width: 28
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3b3d65fab8d86960800000000000000
+      internalID: 7595559069053434683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_21
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 7
+        width: 33
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ab679d1268f8b870800000000000000
+      internalID: 8698975780553059233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_22
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 7
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48186c6e78b65d920800000000000000
+      internalID: 3014433757030941060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_23
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 7
+        width: 37
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afb4348830e3ed220800000000000000
+      internalID: 2512513827011251194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_24
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 7
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f216aced2d8cd4e40800000000000000
+      internalID: 5642386716171591983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_attack_25
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 7
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 167387de067225c50800000000000000
+      internalID: 6652422896834066273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      witch_attack_0: 8684779698605541898
+      witch_attack_1: 1154061332715630652
+      witch_attack_10: 4058182772602246342
+      witch_attack_11: 4165189785027969051
+      witch_attack_12: 3280985910694645201
+      witch_attack_13: -1111568628069436479
+      witch_attack_14: -1925649320013537886
+      witch_attack_15: -2711694778854035465
+      witch_attack_16: -3408952734121707281
+      witch_attack_17: -3893717254068858043
+      witch_attack_18: 6668331009444954453
+      witch_attack_19: 5503428206247922530
+      witch_attack_2: -5920837082867642001
+      witch_attack_20: 7595559069053434683
+      witch_attack_21: 8698975780553059233
+      witch_attack_22: 3014433757030941060
+      witch_attack_23: 2512513827011251194
+      witch_attack_24: 5642386716171591983
+      witch_attack_25: 6652422896834066273
+      witch_attack_3: 6562644628075577494
+      witch_attack_4: 2500664752844843241
+      witch_attack_5: -2425606272839854786
+      witch_attack_6: -3017270620901536245
+      witch_attack_7: -2555552083454329702
+      witch_attack_8: -2452368289700741830
+      witch_attack_9: -3968027990450401950
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

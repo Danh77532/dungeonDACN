@@ -48,7 +48,7 @@ public class Chest : MonoBehaviour, IDamageable
     {
         if (_isOpen || !_playerInRange) return;
 
-        if (IsInteractPressed())
+        if (PlayerInputReader.TryInteract())
             OpenChest();
     }
 
@@ -97,16 +97,8 @@ public class Chest : MonoBehaviour, IDamageable
 
     bool IsPlayer(Collider2D other)
     {
-        if (other == null) return false;
+        if (other == null || other.GetComponentInParent<DungeonDACN.Networking.RemotePlayerAvatar>()) return false;
         return playerLayer.value == 0 || (playerLayer.value & (1 << other.gameObject.layer)) != 0;
     }
 
-    static bool IsInteractPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.E);
-#endif
-    }
 }

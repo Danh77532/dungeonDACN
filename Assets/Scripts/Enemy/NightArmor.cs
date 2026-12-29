@@ -39,6 +39,11 @@ public sealed class NightArmor : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         accent = boss ? new Color(1,.11f,.28f) : bow ? new Color(.18f,1,.96f) : new Color(1,.46f,.14f);
         var cloth = boss ? new Color(.52f,.025f,.16f) : bow ? new Color(.04f,.36f,.43f) : new Color(.42f,.09f,.19f);
+        if(boss && DungeonRun.Current)
+        {
+            accent=new[]{new Color(1,.72f,.23f),Color.cyan,new Color(.43f,1,.65f),new Color(.76f,.55f,1),accent}[DungeonRun.Floor];
+            cloth=Color.Lerp(Color.black,accent,.36f);
+        }
         var trim = captain || boss ? new Color(1,.71f,.24f) : new Color(.59f,.72f,.8f);
         Color[] ink = {new Color32(13,10,28,255),new Color32(41,33,62,255),new Color32(82,79,112,255),
             new Color32(161,167,194,255),trim,cloth,Color.white,new Color32(102,44,44,255),accent};
@@ -129,7 +134,8 @@ public sealed class NightArmor : MonoBehaviour
         if (visual && visual.TryGetComponent(out EnemyVisualAnimator motion)) motion.enabled = false;
         body = visual ? visual.GetComponent<SpriteRenderer>() : null;
         if (!body) body = Child("Giap").AddComponent<SpriteRenderer>();
-        body.transform.localScale = Vector3.one / Mathf.Abs(transform.lossyScale.x);
+        float visualScale = TryGetComponent(out EnemyStatsApplier stats) && stats.IsElite ? EnemyStatsApplier.EliteScale : 1f;
+        body.transform.localScale = Vector3.one * (visualScale / Mathf.Max(.001f, Mathf.Abs(transform.lossyScale.x)));
         body.sprite = suit;
         body.sortingOrder = 4;
         weapon = Child(boss ? "Luoi hai" : bow ? "Cung" : "Kiem").AddComponent<SpriteRenderer>();
@@ -249,7 +255,7 @@ public sealed class NightArmor : MonoBehaviour
         if (!target) return;
         Vector2 delta = target.transform.position - transform.position;
         if (delta.x*facing < -.2f || Mathf.Abs(delta.x)>reach || Mathf.Abs(delta.y) > (reaper ? 1.45f : 1.1f)) return;
-        target.TakeDamage(new DamageInfo { Amount=damage, Source=gameObject, Knockback=new Vector2(facing*6,4) });
+        target.TakeDamage(new DamageInfo { Amount=EnemyStatsApplier.Hit(this, target, damage), Source=gameObject, Knockback=new Vector2(facing*6,4) });
     }
 
     void LateUpdate()

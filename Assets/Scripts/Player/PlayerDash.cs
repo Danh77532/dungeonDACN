@@ -69,7 +69,7 @@ public class PlayerDash : MonoBehaviour
 
     void TryDash()
     {
-        if (RealmSession.Instance != null && RealmSession.Instance.IsPausedOrEnded) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
         if (_movement.IsDashing || _health.Current <= 0) return;
         if (Time.time < _nextDashTime) return;
 

@@ -1,0 +1,808 @@
+fileFormatVersion: 2
+guid: ff8a21f455627f349ae58ad0cd732d2b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -87483132439049517
+    second: witch_female_with_white-Holding_a_staff_0
+  - first:
+      213: -4514509786227154076
+    second: witch_female_with_white-Holding_a_staff_1
+  - first:
+      213: 5631918995175138531
+    second: witch_female_with_white-Holding_a_staff_2
+  - first:
+      213: -1054903633571211271
+    second: witch_female_with_white-Holding_a_staff_3
+  - first:
+      213: -8472998289572102843
+    second: witch_female_with_white-Holding_a_staff_4
+  - first:
+      213: 3434818775008186128
+    second: witch_female_with_white-Holding_a_staff_5
+  - first:
+      213: -6795347162963408870
+    second: witch_female_with_white-Holding_a_staff_6
+  - first:
+      213: -5602496540047916018
+    second: witch_female_with_white-Holding_a_staff_7
+  - first:
+      213: -5974066719397689359
+    second: witch_female_with_white-Holding_a_staff_8
+  - first:
+      213: -327574342392064563
+    second: witch_female_with_white-Holding_a_staff_9
+  - first:
+      213: 7667839403189377652
+    second: witch_female_with_white-Holding_a_staff_10
+  - first:
+      213: -3517241917314241391
+    second: witch_female_with_white-Holding_a_staff_11
+  - first:
+      213: -5316250575859736204
+    second: witch_female_with_white-Holding_a_staff_12
+  - first:
+      213: 6780775209649296955
+    second: witch_female_with_white-Holding_a_staff_13
+  - first:
+      213: -6324352932840880991
+    second: witch_female_with_white-Holding_a_staff_14
+  - first:
+      213: -8388277332271409651
+    second: witch_female_with_white-Holding_a_staff_15
+  - first:
+      213: 218402546199811764
+    second: witch_female_with_white-Holding_a_staff_16
+  - first:
+      213: 340754544448832259
+    second: witch_female_with_white-Holding_a_staff_17
+  - first:
+      213: -2984898495993575775
+    second: witch_female_with_white-Holding_a_staff_18
+  - first:
+      213: 4202560128666519099
+    second: witch_female_with_white-Holding_a_staff_19
+  - first:
+      213: 5029685046642878712
+    second: witch_female_with_white-Holding_a_staff_20
+  - first:
+      213: -7400764333327599653
+    second: witch_female_with_white-Holding_a_staff_21
+  - first:
+      213: 724087148819955507
+    second: witch_female_with_white-Holding_a_staff_22
+  - first:
+      213: -7481088805655664622
+    second: witch_female_with_white-Holding_a_staff_23
+  - first:
+      213: -5392218549889345889
+    second: witch_female_with_white-Holding_a_staff_24
+  - first:
+      213: -6207449153777089934
+    second: witch_female_with_white-Holding_a_staff_25
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3dac127fd8239cef0800000000000000
+      internalID: -87483132439049517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_1
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 103
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 463e7e0b44d3951c0800000000000000
+      internalID: -4514509786227154076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_2
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 103
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e46037ac78982e40800000000000000
+      internalID: 5631918995175138531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_3
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 103
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f718b00cba3c51f0800000000000000
+      internalID: -1054903633571211271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_4
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54dff8f82fcd96a80800000000000000
+      internalID: -8472998289572102843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_5
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 103
+        width: 28
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01f84383a7deaaf20800000000000000
+      internalID: 3434818775008186128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_6
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 103
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a188b1232c312b1a0800000000000000
+      internalID: -6795347162963408870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_7
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 103
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e04c613841fef32b0800000000000000
+      internalID: -5602496540047916018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_8
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 55
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f741dd78f9d71da0800000000000000
+      internalID: -5974066719397689359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_9
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 55
+        width: 31
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc550340fd8347bf0800000000000000
+      internalID: -327574342392064563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_10
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 55
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47a98ddaf43a96a60800000000000000
+      internalID: 7667839403189377652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_11
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 55
+        width: 38
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19cee518c1f303fc0800000000000000
+      internalID: -3517241917314241391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_12
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 55
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4712ae89442e836b0800000000000000
+      internalID: -5316250575859736204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_13
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 56
+        width: 36
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b36dbe880272a1e50800000000000000
+      internalID: 6780775209649296955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_14
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 55
+        width: 33
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a4c1d3f3826b38a0800000000000000
+      internalID: -6324352932840880991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_15
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 55
+        width: 36
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d065084953ad69b80800000000000000
+      internalID: -8388277332271409651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_16
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 55
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b6d74865fbe70300800000000000000
+      internalID: 218402546199811764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_17
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 7
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3030979e37a9ab400800000000000000
+      internalID: 340754544448832259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_18
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 7
+        width: 31
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a684bfe1a28396d0800000000000000
+      internalID: -2984898495993575775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_19
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 7
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b364360cb2e725a30800000000000000
+      internalID: 4202560128666519099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_20
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 7
+        width: 38
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f82e39c6e70dc540800000000000000
+      internalID: 5029685046642878712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_21
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 7
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd7b0adbc043b4990800000000000000
+      internalID: -7400764333327599653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_22
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 8
+        width: 36
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33fb6dbec697c0a00800000000000000
+      internalID: 724087148819955507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_23
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 7
+        width: 33
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2182eb52e55dd2890800000000000000
+      internalID: -7481088805655664622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_24
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 7
+        width: 36
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f96d29e4ccdfa25b0800000000000000
+      internalID: -5392218549889345889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: witch_female_with_white-Holding_a_staff_25
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 7
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27241d312e5bad9a0800000000000000
+      internalID: -6207449153777089934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      witch_female_with_white-Holding_a_staff_0: -87483132439049517
+      witch_female_with_white-Holding_a_staff_1: -4514509786227154076
+      witch_female_with_white-Holding_a_staff_10: 7667839403189377652
+      witch_female_with_white-Holding_a_staff_11: -3517241917314241391
+      witch_female_with_white-Holding_a_staff_12: -5316250575859736204
+      witch_female_with_white-Holding_a_staff_13: 6780775209649296955
+      witch_female_with_white-Holding_a_staff_14: -6324352932840880991
+      witch_female_with_white-Holding_a_staff_15: -8388277332271409651
+      witch_female_with_white-Holding_a_staff_16: 218402546199811764
+      witch_female_with_white-Holding_a_staff_17: 340754544448832259
+      witch_female_with_white-Holding_a_staff_18: -2984898495993575775
+      witch_female_with_white-Holding_a_staff_19: 4202560128666519099
+      witch_female_with_white-Holding_a_staff_2: 5631918995175138531
+      witch_female_with_white-Holding_a_staff_20: 5029685046642878712
+      witch_female_with_white-Holding_a_staff_21: -7400764333327599653
+      witch_female_with_white-Holding_a_staff_22: 724087148819955507
+      witch_female_with_white-Holding_a_staff_23: -7481088805655664622
+      witch_female_with_white-Holding_a_staff_24: -5392218549889345889
+      witch_female_with_white-Holding_a_staff_25: -6207449153777089934
+      witch_female_with_white-Holding_a_staff_3: -1054903633571211271
+      witch_female_with_white-Holding_a_staff_4: -8472998289572102843
+      witch_female_with_white-Holding_a_staff_5: 3434818775008186128
+      witch_female_with_white-Holding_a_staff_6: -6795347162963408870
+      witch_female_with_white-Holding_a_staff_7: -5602496540047916018
+      witch_female_with_white-Holding_a_staff_8: -5974066719397689359
+      witch_female_with_white-Holding_a_staff_9: -327574342392064563
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

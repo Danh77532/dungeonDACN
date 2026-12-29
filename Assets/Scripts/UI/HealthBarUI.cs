@@ -9,9 +9,16 @@ public class HealthBarUI : MonoBehaviour
     [SerializeField] TMP_Text hpText; // Khong bat buoc, de trong cung chay binh thuong
 
     VitalGauge gauge;
+    internal bool IsPlayerBar => targetHealth && targetHealth.GetComponent<PlayerMovement>();
     void Awake()
     {
-        if (!RealmMap.UsesHero(gameObject.scene) || !fillImage) return;
+        if (IsPlayerBar)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+        if (!fillImage || (gameObject.scene.path != "Assets/Scenes/Level_01_GOTY.unity" &&
+            gameObject.scene.name != MainMenuManager.Tower)) return;
         if (TryGetComponent<Image>(out var background)) background.enabled = false;
         fillImage.enabled = false;
         var go = new GameObject("Khung sinh luc",typeof(RectTransform),typeof(CanvasRenderer));

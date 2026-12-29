@@ -33,9 +33,13 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDamaged(DamageInfo info)
     {
-        Debug.Log($"Player còn {_health.Current}/{_health.Max} máu");
         movement.Stun(stunTime);
-        _rb.linearVelocity = info.Knockback; // Unity 2022: dùng velocity
+        _rb.linearVelocity = info.Knockback;
+        if (GameFeelManager.Instance != null)
+        {
+            GameFeelManager.Instance.DoHitstop(0.05f);
+            GameFeelManager.Instance.DoCameraShake(0.35f);
+        }
         StartCoroutine(Blink(_health.InvincibleTime));
     }
 
@@ -52,8 +56,6 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDied()
     {
-        if (!RealmSession.Instance) GameManager.Instance?.GameOver();
-        Debug.Log("Player đã chết");
         StopAllCoroutines();
         sprite.enabled = true;
         sprite.color = Color.gray;

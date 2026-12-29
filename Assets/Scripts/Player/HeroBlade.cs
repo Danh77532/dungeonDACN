@@ -7,8 +7,10 @@ public sealed class HeroBlade : MonoBehaviour
     static readonly Color Gold = new Color32(255,186,48,255);
     static readonly Color Blue = new Color32(28,99,224,255);
     [SerializeField] LineRenderer[] arcs = new LineRenderer[3], sparks = new LineRenderer[10], tails = new LineRenderer[3];
-    LineRenderer scarf, hem;
-    SpriteRenderer hero, armor;
+    [SerializeField] LineRenderer scarf, hem;
+    SpriteRenderer hero;
+    [SerializeField] SpriteRenderer armor;
+    internal DungeonDACN.Networking.RemotePlayerAvatar Remote { get; set; }
     PlayerMovement motor;
     Sprite badge;
     Material ink;
@@ -23,6 +25,12 @@ public sealed class HeroBlade : MonoBehaviour
     {
         hero = GetComponent<SpriteRenderer>();
         motor = GetComponent<PlayerMovement>();
+        // Ban sao mang da co cac hieu ung con cua nhan vat goc.
+        if (armor && scarf && hem)
+        {
+            last = transform.position;
+            return;
+        }
         armor = Part("Giap vai sao bang").AddComponent<SpriteRenderer>();
         ink = armor.sharedMaterial;
         armor.sortingLayerID = hero.sortingLayerID;
@@ -111,7 +119,7 @@ public sealed class HeroBlade : MonoBehaviour
     void LateUpdate()
     {
         Vector3 pos = transform.position;
-        bool moving = motor.IsDashing;
+        bool moving = Remote ? Remote.Dashing : motor.IsDashing;
         if (moving && !sliding)
         {
             origin = last;
@@ -120,7 +128,7 @@ public sealed class HeroBlade : MonoBehaviour
         if (moving) dash = Time.time;
         sliding = moving;
         last = pos;
-        Dress(pos,motor.FacingDirection);
+        Dress(pos,Remote ? Remote.Facing : motor.FacingDirection);
         Cut(pos);
         Burst();
         Rush(pos);
@@ -128,10 +136,10 @@ public sealed class HeroBlade : MonoBehaviour
 
     void Dress(Vector3 pos,int face)
     {
-        bool alive = motor.enabled && hero.enabled;
+        bool alive = (Remote ? !Remote.IsDead : motor.enabled) && hero.enabled;
         armor.enabled = scarf.enabled = hem.enabled = alive;
         if (!alive) return;
-        float pace = Mathf.Clamp01(Mathf.Abs(motor.Velocity.x)/8);
+        float pace = Mathf.Clamp01(Mathf.Abs(Remote ? Remote.SpeedX : motor.Velocity.x)/8);
         float bob = .04f*Mathf.Sin(Time.time*(5+pace*12));
         Vector3 shoulder = pos + new Vector3(-.13f*face,sliding ? -.22f : .17f+bob,0);
         armor.transform.position = shoulder;

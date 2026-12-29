@@ -4,6 +4,22 @@ using UnityEngine.InputSystem;
 
 public class PlayerInputReader : MonoBehaviour
 {
+    static int interactionFrame = -1;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetInteraction() => interactionFrame = -1;
+
+    internal static bool TryInteract(bool inHall = false)
+    {
+        if (interactionFrame == Time.frameCount || inHall != RestHall.Active ||
+            DungeonDACN.Inventory.GridInventoryUI.BlocksInput ||
+            DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
+            GameManager.Instance?.IsPausedOrEnded == true) return false;
+        bool pressed = Keyboard.current?.eKey.wasPressedThisFrame == true ||
+                       Gamepad.current?.buttonNorth.wasPressedThisFrame == true;
+        if (pressed) interactionFrame = Time.frameCount;
+        return pressed;
+    }
+
     public float Move { get; private set; }
     public event Action JumpPressed;
     public event Action JumpReleased;
@@ -58,6 +74,9 @@ public class PlayerInputReader : MonoBehaviour
         _interact.performed -= OnInteractPerformed;
         _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable(); _interact.Disable();
     }
+    void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
+    int attackFrame = -1;
+    void OnAttackPerformed(InputAction.CallbackContext _) => RequestAttack();
 
     void OnJumpPerformed(InputAction.CallbackContext _)
     {
@@ -83,6 +102,6 @@ public class PlayerInputReader : MonoBehaviour
         Move = _move.ReadValue<float>();
         // Nhan phim J ca khi thiet bi tro choi dang chiem quyen dieu khien hanh dong.
         if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame &&
-            RealmMap.UsesHero(gameObject.scene)) RequestAttack();
+            (gameObject.scene.name == "Level_01_GOTY" || gameObject.scene.name == MainMenuManager.Tower)) RequestAttack();
     }
 }

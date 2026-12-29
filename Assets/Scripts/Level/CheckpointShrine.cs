@@ -24,6 +24,13 @@ public class CheckpointShrine : MonoBehaviour
     [SerializeField] float activeIntensity = 2.3f;
     [SerializeField] float activeOuterRadius = 4.5f;
 
+    const string PrefHasSave = "HallsV1_HasSave";
+    const string PrefSceneName = "HallsV1_SaveSceneName";
+    const string PrefSceneIndex = "HallsV1_SaveSceneIndex";
+    const string PrefPosX = "HallsV1_SavePosX";
+    const string PrefPosY = "HallsV1_SavePosY";
+    const string PrefPosZ = "HallsV1_SavePosZ";
+
     static bool _hasCheckpoint;
     static int _savedSceneIndex = -1;
     static Vector3 _savedPosition;
@@ -42,6 +49,33 @@ public class CheckpointShrine : MonoBehaviour
         _currentActiveShrine = null;
     }
 
+    public static bool HasSavedGame() => PlayerPrefs.GetInt(PrefHasSave, 0) == 1;
+
+    public static bool TryLoadSavedGame(out string sceneName, out int buildIndex, out Vector3 position)
+    {
+        if (!HasSavedGame())
+        {
+            sceneName = string.Empty;
+            buildIndex = -1;
+            position = Vector3.zero;
+            return false;
+        }
+
+        sceneName = PlayerPrefs.GetString(PrefSceneName, string.Empty);
+        buildIndex = PlayerPrefs.GetInt(PrefSceneIndex, -1);
+        position = new Vector3(
+            PlayerPrefs.GetFloat(PrefPosX, 0f),
+            PlayerPrefs.GetFloat(PrefPosY, 0f),
+            PlayerPrefs.GetFloat(PrefPosZ, 0f));
+
+        if (sceneName == SceneManager.GetActiveScene().name)
+            buildIndex = SceneManager.GetActiveScene().buildIndex;
+        _hasCheckpoint = true;
+        _savedSceneIndex = buildIndex;
+        _savedPosition = position;
+        return true;
+    }
+
     public static bool TryGetRespawnPoint(int sceneBuildIndex, out Vector3 position)
     {
         if (_hasCheckpoint && _savedSceneIndex == sceneBuildIndex)
@@ -53,7 +87,28 @@ public class CheckpointShrine : MonoBehaviour
         return false;
     }
 
-    public static void ClearCheckpoint() => ResetStaticCheckpoint();
+    internal static void ForgetSpawn()=>ResetStaticCheckpoint();
+
+    internal static void SaveRoom(Vector3 position)
+    {
+        var scene=SceneManager.GetActiveScene();
+        _hasCheckpoint=true;
+        _savedSceneIndex=scene.buildIndex;
+        _savedPosition=position;
+        WriteCheckpoint(scene.name);
+    }
+
+    public static void ClearCheckpoint()
+    {
+        ResetStaticCheckpoint();
+        PlayerPrefs.DeleteKey(PrefHasSave);
+        PlayerPrefs.DeleteKey(PrefSceneName);
+        PlayerPrefs.DeleteKey(PrefSceneIndex);
+        PlayerPrefs.DeleteKey(PrefPosX);
+        PlayerPrefs.DeleteKey(PrefPosY);
+        PlayerPrefs.DeleteKey(PrefPosZ);
+        PlayerPrefs.Save();
+    }
 
     void Reset()
     {
@@ -97,7 +152,7 @@ public class CheckpointShrine : MonoBehaviour
     {
         if (!_playerInRange) return;
 
-        if (IsInteractPressed())
+        if (PlayerInputReader.TryInteract())
             ActivateShrine(_cachedPlayerHealth);
     }
 
@@ -140,13 +195,25 @@ public class CheckpointShrine : MonoBehaviour
         _savedSceneIndex = SceneManager.GetActiveScene().buildIndex;
         _savedPosition = transform.position + spawnOffset;
 
+        DungeonRun.Current?.SaveProgress();
+        WriteCheckpoint(SceneManager.GetActiveScene().name);
+
         if (playerHealth != null)
             playerHealth.Heal(playerHealth.Max);
 
         ApplyVisualState(true, true);
+        if(promptUI) promptUI.SetActive(false);
+    }
 
-        if (promptUI != null)
-            promptUI.SetActive(false);
+    static void WriteCheckpoint(string sceneName)
+    {
+        PlayerPrefs.SetInt(PrefHasSave, 1);
+        PlayerPrefs.SetString(PrefSceneName, sceneName);
+        PlayerPrefs.SetInt(PrefSceneIndex, _savedSceneIndex);
+        PlayerPrefs.SetFloat(PrefPosX, _savedPosition.x);
+        PlayerPrefs.SetFloat(PrefPosY, _savedPosition.y);
+        PlayerPrefs.SetFloat(PrefPosZ, _savedPosition.z);
+        PlayerPrefs.Save();
 
         if (GameFeelManager.Instance != null)
             GameFeelManager.Instance.DoCameraShake(0.14f);
@@ -181,16 +248,8 @@ public class CheckpointShrine : MonoBehaviour
 
     bool IsPlayer(Collider2D other)
     {
-        if (other == null) return false;
+        if (other == null || other.GetComponentInParent<DungeonDACN.Networking.RemotePlayerAvatar>()) return false;
         return playerLayer.value == 0 || (playerLayer.value & (1 << other.gameObject.layer)) != 0;
     }
 
-    static bool IsInteractPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.E);
-#endif
-    }
 }

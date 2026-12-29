@@ -14,6 +14,21 @@ public class FloatingDamageText : MonoBehaviour
     Color _color;
     float _elapsed;
 
+    internal static void Spawn(Vector3 pos, int amount, bool strong)
+    {
+        if (!TMP_Settings.defaultFontAsset) return;
+        var go = new GameObject("Sat thuong");
+        go.transform.position = pos;
+        var tmp = go.AddComponent<TextMeshPro>();
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontSize = strong ? 6 : 4.5f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.sortingOrder = 150;
+        var popup = go.AddComponent<FloatingDamageText>();
+        popup.label = tmp;
+        popup.Show(amount,strong);
+    }
+
     public void Show(int amount, bool strong)
     {
         if (label == null) label = GetComponentInChildren<TMP_Text>(true);
