@@ -14,7 +14,13 @@ internal sealed partial class RealmArt
     {
         foreach(var (a,b,y,deck) in map.spans)
         {
-            if(!deck)continue;
+            if(deck && !capture) Rails(a,b,y);
+        }
+        Stations();
+    }
+
+    void Rails(int a,int b,int y)
+    {
             int l=a*16,r=b*16,v=y*16;
             if(id==0 || id==3)
             {
@@ -51,8 +57,10 @@ internal sealed partial class RealmArt
                         Dot(l+j,v-h-7,C(accent,-36));
                     }
             }
-        }
+    }
 
+    void Stations()
+    {
         // A roofed rest station with map-specific lamps, an anvil and supplies.
         foreach(int x in new[]{73*P,134*P})
         {
@@ -78,6 +86,7 @@ internal sealed partial class RealmArt
             Box(x-2,43,5,17,C(0x8bfffd));Box(x-8,49,17,5,C(0x8bfffd));
             Light(x,51,0x56e4ff,1.8f);
             for(int i=0;i<3;i++) Crate(x-58+i%2*14,i/2*14);
+            CutPiece("Station",x/P,0);
         }
     }
 
@@ -180,6 +189,7 @@ internal sealed partial class RealmArt
             }
             Box(x-38,102,76,11,C(0x251726)); Box(x-38,111,76,2,C(0xca9049));
             Ring(x,107,11,0xffcf72,2,4);
+            CutPiece("Gate",gx,0);
         }
         // Small waystones mark approach to each lock. Arrows are drawn in pixels.
         foreach(int a in new[]{1,46,81,131})
@@ -189,12 +199,14 @@ internal sealed partial class RealmArt
             Box(x-10,15,21,13,C(0x2d1a29)); Box(x-9,16,19,11,C(0x69372d));
             Box(x-9,26,19,2,C(0xc88346)); Box(x-6,21,12,2,C(0xffdc76));
             Line(x+2,18,x+6,22,C(0xffdc76),2); Line(x+2,25,x+6,21,C(0xffdc76),2);
+            CutPiece("Sign",a,0);
         }
         foreach(var p in map.seals)
         {
             int x=RoundToInt(p.x*16),y=RoundToInt((p.y-1.2f)*16);
             Box(x-11,y,23,3,C(0x4e2945)); Box(x-8,y+3,17,3,C(0xb05d30));
             Box(x-8,y+5,17,1,C(0xffcf56));
+            CutPiece("Seal",RoundToInt(p.x),RoundToInt(p.y-1.2f));
         }
     }
 
@@ -219,14 +231,15 @@ internal sealed partial class RealmArt
         });
         for(int i=0;i<4;i++)
         {
-            float gx=i%2==0?Gates[i/2]:Ends[i/2];
-            wards[i]=Show("Cửa phong ấn",lockSprite,gx,12,4);
+            float gx=map.doorX[i];
+            wards[i]=Show("Cửa phong ấn",lockSprite,gx,baked ? baked.gates[i].transform.position.y+12 : 12,4);
             var p=map.seals[i];
             sigils[i]=Show("Ấn mặt trời",diamond,p.x,p.y,4);
             auras[i]=Show("Quầng ấn",bloom,p.x,p.y,3);
             auras[i].color=C(0xffa923);
         }
-        foreach(int x in new[]{47,49,67,69,137,139,161,163})
+        foreach(float gate in map.doorX)
+        foreach(float x in new[]{gate-1,gate+1})
         {
             var flag=Show("Cờ hiệu",cloth,x,4.9f,-3);
             flags.Add((flag,x));

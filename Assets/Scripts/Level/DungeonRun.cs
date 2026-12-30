@@ -23,7 +23,11 @@ public sealed class DungeonRun : MonoBehaviour
         new[]{0,1,2,3,4,5,6,6,5,4,3,2,1},
         new[]{0,0,1,2,2,1,0,0,1,2,2,1,0}
     };
-    internal static int Elevation(int x)=>Heights[Floor][Mathf.Clamp(x/10,0,12)];
+    internal static int Elevation(int floor,int x)=>Heights[floor][Mathf.Clamp(x/10,0,12)];
+    internal static int Elevation(int x)=>Elevation(Floor,x);
+    internal static readonly int[] Posts={15,25,45,55,65,85,95,104,108,115,104,108,115,104,108,115};
+    internal static bool Ranged(int floor,int slot)=>slot<7 ? slot!=4 && (slot+floor)%3==2 : slot==12;
+    BakedFloor baked;
     internal readonly List<Health> guards=new();
     internal BossAI lord;
     internal LevelPortal exit;
@@ -72,6 +76,19 @@ public sealed class DungeonRun : MonoBehaviour
     {
         var root=scene.GetRootGameObjects().FirstOrDefault(o=>o.name=="GOTY_5_Zones");
         if(!root || !root.TryGetComponent<DungeonScenery>(out var art)) return false;
+        var floors=root.GetComponentsInChildren<BakedFloor>(true);
+        var selected=floors.FirstOrDefault(f=>f.index==Floor);
+        if(floors.Length>0)
+        {
+            if(!selected || !selected.Valid)
+            {
+                Debug.LogError("Du lieu tang khong day du. Kiem tra Bake Map.",root);
+                return true;
+            }
+            foreach(var f in floors) f.gameObject.SetActive(f==selected);
+            art.ground=selected.ground;
+            art.wood=selected.wood;
+        }
         var gate=root.GetComponentInChildren<LevelPortal>(true);
         var shrine=root.GetComponentInChildren<CheckpointShrine>(true);
         var chest=root.GetComponentInChildren<Chest>(true);
@@ -79,13 +96,14 @@ public sealed class DungeonRun : MonoBehaviour
         if (!player || !player.TryGetComponent(out PlayerInventory inventory) ||
             !player.TryGetComponent<Health>(out _) || !player.TryGetComponent<PlayerInputReader>(out _) ||
             !boss || !boss.TryGetComponent<Health>(out _) || !sword || !bow ||
-            !art.ground.HasTile(new Vector3Int(4,-1,0)))
+            !selected && !art.ground.HasTile(new Vector3Int(4,-1,0)))
         {
             Debug.LogError("Khong the tao tang. Kiem tra Player, Boss va san gach.");
             return false;
         }
         Current=root.AddComponent<DungeonRun>();
         var run=Current;
+        run.baked=selected;
         run.hero=player;
         run.bag=inventory;
         run.bag.AddCoins(gold); run.bag.AddKey(keys);
@@ -97,26 +115,25 @@ public sealed class DungeonRun : MonoBehaviour
         gate.enabled=false;
         gate.gameObject.SetActive(false);
         gate.transform.SetParent(root.transform,true);
-        gate.transform.position=new Vector3(155,1.5f);
+        gate.transform.position=selected ? selected.exit.position : new Vector3(155,1.5f);
         boss.gameObject.SetActive(false);
         boss.transform.SetParent(root.transform,true);
-        boss.transform.position=new Vector3(141,1);
+        boss.transform.position=selected ? selected.boss.position : new Vector3(141,1);
         boss.name=Lords[Floor];
-        run.Draw(art,sword,bow,shrine,chest);
+        if(!selected) DrawFloor(art.ground,art.wood,Floor,root.transform,shrine,chest);
+        run.BuildEncounters(sword,bow,player.GetComponent<Health>());
         run.hall=root.AddComponent<RestHall>();
         return true;
     }
 
-    void Draw(DungeonScenery art,EnemyAI sword,RangedEnemyAI bow,CheckpointShrine shrine,Chest chest)
+    internal static void DrawFloor(Tilemap rock,Tilemap deck,int floor,Transform parent,CheckpointShrine shrine,Chest chest)
     {
-        Tilemap rock=art.ground, deck=art.wood;
         var stone=rock.GetTile(new Vector3Int(4,-1,0));
         var fill=rock.GetTile(new Vector3Int(4,-2,0))??stone;
         var plank=deck.GetTile(new Vector3Int(10,2,0));
         if(!plank) plank=deck.GetTilesBlock(deck.cellBounds).FirstOrDefault(t=>t) ?? stone;
         rock.ClearAllTiles(); deck.ClearAllTiles();
-        var hp=hero.GetComponent<Health>();
-        var heights=Heights[Floor];
+        var heights=Heights[floor];
         void Ledge(int a,int b,int y)
         {
             for(int x=a;x<b;x++) deck.SetTile(new Vector3Int(x,y-1,0),plank);
@@ -124,13 +141,13 @@ public sealed class DungeonRun : MonoBehaviour
         void Copy(Component template,int x,float y)
         {
             if(!template) return;
-            var obj=Instantiate(template.gameObject,new Vector3(x,y),Quaternion.identity,transform);
+            var obj=Instantiate(template.gameObject,new Vector3(x,y),Quaternion.identity,parent);
             obj.SetActive(true);
         }
         for(int x=-2;x<162;x++)
         {
             int top=x<0 || x>=160 ? 22 : x>=130 ? 0 : heights[x/10];
-            bool bridge=Floor==1 && x>=30 && x<60;
+            bool bridge=floor==1 && x>=30 && x<60;
             if(bridge)
             {
                 Ledge(x,x+1,top);
@@ -143,22 +160,22 @@ public sealed class DungeonRun : MonoBehaviour
                 if(prev!=top && !bridge) Ledge(x-2,x+2,Mathf.Max(prev,top));
             }
         }
-        if(Floor==1)
+        if(floor==1)
         {
             Ledge(32,38,-4); Ledge(52,58,-4); Copy(chest,45,-5.4f);
         }
         for(int n=0;n<3;n++)
         {
-            int x=10+40*n+Floor%2*3;
+            int x=10+40*n+floor%2*3;
             int y=heights[x/10];
             Ledge(x,x+7,y+3);
             Ledge(x+5,x+15,y+6);
             Ledge(x+13,x+20,y+3);
-            if(Floor==3) { Ledge(x+12,x+21,y+9); Ledge(x+5,x+13,y+12); }
-            Copy(chest,x+10,y+(Floor==3?12:6)+.6f);
+            if(floor==3) { Ledge(x+12,x+21,y+9); Ledge(x+5,x+13,y+12); }
+            Copy(chest,x+10,y+(floor==3?12:6)+.6f);
         }
         foreach(int block in new[]{3,7,12}) Copy(shrine,block*10+2,heights[block]+.6f);
-        BuildEncounters(sword,bow,hp);
+
         foreach(var c in rock.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
         foreach(var c in deck.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
     }
@@ -178,13 +195,31 @@ public sealed class DungeonRun : MonoBehaviour
             stats.profile = boss;
         }
 
-        Health Place(int x, bool ranged, bool captain, WaveData wave = null)
+        Health Place(bool captain, WaveData wave = null)
         {
-            int bit = 1 << guards.Count;
-            if ((mask & bit) != 0) { guards.Add(null); return null; }
-            var pos = new Vector2(x, Elevation(x) + .55f);
-            var unit = NightGuard.Spawn(ranged ? bow.gameObject : sword.gameObject, transform,
-                pos, heroHp, bow.Ammunition, captain);
+            int slot=guards.Count;
+            int bit=1<<slot;
+            var unit=baked ? baked.guards[slot] : null;
+            if ((mask & bit)!=0 || (baked && !unit))
+            {
+                if(unit) unit.gameObject.SetActive(false);
+                guards.Add(null);
+                mask|=bit;
+                return null;
+            }
+            if(baked)
+            {
+                float center=unit.transform.position.x;
+                unit.gameObject.SetActive(true);
+                NightGuard.Assign(unit.gameObject,captain,center-2,center+2,heroHp,bow.Ammunition);
+            }
+            else
+            {
+                int x=Posts[slot];
+                var pos = new Vector2(x, Elevation(x) + .55f);
+                unit = NightGuard.Spawn(Ranged(Floor,slot) ? bow.gameObject : sword.gameObject, transform,
+                    pos, heroHp, bow.Ammunition, captain);
+            }
             guards.Add(unit);
             unit.Died += () => mask |= bit;
             if (!unit.TryGetComponent(out EnemyStatsApplier stats))
@@ -195,9 +230,7 @@ public sealed class DungeonRun : MonoBehaviour
             return unit;
         }
 
-        int[] posts = { 15,25,45,55,65,85,95 };
-        for (int i = 0; i < posts.Length; i++)
-            Place(posts[i], i != 4 && (i + Floor) % 3 == 2, i == 4);
+        for (int i=0;i<7;i++) Place(i==4);
 
         var rounds = new List<WaveData>();
         for (int i = 0; i < 3; i++)
@@ -207,34 +240,48 @@ public sealed class DungeonRun : MonoBehaviour
                 delayBeforeWave = i == 0 ? .7f : 2f
             };
             round.reserve = new[] {
-                Place(104, false, false, round),
-                Place(108, false, i == 2, round),
-                Place(115, i == 1, false, round)
+                Place(false,round), Place(i==2,round), Place(false,round)
             };
             rounds.Add(round);
         }
 
-        var area = new GameObject("Dau truong - " + Titles[Floor]);
-        area.transform.SetParent(transform, false);
-        area.transform.position = new Vector3(109, 6);
-        var trigger = area.AddComponent<BoxCollider2D>();
-        trigger.isTrigger = true;
-        trigger.size = new Vector2(18, 36);
-        arena = area.AddComponent<MultiWaveArena>();
-        var gate = GetComponentInChildren<LockedGate>(true);
-        var sprite = gate ? gate.GetComponentInChildren<SpriteRenderer>(true) : null;
-        var left = Barrier("Cua vao", 98, sprite);
-        var right = Barrier("Cua ra", 119, sprite);
+        BoxCollider2D trigger;
+        GameObject left,right;
+        if (baked)
+        {
+            trigger=baked.arena;
+            left=baked.leftDoor;
+            right=baked.rightDoor;
+        }
+        else
+        {
+            var gate=GetComponentInChildren<LockedGate>(true);
+            CreateArena(transform,Floor,gate,out trigger,out left,out right);
+        }
+        arena=trigger.gameObject.AddComponent<MultiWaveArena>();
         arena.Configure(this, rounds, left, right, (mask & 0xff80) == 0xff80,
             () => { if (bag) bag.AddCoins(10 + Floor * 2); });
     }
 
-    GameObject Barrier(string title, int x, SpriteRenderer source)
+    internal static void CreateArena(Transform parent,int floor,LockedGate gate,out BoxCollider2D trigger,out GameObject left,out GameObject right)
+    {
+        var area=new GameObject("Dau truong - "+Titles[floor]);
+        area.transform.SetParent(parent,false);
+        area.transform.position=new Vector3(109,6);
+        trigger=area.AddComponent<BoxCollider2D>();
+        trigger.isTrigger=true;
+        trigger.size=new Vector2(18,36);
+        var sprite=gate ? gate.GetComponentInChildren<SpriteRenderer>(true) : null;
+        left=Barrier(area.transform,floor,"Cua vao",98,sprite);
+        right=Barrier(area.transform,floor,"Cua ra",119,sprite);
+    }
+
+    static GameObject Barrier(Transform parent,int floor,string title, int x, SpriteRenderer source)
     {
         var door = new GameObject(title);
-        door.transform.SetParent(transform, false);
-        door.transform.position = new Vector3(x, Elevation(x) + 8);
-        door.layer = gameObject.layer;
+        door.transform.SetParent(parent, false);
+        door.transform.position = new Vector3(x, Elevation(floor,x) + 8);
+        door.layer = parent.gameObject.layer;
         door.AddComponent<BoxCollider2D>().size = new Vector2(.75f, 18f);
         // Dung lai hinh cua sat, khong gan logic tieu chia khoa.
         if (source && source.sprite)

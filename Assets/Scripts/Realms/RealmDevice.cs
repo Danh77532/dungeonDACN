@@ -6,7 +6,8 @@ using static UnityEngine.Mathf;
 internal sealed class RealmDevice
 {
     readonly Device type;
-    readonly int x,y,size;
+    readonly float x,y;
+    readonly int size;
     readonly SpriteRenderer plate, effect, halo;
     Rigidbody2D hero,platform;
     Health health;
@@ -14,7 +15,7 @@ internal sealed class RealmDevice
     float triggered=-20, nextHit;
     bool armed=true;
 
-    public RealmDevice(Device type,int x,int y,int size,SpriteRenderer plate,SpriteRenderer effect,SpriteRenderer halo)
+    public RealmDevice(Device type,float x,float y,int size,SpriteRenderer plate,SpriteRenderer effect,SpriteRenderer halo)
     {
         this.type=type; this.x=x; this.y=y; this.size=size;
         this.plate=plate; this.effect=effect; this.halo=halo;
@@ -99,7 +100,7 @@ internal sealed partial class RealmArt
         return SpriteOf(image,width,height);
     }
 
-    public RealmDevice Machine(Device type,int x,int y,int size)
+    public RealmDevice Machine(Device type,float x,float y,int size)
     {
         bool moving=type==Device.Ferry, crack=type==Device.Crumble;
         bool spring=type==Device.Spring, bolt=type==Device.Lightning;

@@ -15,7 +15,11 @@ internal sealed partial class RealmArt
     readonly List<Object> owned = new();
     readonly System.Random dice;
     Color32[] pixels;
-    readonly SpriteRenderer sky, middle, curtain, vortex, hint;
+    readonly SpriteRenderer vortex, hint;
+    readonly Transform sky, middle, curtain;
+    readonly Vector3 skyStart,middleStart,curtainStart;
+    readonly BakedRealm baked;
+    readonly bool capture;
     readonly List<SpriteRenderer> sparks = new(), lamps = new(), wheels = new();
     readonly Transform scenery;
     readonly List<(Transform line,int x,int y,int length)> streams = new();
@@ -51,7 +55,7 @@ internal sealed partial class RealmArt
         tex.filterMode=FilterMode.Point;
         tex.wrapMode=TextureWrapMode.Clamp;
         tex.SetPixels32(data);
-        tex.Apply(false,true);
+        tex.Apply(false,!capture);
         return Keep(Sprite.Create(tex,new Rect(0,0,w,h),center ? Vector2.one*.5f : Vector2.zero,P,0,SpriteMeshType.FullRect));
     }
 
@@ -139,12 +143,13 @@ internal sealed partial class RealmArt
         lamps.Add(sr);
     }
 
-    public RealmArt(Transform root,RealmLayout layout,Material material)
+    public RealmArt(Transform root,RealmLayout layout,Material material,BakedRealm baked=null,bool capture=false)
     {
         parent=root; map=layout; ink=material; id=map.id;
         dice=new System.Random(3953+id);
         accent=new[]{0x96ffca,0x61edff,0xff922c,0xffbe70,0xff4577}[id];
-        pixels=new Color32[W*H];
+        this.baked=baked;
+        this.capture=capture;
         var soft=new Color32[64*64];
         for(int i=0;i<soft.Length;i++)
         {
@@ -152,30 +157,54 @@ internal sealed partial class RealmArt
             soft[i]=C(0xffffff,0,(int)(240*d*d));
         }
         bloom=SpriteOf(soft,64,64);
-        Sky();
-        sky=Plane("Chân trời",-30);
-        scenery=Keep(new GameObject("Cảnh chuyển động")).transform;
-        scenery.SetParent(parent,false);
-        shimmer=SpriteOf(new[]{C(0xffffff),C(0xffffff),C(0xffffff),C(0xffffff)},1,4);
-        inMiddle=true;
-        Landmarks();
-        Monuments();
-        inMiddle=false;
-        middle=Plane("Tầng cảnh xa",-20);
-        Supports();
-        foreach(var (a,b,y,deck) in map.spans)
-            if (!deck) Cliff(a*P,b*P,y*P);
-        foreach(var (a,b,y,deck) in map.spans)
-            if (deck) Bridge(a*P,b*P,y*P);
-        DressRoute();
-        Portal(RealmLayout.Exit*P);
-        Plane("Địa hình",-6);
-        Foreground();
-        curtain=Plane("Tiền cảnh",20);
-        pixels=null;
+        if(baked)
+        {
+            sky=baked.sky;
+            middle=baked.middle;
+            curtain=baked.foreground;
+            scenery=middle;
+            lamps.AddRange(baked.lamps);
+            wheels.AddRange(baked.wheels);
+            foreach(var s in baked.streams)
+            {
+                if(!s.line) continue;
+                Vector3 p=s.line.localPosition;
+                streams.Add((s.line,RoundToInt(p.x*P),RoundToInt(p.y*P),s.length));
+            }
+        }
+        else
+        {
+            pixels=new Color32[W*H];
+            Sky();
+            sky=Plane("Chân trời",-30).transform;
+            scenery=Keep(new GameObject("Cảnh chuyển động")).transform;
+            scenery.SetParent(parent,false);
+            shimmer=SpriteOf(new[]{C(0xffffff),C(0xffffff),C(0xffffff),C(0xffffff)},1,4);
+            inMiddle=true;
+            Landmarks();
+            Monuments();
+            inMiddle=false;
+            middle=Plane("Tầng cảnh xa",-20).transform;
+            Supports();
+            foreach(var (a,b,y,deck) in map.spans)
+                if (!deck) { Cliff(a*P,b*P,y*P); CutPiece("Ground",a,y,b-a); }
+            foreach(var (a,b,y,deck) in map.spans)
+                if (deck) { Bridge(a*P,b*P,y*P); CutPiece("OneWay",a,y,b-a); }
+            DressRoute();
+            Portal(RealmLayout.Exit*P);
+            CutPiece("Exit",RealmLayout.Exit,0);
+            if(!capture) Plane("Địa hình",-6);
+            Foreground();
+            curtain=Plane("Tiền cảnh",20).transform;
+            pixels=null;
+        }
+        skyStart=sky.position;
+        middleStart=middle.position;
+        curtainStart=curtain.position;
+        if(capture) return;
         Symbols();
-        vortex=Show("Cổng dịch chuyển",PortalLight(),RealmLayout.Exit,2,-2);
-        hint=Show("Tương tác",Key(),RealmLayout.Exit,4.5f,10);
+        vortex=Show("Cổng dịch chuyển",PortalLight(),map.portal.x,map.portal.y+2,-2);
+        hint=Show("Tương tác",Key(),map.portal.x,map.portal.y+4.5f,10);
         var fleck=SpriteOf(new[]{C(0xffffff),C(0xffffff)},2,1);
         for(int i=0;i<90;i++)
         {
@@ -188,15 +217,21 @@ internal sealed partial class RealmArt
     public void Animate(Vector3 camera,float t,bool[] locked,bool open,int collected)
     {
         var offset=new Vector3(camera.x-11,camera.y-2);
-        var origin=new Vector3(-X/P,-Y/P);
-        sky.transform.position=origin+offset*.46f;
-        middle.transform.position=origin+offset*.16f;
-        scenery.position=offset*.16f;
+        if(baked && !Application.IsPlaying(parent.gameObject))
+        {
+            AnimateSymbols(0,locked,collected);
+            hint.enabled=vortex.enabled=false;
+            return;
+        }
+        sky.position=skyStart+offset*.46f;
+        middle.position=middleStart+offset*.16f;
+        if(!baked) scenery.position=offset*.16f;
         // Keep overhead branches and chains clear of the highest treasure paths.
-        curtain.transform.position=origin+new Vector3(-offset.x*.18f,offset.y*.94f);
+        curtain.position=curtainStart+new Vector3(-offset.x*.18f,offset.y*.94f);
         for(int i=0;i<streams.Count;i++)
         {
             var (line,x,y,length)=streams[i];
+            if(!line) continue;
             float v=Repeat(i*73+t*(id==2 ? 39 : 76),length);
             line.localPosition=new Vector3(x/16f,(y+length-v)/16f);
         }
@@ -204,13 +239,14 @@ internal sealed partial class RealmArt
         vortex.enabled=hint.enabled=open;
         if(open)
         {
-            hint.transform.position=new Vector3(RealmLayout.Exit,4.6f+.13f*Sin(t*4));
+            hint.transform.position=new Vector3(map.portal.x,map.portal.y+4.6f+.13f*Sin(t*4));
             vortex.transform.localScale=new Vector3(1+.08f*Sin(t*4),1,1);
         }
         for(int i=0;i<wheels.Count;i++)
-            wheels[i].transform.rotation=Quaternion.Euler(0,0,t*(i%2==0 ? 11 : -16));
+            if(wheels[i]) wheels[i].transform.rotation=Quaternion.Euler(0,0,t*(i%2==0 ? 11 : -16));
         for(int i=0;i<lamps.Count;i++)
         {
+            if(!lamps[i]) continue;
             Color c=lamps[i].color;
             c.a=.5f+.28f*PerlinNoise(i+.35f,t*5)+.09f*Sin(t*3+i);
             lamps[i].color=c;
