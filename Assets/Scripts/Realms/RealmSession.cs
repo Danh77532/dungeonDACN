@@ -36,7 +36,7 @@ public class RealmSession : MonoBehaviour
         // The existing branch C manager resumes control outside the map campaign.
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.StartGame();
+            GameManager.Instance.ResumeGame();
             GameManager.Instance.enabled = false;
         }
 

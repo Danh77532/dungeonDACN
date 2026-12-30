@@ -74,9 +74,6 @@ public class PlayerInputReader : MonoBehaviour
         _interact.performed -= OnInteractPerformed;
         _move.Disable(); _jump.Disable(); _attack.Disable(); _dash.Disable(); _interact.Disable();
     }
-    void OnJumpCanceled(InputAction.CallbackContext _) => JumpReleased?.Invoke();
-    int attackFrame = -1;
-    void OnAttackPerformed(InputAction.CallbackContext _) => RequestAttack();
 
     void OnJumpPerformed(InputAction.CallbackContext _)
     {

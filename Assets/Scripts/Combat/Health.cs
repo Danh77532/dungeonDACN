@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class Health : MonoBehaviour, IDamageable
 {
+    [SerializeField] PlayerStats playerStats;
     [SerializeField] int maxHealth = 100;
     [SerializeField] float invincibleTime = 0f; // 0 = khong co i-frame
 
@@ -64,27 +65,6 @@ public class Health : MonoBehaviour, IDamageable
         maxHealth = Mathf.Max(1, newMax);
         Current = refillHealth ? maxHealth : Mathf.Clamp(Current, 0, maxHealth);
         if (previousMax != maxHealth || previousHealth != Current)
-            Changed?.Invoke(Current, maxHealth);
-    }
-
-    internal void SetEncounterHealth(int amount)
-    {
-        Current = maxHealth = Mathf.Max(1, amount);
-    }
-
-    public void SetInvincible(float duration)
-    {
-        float until = Time.time + duration;
-        if (until > _invincibleUntil)
-            _invincibleUntil = until;
-    }
-
-    public void Heal(int amount)
-    {
-        if (amount <= 0 || Current <= 0) return;
-        int prev = Current;
-        Current = Mathf.Min(maxHealth, Current + amount);
-        if (Current != prev)
             Changed?.Invoke(Current, maxHealth);
     }
 
