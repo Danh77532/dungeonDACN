@@ -21,6 +21,7 @@ public sealed class RealmMap : MonoBehaviour
     Health hero;
     Rigidbody2D body;
     readonly List<Health> guardians=new();
+    readonly List<CreatureEnemy> placed=new();
     readonly List<RealmDevice> machines=new();
     readonly BoxCollider2D[] gates=new BoxCollider2D[4];
     readonly bool[] closed=new bool[4];
@@ -93,6 +94,22 @@ public sealed class RealmMap : MonoBehaviour
     void Start()
     {
         if(!Application.IsPlaying(gameObject) || map==null) return;
+        // Include prefabs dropped at the scene root as well as under the terrain.
+        placed.Clear();
+        foreach(var unit in FindObjectsByType<CreatureEnemy>())
+        {
+            if(!unit.joinArena || !unit.isActiveAndEnabled || unit.gameObject.scene!=gameObject.scene) continue;
+            float x=unit.transform.position.x;
+            for(int i=0;i<2;i++)
+            {
+                if(x<=Gates[i] || x>=Ends[i]) continue;
+                unit.room=i;
+                unit.round=Mathf.Clamp(unit.wave,1,WaveCount(map.id,i));
+                placed.Add(unit);
+                unit.gameObject.SetActive(false);
+                break;
+            }
+        }
         minimap=RealmMinimap.Create(map,player.transform,transform.Find("Canvas"));
         player.GetComponent<PlayerInputReader>().InteractPressed+=EnterPortal;
         if(map.id==4)
@@ -170,13 +187,22 @@ public sealed class RealmMap : MonoBehaviour
         }
     }
 
-    int Waves => fight==1 && map.id==4 ? 1 : 1+(map.id+fight>=2 ? 1 : 0)+(map.id==3 && fight==1 ? 1 : 0);
+    internal static int WaveCount(int id,int wing) =>
+        wing==1 && id==4 ? 1 : 1+(id+wing>=2 ? 1 : 0)+(id==3 && wing==1 ? 1 : 0);
+    int Waves => WaveCount(map.id,fight);
     void SpawnWave()
     {
         guardians.Clear();
         nextWave=0;
         wave++;
         int a=Gates[fight],b=Ends[fight];
+        foreach(var unit in placed)
+        {
+            if(!unit || unit.room!=fight || unit.round!=wave)continue;
+            unit.gameObject.SetActive(true);
+            guardians.Add(unit.GetComponent<Health>());
+            art.Burst(unit.transform.position);
+        }
         if(fight==1 && map.id==4)
         {
             boss.gameObject.SetActive(true);
