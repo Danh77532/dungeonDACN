@@ -68,6 +68,14 @@ public class Health : MonoBehaviour, IDamageable
             Changed?.Invoke(Current, maxHealth);
     }
 
+    // Nap chi so khi doi canh, khong kich hoat don danh hoac hoi mau gia.
+    internal void RestoreVitals(int current, int maximum)
+    {
+        maxHealth = Mathf.Max(1, maximum);
+        Current = Mathf.Clamp(current, 1, maxHealth);
+        Changed?.Invoke(Current, maxHealth);
+    }
+
     public void TakeDamage(DamageInfo info)
     {
         if (Current <= 0) return;

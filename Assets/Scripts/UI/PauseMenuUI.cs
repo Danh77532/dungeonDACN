@@ -290,7 +290,8 @@ namespace DungeonDACN.UI
             if (GameManager.Instance != null)
                 GameManager.Instance.ResumeGame();
 
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Tower)
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (scene == MainMenuManager.Tower || scene == HubProgressionManager.Room)
                 MainMenuManager.ReturnToMenu();
             else if (MainMenuUI.Instance != null)
                 MainMenuUI.Instance.ShowMenu();

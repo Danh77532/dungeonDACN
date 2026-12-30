@@ -88,7 +88,7 @@ public class RealmSession : MonoBehaviour
 
     void Update()
     {
-        if (_isEnded) return;
+        if (_isEnded || DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
 
         // Bao hiem neu Player roi khoi gioi han ban do
         if (playerHealth != null && playerHealth.Current > 0 &&

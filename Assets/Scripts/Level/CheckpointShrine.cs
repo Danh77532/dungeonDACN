@@ -70,6 +70,16 @@ public class CheckpointShrine : MonoBehaviour
 
         if (sceneName == SceneManager.GetActiveScene().name)
             buildIndex = SceneManager.GetActiveScene().buildIndex;
+        else if (!string.IsNullOrEmpty(sceneName))
+        {
+            // Thu tu trong Build Profiles co the da thay doi sau khi them phong nghi.
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                if (System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)) == sceneName)
+                {
+                    buildIndex = i;
+                    break;
+                }
+        }
         _hasCheckpoint = true;
         _savedSceneIndex = buildIndex;
         _savedPosition = position;
@@ -196,6 +206,7 @@ public class CheckpointShrine : MonoBehaviour
         _savedPosition = transform.position + spawnOffset;
 
         DungeonRun.Current?.SaveProgress();
+        if (HubProgressionManager.Instance) HubProgressionManager.Instance.SaveMapCheckpoint(playerHealth);
         WriteCheckpoint(SceneManager.GetActiveScene().name);
 
         if (playerHealth != null)

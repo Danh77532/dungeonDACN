@@ -146,7 +146,8 @@ namespace DungeonDACN.Inventory
             var kb=Keyboard.current;
             if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true ||
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Story) return;
-            if(!IsOpen && GameManager.Instance && GameManager.Instance.IsPausedOrEnded) return;
+            if(!IsOpen && ((GameManager.Instance && GameManager.Instance.IsPausedOrEnded) ||
+                (RealmSession.Instance && RealmSession.Instance.IsPausedOrEnded))) return;
             if(GameSettings.WasPressedThisFrame(GameSettings.Inventory)) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             if(IsOpen && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
@@ -188,8 +189,12 @@ namespace DungeonDACN.Inventory
             }
         }
 
+        static bool InRestRoom => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HubProgressionManager.Room;
+
         void DropPendingItems()
         {
+            // Vat pham cho xep trong phong nghi phai di theo nguoi choi qua cong.
+            if (InRestRoom) return;
             var grid=GridInventoryManager.Instance;
             if(!grid) return;
             var pending=grid.ExtractPendingItems();
@@ -321,7 +326,7 @@ namespace DungeonDACN.Inventory
             if(Button(new Rect(957,26,73,37),"Đóng",Muted)){SetOpen(false);return;}
             foreach(var item in grid.AllItems) if(!item.IsInBag) stash.Add(item);
             Label(new Rect(32,84,250,42),$"Chờ xếp   /   {stash.Count}",22,Paper,true);
-            Label(new Rect(283,85,222,42),"Đóng sẽ rơi xuống đất",16,Muted);
+            Label(new Rect(283,85,222,42),InRestRoom ? "Giữ đồ khi đóng túi" : "Đóng sẽ rơi xuống đất",16,Muted);
             var box=new Rect(30,135,475,240);
             Frame(box,Edge,Panel);
             scroll=GUI.BeginScrollView(new Rect(34,139,467,232),scroll,new Rect(0,0,440,Mathf.Max(232,stash.Count*58)));

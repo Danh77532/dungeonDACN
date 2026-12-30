@@ -17,6 +17,10 @@ public class LevelPortal : MonoBehaviour
     [SerializeField] bool finishLevel;
     [SerializeField] Health guardian;
 
+    [Header("Ve phong nghi sau khi hoan thanh ban do")]
+    [SerializeField] bool returnToRestRoom = false;
+    [SerializeField, Range(1, 5)] int currentMapIndex = 1;
+
     bool _playerInside;
     bool _loading;
 
@@ -96,6 +100,14 @@ public class LevelPortal : MonoBehaviour
     public void EnterPortal()
     {
         if (_loading || !isActiveAndEnabled || guardian != null) return;
+        if (returnToRestRoom)
+        {
+            var hub = HubProgressionManager.Ensure();
+            hub.CompleteMapAndReturnToRestRoom(currentMapIndex);
+            _loading = hub.Loading;
+            if (_loading && promptUI) promptUI.SetActive(false);
+            return;
+        }
         if (finishLevel)
         {
             if (GameManager.Instance == null) return;

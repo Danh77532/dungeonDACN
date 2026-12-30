@@ -20,7 +20,15 @@ public sealed class RestHall : MonoBehaviour
     readonly List<Canvas> hidden=new();
     internal int ClosedFrame {get;private set;}=-1;
     int opened;
-    int Price=>15+Power*10;
+    internal static int Price => 15 + Power * 10;
+
+    internal static string UpgradeStaff(PlayerInventory wallet)
+    {
+        if (Power >= 10) return "Trượng đã đạt cấp tối đa";
+        if (!wallet || !wallet.SpendCoins(Price)) return "Không đủ vàng";
+        Power++;
+        return "Đã nâng trượng   +3 sát thương";
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetState(){ Active=false; Power=0; }
@@ -97,9 +105,7 @@ public sealed class RestHall : MonoBehaviour
                 else Notify("Chủ phòng điều khiển cổng trở lại");
                 break;
             case 1:
-                if(Power>=10) Notify("Trượng đã đạt cấp tối đa");
-                else if(bag.SpendCoins(Price)){ Power++; Notify("Đã nâng trượng   +3 sát thương"); }
-                else Notify("Không đủ vàng");
+                Notify(UpgradeStaff(bag));
                 break;
             case 2: Save(); break;
             case 3:

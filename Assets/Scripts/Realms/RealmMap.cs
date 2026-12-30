@@ -93,6 +93,8 @@ public sealed class RealmMap : MonoBehaviour
     void Start()
     {
         if(!Application.IsPlaying(gameObject) || map==null) return;
+        if (Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
+            HubProgressionManager.Ensure();
         minimap=RealmMinimap.Create(map,player.transform,transform.Find("Canvas"));
         player.GetComponent<PlayerInputReader>().InteractPressed+=EnterPortal;
         if(map.id==4)
@@ -280,6 +282,20 @@ public sealed class RealmMap : MonoBehaviour
         if(!cleared[1] || loading || Time.timeScale==0 || !hero || hero.Current<=0) return;
         var p=player.transform.position;
         if(Mathf.Abs(p.x-Exit)>1.5f || p.y>3) return;
+        // Giu dieu kien ha het quai va Boss cua tung ban do.
+        if (HubProgressionManager.Instance || Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
+        {
+            var hub = HubProgressionManager.Ensure();
+            hub.CompleteMapAndReturnToRestRoom(map.id + 1);
+            loading = hub.Loading;
+            if (loading) savedScene = destination = -1;
+            return;
+        }
+        if (map.id < 4 && !Application.CanStreamedLevelBeLoaded(Scenes[map.id + 1]))
+        {
+            Debug.LogError($"Can them RestRoom hoac {Scenes[map.id + 1]} vao Build Profiles.");
+            return;
+        }
         loading=true;
         CheckpointShrine.ClearCheckpoint();
         if(map.id==4)
