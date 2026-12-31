@@ -164,7 +164,11 @@ public class GameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (DungeonDACN.UI.PauseMenuUI.Instance != null)
             DungeonDACN.UI.PauseMenuUI.Instance.SetVisible(false);
-        if (gameOverPanel != null) gameOverPanel.SetActive(true);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (DungeonDACN.UI.GameOverUI.Instance != null)
+            DungeonDACN.UI.GameOverUI.Instance.Show();
+        else if (gameOverPanel != null)
+            gameOverPanel.SetActive(true);
     }
 
     public void TriggerVictory()

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_075
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_075
+  itemName: "R\xECu Chi\u1EBFn L\xF4i \u0110i\u1EC7n"
+  description: "R\xECu Chi\u1EBFn t\xEDch t\u1EE5 d\xF2ng \u0111i\u1EC7n m\u1EA1nh s\u1EB5n s\xE0ng ph\xF3ng tia s\xE9t."
+  tier: 2
+  tags:
+  - Weapon
+  - Lightning
+  dropWeight: 15
+  effectCode: DMG:+16
+  iconName: item_075
+  icon: {fileID: -9138241041967520643, guid: 651d6a32f4c24204f809631b8c881ec7, type: 3}

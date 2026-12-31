@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_095
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_095
+  itemName: "\u0110o\u1EA3n \u0110ao V\u1EF1c Th\u1EB3m"
+  description: "\u0110o\u1EA3n \u0110ao v\u1ECDng ti\u1EBFng g\u1ECDi t\u1EEB v\u1EF1c th\u1EB3m, gia t\u0103ng s\u1EE9c ch\u1ED1ng ch\u1ECBu."
+  tier: 2
+  tags:
+  - Weapon
+  - Void
+  dropWeight: 15
+  effectCode: DMG:+9
+  iconName: item_095
+  icon: {fileID: -3595317928610282409, guid: 6496c7127c200f645b6bb625fda02d74, type: 3}

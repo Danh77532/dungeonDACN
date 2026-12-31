@@ -25,7 +25,7 @@ namespace DungeonDACN.UI
 
         enum MenuPage { Main, Option, Coop }
 
-        public bool IsOpen { get; private set; } = true;
+        public bool IsOpen { get; private set; }
 
         [Header("Nen & Font (co the de trong de tu nap tu Resources)")]
         [SerializeField] Texture2D backgroundTexture;
@@ -91,13 +91,9 @@ namespace DungeonDACN.UI
 
         MainMenuManager _modes;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void AutoBootstrap()
-        {
-            if (Instance != null) return;
-            var go = new GameObject("MainMenuUI");
-            go.AddComponent<MainMenuUI>();
-        }
+        // MainMenuUI now lives inside the dedicated Assets/Scenes/MainMenu.unity scene
+        // instead of auto-spawning on top of every scene when pressing Play.
+        public const string MenuSceneName = "MainMenu";
 
         void Awake()
         {
@@ -118,7 +114,10 @@ namespace DungeonDACN.UI
 
             SceneManager.sceneLoaded += OnSceneLoaded;
 
-            ShowMenu();
+            if (SceneManager.GetActiveScene().name == MenuSceneName)
+                ShowMenu();
+            else
+                HideMenuAndStartGame();
         }
 
         // Ca menu va bo quan ly mang deu khoi tao sau khi nap scene.

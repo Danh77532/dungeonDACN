@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_053
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_053
+  itemName: "\u0110o\u1EA3n \u0110ao Tinh Linh"
+  description: "\u0110o\u1EA3n \u0110ao ban ph\u01B0\u1EDBc b\u1EDFi tinh linh, gi\xFAp c\u01A1 th\u1EC3 linh ho\u1EA1t h\u01A1n."
+  tier: 0
+  tags:
+  - Weapon
+  - Spirit
+  dropWeight: 50
+  effectCode: DMG:+8
+  iconName: item_053
+  icon: {fileID: 6935872653167385512, guid: 445baa1d8aef53d4da021a14c1676fdc, type: 3}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_039
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_039
+  itemName: "\u0110o\u1EA3n \u0110ao C\u1ED5 \u0110\u1EA1i"
+  description: "\u0110o\u1EA3n \u0110ao l\u01B0u gi\u1EEF s\u1EE9c m\u1EA1nh c\u1ED5 x\u01B0a, b\u1EC1n b\u1EC9 v\xE0 chu\u1EA9n x\xE1c."
+  tier: 2
+  tags:
+  - Weapon
+  - Ancient
+  dropWeight: 15
+  effectCode: DMG:+16
+  iconName: item_039
+  icon: {fileID: 1024459684797442552, guid: c334bdfbc0cc1214c9da93df4b570073, type: 3}

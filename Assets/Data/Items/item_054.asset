@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_054
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_054
+  itemName: "R\xECu Chi\u1EBFn Tinh Linh"
+  description: "R\xECu Chi\u1EBFn ban ph\u01B0\u1EDBc b\u1EDFi tinh linh, gi\xFAp c\u01A1 th\u1EC3 linh ho\u1EA1t h\u01A1n."
+  tier: 1
+  tags:
+  - Weapon
+  - Spirit
+  dropWeight: 30
+  effectCode: DMG:+11
+  iconName: item_054
+  icon: {fileID: 8396294710080067761, guid: 411840d4b02db764a96ad43ed08c0b5c, type: 3}

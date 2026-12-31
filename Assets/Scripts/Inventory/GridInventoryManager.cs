@@ -325,6 +325,16 @@ namespace DungeonDACN.Inventory
             RecalculateStats();
         }
 
+        public bool RemoveItem(BagItemInstance item)
+        {
+            if (item == null) return false;
+            ClearItemFromGrid(item);
+            bool removed = _allItems.Remove(item);
+            if (removed)
+                RecalculateStats();
+            return removed;
+        }
+
         void ClearItemFromGrid(BagItemInstance item)
         {
             for (int x = 0; x < MaxCols; x++)

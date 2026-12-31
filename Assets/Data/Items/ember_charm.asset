@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: ember_charm
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: ember_charm
+  itemName: "B\xF9a Than H\u1ED3ng"
+  description: "\u0110\xF2n c\u1EADn chi\u1EBFn g\xE2y s\xE1t th\u01B0\u01A1ng thi\xEAu \u0111\u1ED1t."
+  tier: 2
+  tags:
+  - Charm
+  - Fire
+  dropWeight: 15
+  effectCode: Burn:4
+  iconName: ember_charm
+  icon: {fileID: -5108346565703495169, guid: 5df8b8413ed12eb4c9eda3acb74fa37f, type: 3}

@@ -1,0 +1,1042 @@
+fileFormatVersion: 2
+guid: 90b78d2af9bcb6d4bafc73cf27841350
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8174621102176600935
+    second: game_over_witch_sheet_0
+  - first:
+      213: -4051300964637231290
+    second: game_over_witch_sheet_1
+  - first:
+      213: -607728596555585766
+    second: game_over_witch_sheet_2
+  - first:
+      213: -7738964327786772604
+    second: game_over_witch_sheet_3
+  - first:
+      213: 5334796340713131224
+    second: game_over_witch_sheet_4
+  - first:
+      213: -3507900143635338307
+    second: game_over_witch_sheet_5
+  - first:
+      213: 2982415647648992793
+    second: game_over_witch_sheet_6
+  - first:
+      213: -2274956484239185537
+    second: game_over_witch_sheet_7
+  - first:
+      213: -5352426672128860599
+    second: game_over_witch_sheet_8
+  - first:
+      213: 6333712816329950121
+    second: game_over_witch_sheet_9
+  - first:
+      213: -843305483638183778
+    second: game_over_witch_sheet_10
+  - first:
+      213: -551764561446174896
+    second: game_over_witch_sheet_11
+  - first:
+      213: -7556687282339326611
+    second: game_over_witch_sheet_12
+  - first:
+      213: -2101751422640304952
+    second: game_over_witch_sheet_13
+  - first:
+      213: -7208423259078997888
+    second: game_over_witch_sheet_14
+  - first:
+      213: -3265632105265860279
+    second: game_over_witch_sheet_15
+  - first:
+      213: 8377800196563008710
+    second: game_over_witch_sheet_16
+  - first:
+      213: -5029245736930237984
+    second: game_over_witch_sheet_17
+  - first:
+      213: -7352411400026293464
+    second: game_over_witch_sheet_18
+  - first:
+      213: -4489340695520091054
+    second: game_over_witch_sheet_19
+  - first:
+      213: 3557381229045199146
+    second: game_over_witch_sheet_20
+  - first:
+      213: 1219169709341630117
+    second: game_over_witch_sheet_21
+  - first:
+      213: -5578972511320802890
+    second: game_over_witch_sheet_22
+  - first:
+      213: -4532158852839344260
+    second: game_over_witch_sheet_23
+  - first:
+      213: -2647353960043857437
+    second: game_over_witch_sheet_24
+  - first:
+      213: 4576421347198345401
+    second: game_over_witch_sheet_25
+  - first:
+      213: 1826100052098485623
+    second: game_over_witch_sheet_26
+  - first:
+      213: 7497509375684483737
+    second: game_over_witch_sheet_27
+  - first:
+      213: -792998317092104339
+    second: game_over_witch_sheet_28
+  - first:
+      213: -1780010048486109676
+    second: game_over_witch_sheet_29
+  - first:
+      213: -2540146270573683277
+    second: game_over_witch_sheet_30
+  - first:
+      213: -2577468522846591361
+    second: game_over_witch_sheet_31
+  - first:
+      213: 1810972439118192041
+    second: game_over_witch_sheet_32
+  - first:
+      213: 7539133279651711035
+    second: game_over_witch_sheet_33
+  - first:
+      213: 1168611987874103420
+    second: game_over_witch_sheet_34
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: game_over_witch_sheet_0
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 151
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76306a8d496127170800000000000000
+      internalID: 8174621102176600935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_1
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 151
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 647b994cc33e6c7c0800000000000000
+      internalID: -4051300964637231290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_2
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 151
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a172572bf0ae097f0800000000000000
+      internalID: -607728596555585766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_3
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 151
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48789d852fca99490800000000000000
+      internalID: -7738964327786772604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_4
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 151
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dc8245c101090a40800000000000000
+      internalID: 5334796340713131224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_5
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 151
+        width: 28
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbbe21fa76f615fc0800000000000000
+      internalID: -3507900143635338307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_6
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 151
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91e4fa2ea3ba36920800000000000000
+      internalID: 2982415647648992793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_7
+      rect:
+        serializedVersion: 2
+        x: 343
+        y: 151
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f79a37d712bbd60e0800000000000000
+      internalID: -2274956484239185537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_8
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 103
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94ede61dc4c58b5b0800000000000000
+      internalID: -5352426672128860599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_9
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 103
+        width: 33
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a38faebf3ed5e750800000000000000
+      internalID: 6333712816329950121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_10
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 103
+        width: 37
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e986b92712afb44f0800000000000000
+      internalID: -843305483638183778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_11
+      rect:
+        serializedVersion: 2
+        x: 148
+        y: 103
+        width: 40
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05ff9530e0db758f0800000000000000
+      internalID: -551764561446174896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_12
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 103
+        width: 40
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d65d37924f0412790800000000000000
+      internalID: -7556687282339326611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_13
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 103
+        width: 39
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cc4a57773415d2e0800000000000000
+      internalID: -2101751422640304952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_14
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 103
+        width: 38
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 088ceebdc3986fb90800000000000000
+      internalID: -7208423259078997888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_15
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 103
+        width: 38
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 941748ef6e42ea2d0800000000000000
+      internalID: -3265632105265860279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_16
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 103
+        width: 38
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ccf55b24ece34470800000000000000
+      internalID: 8377800196563008710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_17
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 55
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e1202af5a7843ab0800000000000000
+      internalID: -5029245736930237984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_18
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 55
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82b76e259ccf6f990800000000000000
+      internalID: -7352411400026293464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_19
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 55
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 254e1d74c68a2b1c0800000000000000
+      internalID: -4489340695520091054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_20
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 55
+        width: 28
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a21b1e7416b5e5130800000000000000
+      internalID: 3557381229045199146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_21
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 55
+        width: 33
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ae5936246c5be010800000000000000
+      internalID: 1219169709341630117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_22
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 55
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b9fd034f028392b0800000000000000
+      internalID: -5578972511320802890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_23
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 55
+        width: 37
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c777ed629898a11c0800000000000000
+      internalID: -4532158852839344260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_24
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 55
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e9bcd08995b24bd0800000000000000
+      internalID: -2647353960043857437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_25
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 55
+        width: 40
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b0a546e7f6b28f30800000000000000
+      internalID: 4576421347198345401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_26
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 7
+        width: 27
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77d07a1825c975910800000000000000
+      internalID: 1826100052098485623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_27
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 7
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99a95ddbd018c0860800000000000000
+      internalID: 7497509375684483737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_28
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 7
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d671e3a6b34bef4f0800000000000000
+      internalID: -792998317092104339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_29
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 7
+        width: 28
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41e0c53ba422c47e0800000000000000
+      internalID: -1780010048486109676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_30
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 7
+        width: 33
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bd1ce8dc669fbcd0800000000000000
+      internalID: -2540146270573683277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_31
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 7
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f766af3d80efa3cd0800000000000000
+      internalID: -2577468522846591361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_32
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 7
+        width: 37
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ad99a3a6ddd12910800000000000000
+      internalID: 1810972439118192041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_33
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 7
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3847f716c160a860800000000000000
+      internalID: 7539133279651711035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: game_over_witch_sheet_34
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 7
+        width: 41
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c70cf71596eb73010800000000000000
+      internalID: 1168611987874103420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      game_over_witch_sheet_0: 8174621102176600935
+      game_over_witch_sheet_1: -4051300964637231290
+      game_over_witch_sheet_10: -843305483638183778
+      game_over_witch_sheet_11: -551764561446174896
+      game_over_witch_sheet_12: -7556687282339326611
+      game_over_witch_sheet_13: -2101751422640304952
+      game_over_witch_sheet_14: -7208423259078997888
+      game_over_witch_sheet_15: -3265632105265860279
+      game_over_witch_sheet_16: 8377800196563008710
+      game_over_witch_sheet_17: -5029245736930237984
+      game_over_witch_sheet_18: -7352411400026293464
+      game_over_witch_sheet_19: -4489340695520091054
+      game_over_witch_sheet_2: -607728596555585766
+      game_over_witch_sheet_20: 3557381229045199146
+      game_over_witch_sheet_21: 1219169709341630117
+      game_over_witch_sheet_22: -5578972511320802890
+      game_over_witch_sheet_23: -4532158852839344260
+      game_over_witch_sheet_24: -2647353960043857437
+      game_over_witch_sheet_25: 4576421347198345401
+      game_over_witch_sheet_26: 1826100052098485623
+      game_over_witch_sheet_27: 7497509375684483737
+      game_over_witch_sheet_28: -792998317092104339
+      game_over_witch_sheet_29: -1780010048486109676
+      game_over_witch_sheet_3: -7738964327786772604
+      game_over_witch_sheet_30: -2540146270573683277
+      game_over_witch_sheet_31: -2577468522846591361
+      game_over_witch_sheet_32: 1810972439118192041
+      game_over_witch_sheet_33: 7539133279651711035
+      game_over_witch_sheet_34: 1168611987874103420
+      game_over_witch_sheet_4: 5334796340713131224
+      game_over_witch_sheet_5: -3507900143635338307
+      game_over_witch_sheet_6: 2982415647648992793
+      game_over_witch_sheet_7: -2274956484239185537
+      game_over_witch_sheet_8: -5352426672128860599
+      game_over_witch_sheet_9: 6333712816329950121
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

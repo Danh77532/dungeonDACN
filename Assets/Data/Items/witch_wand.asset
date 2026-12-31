@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: witch_wand
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: witch_wand
+  itemName: "Tr\u01B0\u1EE3ng Ph\xF9 Th\u1EE7y"
+  description: "M\u1ED7i l\u1EA7n vung tr\u01B0\u1EE3ng \u0111\u1EC1u ph\xF3ng ra tia ph\xE9p."
+  tier: 3
+  tags:
+  - Weapon
+  - Lightning
+  - Magic
+  dropWeight: 5
+  effectCode: ChainLightning:4
+  iconName: witch_wand
+  icon: {fileID: 6458806816356801339, guid: 1adf92008ed5b8d448e7b9012614834f, type: 3}

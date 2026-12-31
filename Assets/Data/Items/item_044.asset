@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_044
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_044
+  itemName: "L\xF5i C\u1ED5 Ng\u1EEF Th\xE9p L\u1EA1nh"
+  description: "L\xF5i C\u1ED5 Ng\u1EEF ph\u1EE7 l\u1EDBp th\xE9p l\u1EA1nh s\u1EAFc b\xE9n, th\xEDch h\u1EE3p t\u1EA5n c\xF4ng li\xEAn ho\xE0n."
+  tier: 3
+  tags:
+  - Relic
+  - Frost
+  dropWeight: 5
+  effectCode: HP:+48
+  iconName: item_044
+  icon: {fileID: -6410291579146454235, guid: 439d78ea95b7b1b4990379170d56fabe, type: 3}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_033
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_033
+  itemName: "R\xECu Chi\u1EBFn H\u1EAFc \xC1m"
+  description: "R\xECu Chi\u1EBFn \u0111\u01B0\u1EE3c r\xE8n trong b\xF3ng t\u1ED1i h\u1EA7m ng\u1EE5c, t\u0103ng uy l\u1EF1c \u0111\xF2n \u0111\xE1nh."
+  tier: 0
+  tags:
+  - Weapon
+  - Shadow
+  dropWeight: 50
+  effectCode: DMG:+6
+  iconName: item_033
+  icon: {fileID: 375341524636522400, guid: b861334d1eeb2054aae0464c409d3c38, type: 3}

@@ -1,0 +1,101 @@
+﻿id,itemName,description,tier,tags,dropWeight,effectCode,iconName
+knight_blade,"Kiếm Kỵ Sĩ","Kiếm thép cân bằng, mạnh hơn khi đặt cạnh bùa.",White,Weapon;Slash,50,DMG:+6,knight_blade
+swift_dagger,"Dao Găm Tốc Hành","Lưỡi dao nhẹ giúp ra đòn liên tiếp.",Green,Weapon;Fast;Crit,30,ASPD:+20%,swift_dagger
+iron_cleaver,"Đao Sắt","Lưỡi đao nặng tạo những cú đánh uy lực.",Blue,Weapon;Slash;Heavy,15,DMG:+10,iron_cleaver
+witch_wand,"Trượng Phù Thủy","Mỗi lần vung trượng đều phóng ra tia phép.",Gold,Weapon;Lightning;Magic,5,ChainLightning:4,witch_wand
+crimson_scythe,"Lưỡi Hái Đỏ","Hút sinh lực khi đánh trúng kẻ địch.",White,Weapon;Bleed;LifeSteal,50,LifeSteal:2,crimson_scythe
+frost_rapier,"Kiếm Băng","Mũi kiếm sắc lạnh tăng khả năng chí mạng.",Green,Weapon;Frost;Crit,30,CRIT:+18%,frost_rapier
+ember_katana,"Kiếm Lửa","Lưỡi thép nóng khiến kẻ địch bốc cháy.",Blue,Weapon;Fire;Slash,15,Burn:3,ember_katana
+bone_axe,"Rìu Xương","Cú bổ mạnh đẩy lùi kẻ địch.",Gold,Weapon;Heavy;Knockback,5,DMG:+7,bone_axe
+shadow_blade,"Kiếm Bóng Đêm","Đoản kiếm được rèn trong bóng tối hầm ngục.",White,Weapon;Shadow;Crit,50,CRIT:+15%,shadow_blade
+runic_hammer,"Búa Cổ Ngữ","Búa nặng làm rung chuyển cả nền đá.",Green,Weapon;Heavy;Arcane,30,DMG:+12,runic_hammer
+ember_charm,"Bùa Than Hồng","Đòn cận chiến gây sát thương thiêu đốt.",Blue,Charm;Fire,15,Burn:4,ember_charm
+vampire_fang,"Nanh Ma Cà Rồng","Hồi máu khi đánh trúng bằng đòn cận chiến.",Gold,Charm;Bleed;LifeSteal,5,LifeSteal:3,vampire_fang
+thunder_sigil,"Ấn Sấm Sét","Tăng tốc và phóng sét lan khi đánh trúng.",White,Charm;Lightning;Speed,50,ChainLightning:6,thunder_sigil
+lucky_clover,"Cỏ Bốn Lá","Bùa may mắn tăng tỉ lệ chí mạng.",Green,Charm;Crit;Luck,30,CRIT:+10%,lucky_clover
+spark_bead,"Ngọc Tia Chớp","Mỗi đòn đánh kèm thêm một tia điện.",Blue,Charm;Lightning,15,ChainLightning:3,spark_bead
+blood_vial,"Lọ Máu","Tăng sức sống và khả năng hút máu.",Gold,Charm;LifeSteal;HP,5,HP:+15,blood_vial
+ash_rune,"Ấn Tro Tàn","Cổ ngữ âm ỉ tăng sức mạnh cho đòn lửa.",White,Charm;Fire,50,Burn:2,ash_rune
+quicksilver_drop,"Giọt Thủy Ngân","Tăng tốc độ di chuyển và tốc độ đánh.",Green,Charm;Speed,30,ASPD:+10%,quicksilver_drop
+obsidian_shard,"Mảnh Hắc Diện","Mảnh đá sắc bén tăng sát thương cơ bản.",Blue,Charm;Shadow;DMG,15,DMG:+5,obsidian_shard
+moon_talisman,"Bùa Trăng","Bùa bạc tăng tốc và sinh lực.",Gold,Charm;Arcane;HP,5,HP:+10,moon_talisman
+aegis_core,"Lõi Hộ Thể","Tăng máu tối đa và hồi máu định kỳ.",White,Relic;Defense;Heal,50,HealPulse:8,aegis_core
+sunfire_relic,"Thánh Tích Mặt Trời","Định kỳ phát sóng xung kích xung quanh.",Green,Relic;Fire;AoE,30,Shockwave:12,sunfire_relic
+wind_feather,"Lông Vũ Gió","Tăng tốc độ chạy và ra đòn.",Blue,Relic;Speed;Wind,15,SPD:+1.6,wind_feather
+iron_shield,"Khiên Sắt","Khiên chắc chắn tăng mạnh máu tối đa.",Gold,Relic;Defense;HP,5,HP:+45,iron_shield
+ruby_heart,"Trái Tim Hồng Ngọc","Viên ngọc ấm áp tăng sinh lực.",White,Relic;Heal;HP,50,HP:+22,ruby_heart
+storm_bell,"Chuông Bão","Tiếng chuông tạo sóng xung kích định kỳ.",Green,Relic;Lightning;AoE,30,Shockwave:9,storm_bell
+hermes_boot,"Giày Tốc Hành","Giáp chân nhẹ giúp di chuyển nhanh hơn.",Blue,Relic;Speed,15,SPD:+1.8,hermes_boot
+golem_idol,"Tượng Hộ Vệ","Tượng đá ban sức mạnh và sức bền.",Gold,Relic;Defense;Heavy,5,HP:+30,golem_idol
+phoenix_ash,"Tro Phượng Hoàng","Tàn lửa hồi máu và thiêu đốt kẻ địch.",White,Relic;Fire;Heal,50,Burn:3,phoenix_ash
+arcane_prism,"Lăng Kính Ma Thuật","Truyền năng lượng cho vũ khí đặt cạnh.",Green,Relic;Arcane;Crit,30,CRIT:+8%,arcane_prism
+item_031,"Trường Kiếm Hắc Ám","Trường Kiếm được rèn trong bóng tối hầm ngục, tăng uy lực đòn đánh.",Blue,Weapon;Shadow,15,DMG:+8,item_031
+item_032,"Đoản Đao Hắc Ám","Đoản Đao được rèn trong bóng tối hầm ngục, tăng uy lực đòn đánh.",Gold,Weapon;Shadow,5,DMG:+11,item_032
+item_033,"Rìu Chiến Hắc Ám","Rìu Chiến được rèn trong bóng tối hầm ngục, tăng uy lực đòn đánh.",White,Weapon;Shadow,50,DMG:+6,item_033
+item_034,"Bùa Hộ Mệnh Hắc Ám","Bùa Hộ Mệnh được rèn trong bóng tối hầm ngục, tăng uy lực đòn đánh.",Green,Charm;Shadow,30,Burn:3,item_034
+item_035,"Ấn Ký Cổ Đại","Ấn Ký lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",Blue,Charm;Ancient,15,CRIT:+16%,item_035
+item_036,"Di Vật Cổ Đại","Di Vật lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",Gold,Relic;Ancient,5,HP:+36,item_036
+item_037,"Lõi Cổ Ngữ Cổ Đại","Lõi Cổ Ngữ lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",White,Relic;Ancient,50,HP:+16,item_037
+item_038,"Trường Kiếm Cổ Đại","Trường Kiếm lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",Green,Weapon;Ancient,30,DMG:+13,item_038
+item_039,"Đoản Đao Cổ Đại","Đoản Đao lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",Blue,Weapon;Ancient,15,DMG:+16,item_039
+item_040,"Rìu Chiến Cổ Đại","Rìu Chiến lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",Gold,Weapon;Ancient,5,DMG:+10,item_040
+item_041,"Bùa Hộ Mệnh Cổ Đại","Bùa Hộ Mệnh lưu giữ sức mạnh cổ xưa, bền bỉ và chuẩn xác.",White,Charm;Ancient,50,CRIT:+8%,item_041
+item_042,"Ấn Ký Thép Lạnh","Ấn Ký phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Green,Charm;Frost,30,Burn:3,item_042
+item_043,"Di Vật Thép Lạnh","Di Vật phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Blue,Relic;Frost,15,HP:+36,item_043
+item_044,"Lõi Cổ Ngữ Thép Lạnh","Lõi Cổ Ngữ phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Gold,Relic;Frost,5,HP:+48,item_044
+item_045,"Trường Kiếm Thép Lạnh","Trường Kiếm phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",White,Weapon;Frost,50,DMG:+9,item_045
+item_046,"Đoản Đao Thép Lạnh","Đoản Đao phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Green,Weapon;Frost,30,DMG:+12,item_046
+item_047,"Rìu Chiến Thép Lạnh","Rìu Chiến phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Blue,Weapon;Frost,15,DMG:+15,item_047
+item_048,"Bùa Hộ Mệnh Thép Lạnh","Bùa Hộ Mệnh phủ lớp thép lạnh sắc bén, thích hợp tấn công liên hoàn.",Gold,Charm;Frost,5,Burn:5,item_048
+item_049,"Ấn Ký Tinh Linh","Ấn Ký ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",White,Charm;Spirit,50,CRIT:+8%,item_049
+item_050,"Di Vật Tinh Linh","Di Vật ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",Green,Relic;Spirit,30,HP:+36,item_050
+item_051,"Lõi Cổ Ngữ Tinh Linh","Lõi Cổ Ngữ ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",Blue,Relic;Spirit,15,HP:+28,item_051
+item_052,"Trường Kiếm Tinh Linh","Trường Kiếm ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",Gold,Weapon;Spirit,5,DMG:+13,item_052
+item_053,"Đoản Đao Tinh Linh","Đoản Đao ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",White,Weapon;Spirit,50,DMG:+8,item_053
+item_054,"Rìu Chiến Tinh Linh","Rìu Chiến ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",Green,Weapon;Spirit,30,DMG:+11,item_054
+item_055,"Bùa Hộ Mệnh Tinh Linh","Bùa Hộ Mệnh ban phước bởi tinh linh, giúp cơ thể linh hoạt hơn.",Blue,Charm;Spirit,15,CRIT:+12%,item_055
+item_056,"Ấn Ký Hỏa Ngục","Ấn Ký chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",Gold,Charm;Fire,5,Burn:5,item_056
+item_057,"Di Vật Hỏa Ngục","Di Vật chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",White,Relic;Fire,50,HP:+16,item_057
+item_058,"Lõi Cổ Ngữ Hỏa Ngục","Lõi Cổ Ngữ chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",Green,Relic;Fire,30,HP:+28,item_058
+item_059,"Trường Kiếm Hỏa Ngục","Trường Kiếm chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",Blue,Weapon;Fire,15,DMG:+9,item_059
+item_060,"Đoản Đao Hỏa Ngục","Đoản Đao chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",Gold,Weapon;Fire,5,DMG:+12,item_060
+item_061,"Rìu Chiến Hỏa Ngục","Rìu Chiến chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",White,Weapon;Fire,50,DMG:+7,item_061
+item_062,"Bùa Hộ Mệnh Hỏa Ngục","Bùa Hộ Mệnh chứa ngọn lửa âm ỉ có thể thiêu đốt kẻ thù.",Green,Charm;Fire,30,Burn:3,item_062
+item_063,"Ấn Ký Băng Giá","Ấn Ký toả hàn khí buốt giá làm suy yếu đối phương.",Blue,Charm;Frost,15,CRIT:+12%,item_063
+item_064,"Di Vật Băng Giá","Di Vật toả hàn khí buốt giá làm suy yếu đối phương.",Gold,Relic;Frost,5,HP:+48,item_064
+item_065,"Lõi Cổ Ngữ Băng Giá","Lõi Cổ Ngữ toả hàn khí buốt giá làm suy yếu đối phương.",White,Relic;Frost,50,HP:+28,item_065
+item_066,"Trường Kiếm Băng Giá","Trường Kiếm toả hàn khí buốt giá làm suy yếu đối phương.",Green,Weapon;Frost,30,DMG:+14,item_066
+item_067,"Đoản Đao Băng Giá","Đoản Đao toả hàn khí buốt giá làm suy yếu đối phương.",Blue,Weapon;Frost,15,DMG:+8,item_067
+item_068,"Rìu Chiến Băng Giá","Rìu Chiến toả hàn khí buốt giá làm suy yếu đối phương.",Gold,Weapon;Frost,5,DMG:+11,item_068
+item_069,"Bùa Hộ Mệnh Băng Giá","Bùa Hộ Mệnh toả hàn khí buốt giá làm suy yếu đối phương.",White,Charm;Frost,50,CRIT:+12%,item_069
+item_070,"Ấn Ký Lôi Điện","Ấn Ký tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Green,Charm;Lightning,30,Burn:3,item_070
+item_071,"Di Vật Lôi Điện","Di Vật tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Blue,Relic;Lightning,15,HP:+28,item_071
+item_072,"Lõi Cổ Ngữ Lôi Điện","Lõi Cổ Ngữ tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Gold,Relic;Lightning,5,HP:+40,item_072
+item_073,"Trường Kiếm Lôi Điện","Trường Kiếm tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",White,Weapon;Lightning,50,DMG:+10,item_073
+item_074,"Đoản Đao Lôi Điện","Đoản Đao tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Green,Weapon;Lightning,30,DMG:+13,item_074
+item_075,"Rìu Chiến Lôi Điện","Rìu Chiến tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Blue,Weapon;Lightning,15,DMG:+16,item_075
+item_076,"Bùa Hộ Mệnh Lôi Điện","Bùa Hộ Mệnh tích tụ dòng điện mạnh sẵn sàng phóng tia sét.",Gold,Charm;Lightning,5,Burn:5,item_076
+item_077,"Ấn Ký Huyết Nguyệt","Ấn Ký nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",White,Charm;Bleed,50,CRIT:+12%,item_077
+item_078,"Di Vật Huyết Nguyệt","Di Vật nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",Green,Relic;Bleed,30,HP:+28,item_078
+item_079,"Lõi Cổ Ngữ Huyết Nguyệt","Lõi Cổ Ngữ nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",Blue,Relic;Bleed,15,HP:+40,item_079
+item_080,"Trường Kiếm Huyết Nguyệt","Trường Kiếm nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",Gold,Weapon;Bleed,5,DMG:+14,item_080
+item_081,"Đoản Đao Huyết Nguyệt","Đoản Đao nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",White,Weapon;Bleed,50,DMG:+9,item_081
+item_082,"Rìu Chiến Huyết Nguyệt","Rìu Chiến nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",Green,Weapon;Bleed,30,DMG:+12,item_082
+item_083,"Bùa Hộ Mệnh Huyết Nguyệt","Bùa Hộ Mệnh nhuốm ánh trăng đỏ, khát khao sinh lực từ đòn đánh.",Blue,Charm;Bleed,15,CRIT:+16%,item_083
+item_084,"Ấn Ký Hoàng Kim","Ấn Ký đúc từ vàng cổ, mang khí chất của bậc vương giả.",Gold,Charm;Gold,5,Burn:5,item_084
+item_085,"Di Vật Hoàng Kim","Di Vật đúc từ vàng cổ, mang khí chất của bậc vương giả.",White,Relic;Gold,50,HP:+28,item_085
+item_086,"Lõi Cổ Ngữ Hoàng Kim","Lõi Cổ Ngữ đúc từ vàng cổ, mang khí chất của bậc vương giả.",Green,Relic;Gold,30,HP:+20,item_086
+item_087,"Trường Kiếm Hoàng Kim","Trường Kiếm đúc từ vàng cổ, mang khí chất của bậc vương giả.",Blue,Weapon;Gold,15,DMG:+10,item_087
+item_088,"Đoản Đao Hoàng Kim","Đoản Đao đúc từ vàng cổ, mang khí chất của bậc vương giả.",Gold,Weapon;Gold,5,DMG:+13,item_088
+item_089,"Rìu Chiến Hoàng Kim","Rìu Chiến đúc từ vàng cổ, mang khí chất của bậc vương giả.",White,Weapon;Gold,50,DMG:+8,item_089
+item_090,"Bùa Hộ Mệnh Hoàng Kim","Bùa Hộ Mệnh đúc từ vàng cổ, mang khí chất của bậc vương giả.",Green,Charm;Gold,30,Burn:3,item_090
+item_091,"Ấn Ký Vực Thẳm","Ấn Ký vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",Blue,Charm;Void,15,CRIT:+16%,item_091
+item_092,"Di Vật Vực Thẳm","Di Vật vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",Gold,Relic;Void,5,HP:+40,item_092
+item_093,"Lõi Cổ Ngữ Vực Thẳm","Lõi Cổ Ngữ vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",White,Relic;Void,50,HP:+20,item_093
+item_094,"Trường Kiếm Vực Thẳm","Trường Kiếm vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",Green,Weapon;Void,30,DMG:+6,item_094
+item_095,"Đoản Đao Vực Thẳm","Đoản Đao vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",Blue,Weapon;Void,15,DMG:+9,item_095
+item_096,"Rìu Chiến Vực Thẳm","Rìu Chiến vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",Gold,Weapon;Void,5,DMG:+12,item_096
+item_097,"Bùa Hộ Mệnh Vực Thẳm","Bùa Hộ Mệnh vọng tiếng gọi từ vực thẳm, gia tăng sức chống chịu.",White,Charm;Void,50,CRIT:+8%,item_097
+item_098,"Ấn Ký ","Ấn Ký .",Green,Charm;,30,Burn:3,item_098
+item_099,"Di Vật ","Di Vật .",Blue,Relic;,15,HP:+40,item_099
+item_100,"Lõi Cổ Ngữ ","Lõi Cổ Ngữ .",Gold,Relic;,5,HP:+52,item_100

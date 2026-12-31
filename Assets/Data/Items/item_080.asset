@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: item_080
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: item_080
+  itemName: "Tr\u01B0\u1EDDng Ki\u1EBFm Huy\u1EBFt Nguy\u1EC7t"
+  description: "Tr\u01B0\u1EDDng Ki\u1EBFm nhu\u1ED1m \xE1nh tr\u0103ng \u0111\u1ECF, kh\xE1t khao sinh l\u1EF1c t\u1EEB \u0111\xF2n \u0111\xE1nh."
+  tier: 3
+  tags:
+  - Weapon
+  - Bleed
+  dropWeight: 5
+  effectCode: DMG:+14
+  iconName: item_080
+  icon: {fileID: 4329349137372313064, guid: b3479b8f84367d04bac75c8543de6fb4, type: 3}

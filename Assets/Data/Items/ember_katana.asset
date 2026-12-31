@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: ember_katana
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: ember_katana
+  itemName: "Ki\u1EBFm L\u1EEDa"
+  description: "L\u01B0\u1EE1i th\xE9p n\xF3ng khi\u1EBFn k\u1EBB \u0111\u1ECBch b\u1ED1c ch\xE1y."
+  tier: 2
+  tags:
+  - Weapon
+  - Fire
+  - Slash
+  dropWeight: 15
+  effectCode: Burn:3
+  iconName: ember_katana
+  icon: {fileID: 7294029724329244004, guid: 9b2936d143861cf499fa691d6972f7fa, type: 3}

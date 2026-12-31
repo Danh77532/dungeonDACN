@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: vampire_fang
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: vampire_fang
+  itemName: "Nanh Ma C\xE0 R\u1ED3ng"
+  description: "H\u1ED3i m\xE1u khi \u0111\xE1nh tr\xFAng b\u1EB1ng \u0111\xF2n c\u1EADn chi\u1EBFn."
+  tier: 3
+  tags:
+  - Charm
+  - Bleed
+  - LifeSteal
+  dropWeight: 5
+  effectCode: LifeSteal:3
+  iconName: vampire_fang
+  icon: {fileID: -3876646154051820898, guid: 18c141ec367addd4db4f8e44b44899fa, type: 3}

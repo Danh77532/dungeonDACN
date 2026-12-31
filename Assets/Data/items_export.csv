@@ -1,0 +1,31 @@
+﻿id,itemName,description,tier,tags,dropWeight,effectCode,iconName
+knight_blade,Kiếm Kỵ Sĩ,"Kiếm thép cân bằng, mạnh hơn khi đặt cạnh bùa.",White,Weapon,50,DMG:+6,knight_blade
+swift_dagger,Dao Găm Tốc Hành,Lưỡi dao nhẹ giúp ra đòn liên tiếp.,Green,Weapon,30,DMG:+3,swift_dagger
+iron_cleaver,Đao Sắt,Lưỡi đao nặng tạo những cú đánh uy lực.,Blue,Weapon,15,DMG:+10,iron_cleaver
+witch_wand,Trượng Phù Thủy,Mỗi lần vung trượng đều phóng ra tia phép.,Gold,Weapon;ChainLightning,5,ChainLightning:4,witch_wand
+crimson_scythe,Lưỡi Hái Đỏ,Hút sinh lực khi đánh trúng kẻ địch.,White,Weapon;LifeSteal,50,LifeSteal:2,crimson_scythe
+frost_rapier,Kiếm Băng,Mũi kiếm sắc lạnh tăng khả năng chí mạng.,Green,Weapon,30,DMG:+5,frost_rapier
+ember_katana,Kiếm Lửa,Lưỡi thép nóng khiến kẻ địch bốc cháy.,Blue,Weapon;Burn,15,Burn:3,ember_katana
+bone_axe,Rìu Xương,Cú bổ mạnh đẩy lùi kẻ địch.,Gold,Weapon,5,DMG:+7,bone_axe
+shadow_blade,Kiếm Bóng Đêm,Đoản kiếm được rèn trong bóng tối hầm ngục.,White,Weapon,50,DMG:+5,shadow_blade
+runic_hammer,Búa Cổ Ngữ,Búa nặng làm rung chuyển cả nền đá.,Green,Weapon,30,DMG:+12,runic_hammer
+ember_charm,Bùa Than Hồng,Đòn cận chiến gây sát thương thiêu đốt.,Blue,Charm;Burn,15,Burn:4,ember_charm
+vampire_fang,Nanh Ma Cà Rồng,Hồi máu khi đánh trúng bằng đòn cận chiến.,Gold,Charm;LifeSteal,5,LifeSteal:3,vampire_fang
+thunder_sigil,Ấn Sấm Sét,Tăng tốc và phóng sét lan khi đánh trúng.,White,Charm;ChainLightning,50,ChainLightning:6,thunder_sigil
+lucky_clover,Cỏ Bốn Lá,Bùa may mắn tăng tỉ lệ chí mạng.,Green,Charm,30,,lucky_clover
+spark_bead,Ngọc Tia Chớp,Mỗi đòn đánh kèm thêm một tia điện.,Blue,Charm;ChainLightning,15,ChainLightning:3,spark_bead
+blood_vial,Lọ Máu,Tăng sức sống và khả năng hút máu.,Gold,Charm;LifeSteal,5,LifeSteal:2,blood_vial
+ash_rune,Ấn Tro Tàn,Cổ ngữ âm ỉ tăng sức mạnh cho đòn lửa.,White,Charm;Burn,50,Burn:2,ash_rune
+quicksilver_drop,Giọt Thủy Ngân,Tăng tốc độ di chuyển và tốc độ đánh.,Green,Charm,30,,quicksilver_drop
+obsidian_shard,Mảnh Hắc Diện,Mảnh đá sắc bén tăng sát thương cơ bản.,Blue,Charm,15,DMG:+5,obsidian_shard
+moon_talisman,Bùa Trăng,Bùa bạc tăng tốc và sinh lực.,Gold,Charm,5,,moon_talisman
+aegis_core,Lõi Hộ Thể,Tăng máu tối đa và hồi máu định kỳ.,White,Relic,50,,aegis_core
+sunfire_relic,Thánh Tích Mặt Trời,Định kỳ phát sóng xung kích xung quanh.,Green,Relic,30,DMG:+4,sunfire_relic
+wind_feather,Lông Vũ Gió,Tăng tốc độ chạy và ra đòn.,Blue,Relic,15,,wind_feather
+iron_shield,Khiên Sắt,Khiên chắc chắn tăng mạnh máu tối đa.,Gold,Relic,5,,iron_shield
+ruby_heart,Trái Tim Hồng Ngọc,Viên ngọc ấm áp tăng sinh lực.,White,Relic,50,,ruby_heart
+storm_bell,Chuông Bão,Tiếng chuông tạo sóng xung kích định kỳ.,Green,Relic,30,DMG:+3,storm_bell
+hermes_boot,Giày Tốc Hành,Giáp chân nhẹ giúp di chuyển nhanh hơn.,Blue,Relic,15,,hermes_boot
+golem_idol,Tượng Hộ Vệ,Tượng đá ban sức mạnh và sức bền.,Gold,Relic,5,DMG:+4,golem_idol
+phoenix_ash,Tro Phượng Hoàng,Tàn lửa hồi máu và thiêu đốt kẻ địch.,White,Relic;Burn,50,Burn:3,phoenix_ash
+arcane_prism,Lăng Kính Ma Thuật,Truyền năng lượng cho vũ khí đặt cạnh.,Green,Relic,30,,arcane_prism

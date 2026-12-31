@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e097b664ad0f164e81628121ac7c124, type: 3}
+  m_Name: bone_axe
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
+  id: bone_axe
+  itemName: "R\xECu X\u01B0\u01A1ng"
+  description: "C\xFA b\u1ED5 m\u1EA1nh \u0111\u1EA9y l\xF9i k\u1EBB \u0111\u1ECBch."
+  tier: 3
+  tags:
+  - Weapon
+  - Heavy
+  - Knockback
+  dropWeight: 5
+  effectCode: DMG:+7
+  iconName: bone_axe
+  icon: {fileID: -5584109190151608194, guid: e0ca501da369a66459339aa73bb0fbb7, type: 3}
