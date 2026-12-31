@@ -67,6 +67,15 @@ public class PlayerDash : MonoBehaviour
         ForceEndDash();
     }
 
+    public float EffectiveCooldown
+    {
+        get
+        {
+            var hub = HubProgressionManager.Instance;
+            return dashCooldown * (hub && RealmMap.UsesHero(gameObject.scene) ? 1f - .08f * hub.DashLevel : 1f);
+        }
+    }
+
     void TryDash()
     {
         if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
@@ -79,7 +88,7 @@ public class PlayerDash : MonoBehaviour
     IEnumerator DashRoutine()
     {
         _movement.IsDashing = true;
-        _nextDashTime = Time.time + dashCooldown;
+        _nextDashTime = Time.time + EffectiveCooldown;
 
         _health.SetInvincible(iFrameDuration);
         SetEnemyPassThrough(true);

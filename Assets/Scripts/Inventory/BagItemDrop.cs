@@ -15,6 +15,7 @@ namespace DungeonDACN.Inventory
     {
         public BagItemDefinition Definition { get; private set; }
 
+        public int Level { get; private set; }
         [SerializeField] float pickupRadius = 2.0f;
         [SerializeField] float bobAmplitude = 0.08f;
         [SerializeField] float bobFrequency = 3.0f;
@@ -32,7 +33,7 @@ namespace DungeonDACN.Inventory
         static int _lastPickupFrame = -1;
         static GUIStyle _promptStyle;
 
-        public static BagItemDrop Spawn(BagItemDefinition def, Vector3 position, Vector2? popVelocity = null)
+        public static BagItemDrop Spawn(BagItemDefinition def, Vector3 position, Vector2? popVelocity = null, int level = 0)
         {
             if (def == null) return null;
 
@@ -61,6 +62,13 @@ namespace DungeonDACN.Inventory
 
             var drop = go.AddComponent<BagItemDrop>();
             drop.Definition = def;
+            drop.Level = Mathf.Clamp(level, 0, BagItemInstance.MaxLevel);
+            var rim = new GameObject("Vien do hiem").AddComponent<SpriteRenderer>();
+            rim.transform.SetParent(go.transform, false);
+            rim.sprite = sr.sprite;
+            rim.transform.localScale = Vector3.one * 1.18f;
+            rim.color = InventoryBalance.ColorFor(def.Grade);
+            rim.sortingOrder = sr.sortingOrder - 1;
             drop._sr = sr;
             drop._basePos = position;
 
@@ -219,7 +227,7 @@ namespace DungeonDACN.Inventory
             if (mgr == null) return;
 
             _pickedUp = true;
-            mgr.PickupItem(Definition, out bool autoPlaced);
+            mgr.PickupItem(Definition, out bool autoPlaced, Level);
 
             if (!autoPlaced && GridInventoryUI.Instance != null)
             {
@@ -250,7 +258,7 @@ namespace DungeonDACN.Inventory
                 fontSize = 15
             };
 
-            string label = $"[{GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Interact))}] {Definition.DisplayName}";
+            string label = $"[{GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Interact))}] {Definition.DisplayName}{(Level > 0 ? $" +{Level}" : "")}  ·  {InventoryBalance.Names[(int)Definition.Grade]}";
             var content = new GUIContent(label);
             Vector2 size = _promptStyle.CalcSize(content);
             float w = Mathf.Max(110f, size.x + 18f);
@@ -260,7 +268,7 @@ namespace DungeonDACN.Inventory
             var oldColor = GUI.color;
             GUI.color = new Color(0.12f, 0.07f, 0.16f, 0.88f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = new Color(0.95f, 0.78f, 0.36f, 1f);
+            GUI.color = InventoryBalance.ColorFor(Definition.Grade);
             GUI.Label(r, content, _promptStyle);
             GUI.color = oldColor;
         }

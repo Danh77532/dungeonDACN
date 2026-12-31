@@ -64,14 +64,13 @@ public static class RestRoomSceneBuilder
         T[] All<T>() where T : Component => roots.SelectMany(r => r.GetComponentsInChildren<T>(true)).ToArray();
         var hub = All<HubProgressionManager>().Single();
         var portals = All<HubMapPortal>();
-        if (portals.Length != 6 || portals.Count(p => p.tower) != 1 || All<RestRoomShop>().Length != 1 ||
+        if (portals.Length != 2 || portals.Count(p => p.entrance) != 1 || All<RestRoomShop>().Select(s => s.service).Distinct().Count() != 3 ||
             All<RestRoomShrine>().Length != 1 || All<Camera>().Length != 1 ||
             All<CinemachineCamera>().Single().Follow != All<PlayerMovement>().Single().transform ||
             !All<CinemachineConfiner2D>().Single().BoundingShape2D)
             throw new InvalidOperationException("Can kiem tra cac tram, nguoi choi va may quay.");
         for (int i = 1; i <= 5; i++)
-            if (portals.Count(p => !p.tower && p.mapIndex == i) != 1 ||
-                hub.GetMap(i).sceneName != System.IO.Path.GetFileNameWithoutExtension(paths[i]))
+            if (hub.GetMap(i).sceneName != System.IO.Path.GetFileNameWithoutExtension(paths[i]))
                 throw new InvalidOperationException($"Sai dich den cua cong {i}.");
     }
 
@@ -112,20 +111,14 @@ public static class RestRoomSceneBuilder
         var root = new GameObject("Sanh hoc vien");
         try
         {
-            var hub = Node(root.transform, "HubProgressionManager").AddComponent<HubProgressionManager>();
+            Node(root.transform, "HubProgressionManager").AddComponent<HubProgressionManager>();
             var hall = Node(root.transform, "Dai sanh").transform;
             BuildHall(hall);
-            var spawn = Node(root.transform, "PlayerSpawnPoint", -2.35f, 1);
+            var spawn = Node(root.transform, "PlayerSpawnPoint", -20.2f, 1);
             var hero = BuildPlayer(root.transform, spawn.transform);
             Node(root.transform, "GameManager").AddComponent<GameManager>();
             BuildCamera(root.transform, hero.transform);
-            BuildShrine(root.transform);
-            BuildShop(root.transform);
-            float[] positions = { -13, -7, 5, 10.5f, 16 };
-            string[] colors = { "5CC59F", "53B5FA", "F27747", "B9A3FA", "E55078" };
-            for (int i = 0; i < positions.Length; i++)
-                BuildPortal(root.transform, hub.GetMap(i + 1), positions[i], colors[i], false);
-            BuildPortal(root.transform, default, 21.5f, "FFCC61", true);
+            Stations(root.transform);
 
             Undo.RegisterCreatedObjectUndo(root, Action);
             Undo.CollapseUndoOperations(group);
@@ -186,7 +179,8 @@ public static class RestRoomSceneBuilder
     static TMP_Text Label(Transform t, string name, string text, float y, float size, string color)
     {
         var label = Node(t, name, 0, y).AddComponent<TextMeshPro>();
-        label.rectTransform.sizeDelta = new Vector2(4.9f, .58f);
+        label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Sprites/RestRoomLabels.asset") ?? label.font;
+        label.rectTransform.sizeDelta = new Vector2(8.2f, .66f);
         label.alignment = TextAlignmentOptions.Center;
         label.enableAutoSizing = true;
         label.fontSizeMin = 1.45f;
@@ -224,32 +218,24 @@ public static class RestRoomSceneBuilder
         sun.lightType = Light2D.LightType.Global;
         sun.color = Tint("FFE6D2");
         sun.intensity = .78f;
-        Solid(t, "San da", 0, -1, 50, 2);
-        Solid(t, "Tuong trai", -24.5f, 5, 1, 12);
-        Solid(t, "Tuong phai", 24.5f, 5, 1, 12);
-        Part(t, "Nen dem", 0, 4, 54, 15, "171528", -50);
-        Part(t, "Chan tuong", 0, .86f, 51, 1.75f, "352839", -42);
-        Part(t, "Go op", 0, 1.72f, 51, .12f, "956047", -41);
-        Part(t, "Da mong", 0, -1.5f, 52, 3, "231B2A", -12);
-        for (int i = -12; i <= 12; i++)
-        {
-            Part(t, "Gach", 2*i, -.24f, 1.99f, .46f, i%2==0 ? "664553" : "51374A", -10);
-            Part(t, "Vien dong", 2*i, -.05f, 2, .1f, "E1A675", -9);
-        }
-        foreach (float x in new[] { -22f, -16, -10, -3.6f, 2.6f, 7.75f, 13.25f, 18.75f, 24 })
-        {
-            var column = Node(t, "Tru den", x).transform;
-            Part(column, "Tru", 0, 4, .64f, 10, "443044", -38);
-            Part(column, "Song noi", 0, 4, .32f, 10, "674153", -37);
-            Part(column, "De", 0, .38f, 1.07f, .76f, "8C5C52", -36);
-            Part(column, "Dau cot", 0, 5.5f, 1.16f, .38f, "A77159", -36);
-            Part(column, "Xich", 0, 5, .055f, 3.6f, "CE9161", -31);
-            Part(column, "Long den", 0, 3.13f, .52f, .52f, "BF7544", -30, 45);
-            Part(column, "Bac den", 0, 3.13f, .32f, .32f, "FFDA87", -29, 45);
-            Lamp(column, 0, 3.13f, "FF9848", 3.8f);
-        }
-        Part(t, "Xa ngang", 0, 5.95f, 52, .45f, "754138", -33);
-        Part(t, "Vien xa", 0, 5.82f, 52, .07f, "F2BE70", -32);
+        Solid(t, "San da", 0, -1, 56, 2);
+        Solid(t, "Tuong trai", -26.9f, 6, 1, 16);
+        Solid(t, "Tuong phai", 26.9f, 6, 1, 16);
+        Panel(t, "Cua so hoc vien", 720, 944);
+    }
+
+    // Moi manh tranh di cung tram tuong ung. Goc toa do nam ngay tren mat san.
+    const float Pixels = 31f;
+    static float X(float pixel) => (pixel - 836f) / Pixels;
+    static void Panel(Transform parent, string name, int left, int right)
+    {
+        var art = AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/RestRoomHall.png")
+            .OfType<Sprite>().Single(s => s.name == name);
+        var paint = Node(parent, name, X((left + right) * .5f) - parent.localPosition.x)
+            .AddComponent<SpriteRenderer>();
+        paint.sprite = art;
+        paint.sortingOrder = -10;
+        paint.transform.localScale = new Vector3(1, Pixels / 37f, 1);
     }
 
     static GameObject BuildPlayer(Transform root, Transform spawn)
@@ -262,6 +248,7 @@ public static class RestRoomSceneBuilder
         go.tag = "Player";
         go.layer = LayerMask.NameToLayer("Player");
         go.transform.position = spawn.position;
+        go.transform.localScale = new Vector3(2.2f, 2.2f, 1);
         var rb = Need<Rigidbody2D>(go);
         rb.bodyType = RigidbodyType2D.Dynamic;
         rb.freezeRotation = true;
@@ -298,13 +285,13 @@ public static class RestRoomSceneBuilder
     {
         var bounds = Node(root, "CameraBounds").AddComponent<PolygonCollider2D>();
         bounds.isTrigger = true;
-        bounds.points = new[] { new Vector2(-24, -1.8f), new Vector2(-24, 10),
-                                new Vector2(24, 10), new Vector2(24, -1.8f) };
-        var camera = Node(root, "Main Camera", 0, 3.2f).AddComponent<Camera>();
+        bounds.points = new[] { new Vector2(-26.9f, -2.35f), new Vector2(-26.9f, 16),
+                                new Vector2(26.9f, 16), new Vector2(26.9f, -2.35f) };
+        var camera = Node(root, "Main Camera", -15.2f, 4.4f).AddComponent<Camera>();
         camera.transform.position += Vector3.back * 10;
         camera.tag = "MainCamera";
         camera.orthographic = true;
-        camera.orthographicSize = 4.85f;
+        camera.orthographicSize = 6.55f;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Tint("171528");
         camera.gameObject.AddComponent<AudioListener>();
@@ -314,105 +301,142 @@ public static class RestRoomSceneBuilder
         rig.Lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
         rig.Lens.OrthographicSize = camera.orthographicSize;
         rig.Follow = player;
-        rig.gameObject.AddComponent<CinemachinePositionComposer>().TargetOffset = new Vector3(0, 2.42f, 0);
+        rig.gameObject.AddComponent<CinemachinePositionComposer>().TargetOffset = new Vector3(0, 3.35f, 0);
         var confiner = rig.gameObject.AddComponent<CinemachineConfiner2D>();
         confiner.BoundingShape2D = bounds;
         confiner.InvalidateBoundingShapeCache();
     }
 
-    static T Station<T>(Transform root, string name, string title, float x) where T : HubStation
+    static T Station<T>(Transform root, string name, string title, string subtitle, string color, int pixel)
+        where T : HubStation
     {
-        var go = Node(root, name, x);
+        var go = Node(root, name, X(pixel));
         var range = go.AddComponent<BoxCollider2D>();
-        range.size = new Vector2(2.6f, 3);
-        range.offset = new Vector2(0, 1.45f);
+        range.size = new Vector2(5.6f, 3.6f);
+        range.offset = new Vector2(0, 1.75f);
         range.isTrigger = true;
         var station = go.AddComponent<T>();
-        Part(go.transform, "Bang ten", 0, 4.37f, 4.88f, .99f, "291F32", -6);
-        Part(go.transform, "Vien vang", 0, 4.85f, 4.87f, .045f, "F2BC79", -5);
-        station.title = Label(go.transform, "Ten", title, 4.54f, 3.15f, "FFE8A7");
-        station.prompt = Label(go.transform, "Tuong tac", "", 3.46f, 2.85f, "FFFFFF");
+        var t = go.transform;
+        Part(t, "Bang ten", 0, -1.08f, 8.55f, 1.55f, "120F26", 1);
+        Part(t, "Vien", 0, -.33f, 8.4f, .045f, color, 2);
+        station.title = Label(t, "Ten", title, -.75f, 4f, color);
+        var caption = Label(t, "Phu de", subtitle, -1.38f, 3.45f, "EFE2D1");
+        station.subtitle = caption;
+        station.prompt = Label(t, "Tuong tac", "", -1.38f, 3.7f, "FFFFFF");
         station.prompt.gameObject.SetActive(false);
         return station;
     }
 
-    // Giu hinh va hat cua prefab, khong cho kich hoat cong hoac va cham cu.
-    static GameObject Decoration(Transform root, float y, params string[] names)
+    static void Sparks(Transform parent, float y, string color, float width)
     {
-        var prefab = Prefab(names);
-        if (!prefab || prefab.GetComponentInChildren<Camera>(true) ||
-            prefab.GetComponentInChildren<Canvas>(true) || prefab.GetComponentInChildren<PlayerMovement>(true) ||
-            !prefab.GetComponentInChildren<SpriteRenderer>(true)) return null;
-        var art = Place(prefab, root, 0, y);
-        foreach (var script in art.GetComponentsInChildren<MonoBehaviour>(true))
-            if (script && script is not Light2D) script.enabled = false;
-        foreach (var box in art.GetComponentsInChildren<Collider2D>(true)) box.enabled = false;
-        foreach (var body in art.GetComponentsInChildren<Rigidbody2D>(true)) body.simulated = false;
-        foreach (var light in art.GetComponentsInChildren<Light2D>(true)) light.enabled = false;
-        return art;
+        var dust = Node(parent, "Hat phep", 0, y).AddComponent<ParticleSystem>();
+        dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = dust.main;
+        main.startColor = Tint(color);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.5f);
+        main.startSpeed = 0;
+        main.startSize = new ParticleSystem.MinMaxCurve(.035f, .095f);
+        main.startRotation = Mathf.PI / 4;
+        main.maxParticles = 24;
+        var shape = dust.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(width, .9f, .01f);
+        var motion = dust.velocityOverLifetime;
+        motion.enabled = true;
+        motion.x = new ParticleSystem.MinMaxCurve(-.3f, .3f);
+        motion.y = new ParticleSystem.MinMaxCurve(.6f, 1.6f);
+        motion.z = new ParticleSystem.MinMaxCurve(0, 0);
+        var fade = dust.colorOverLifetime;
+        fade.enabled = true;
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .25f), new GradientAlphaKey(0, 1) });
+        fade.color = gradient;
+        var renderer = dust.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+        renderer.sortingOrder = -2;
     }
 
-    static void BuildPortal(Transform root, HubProgressionManager.MapEntry map, float x, string color, bool tower)
+    static void Training(Transform root)
     {
-        var portal = Station<HubMapPortal>(root, tower ? "Cong Vuot Thap" : "Cong " + map.mapIndex,
-            tower ? "VƯỢT THÁP" : $"{map.mapIndex:00}  {map.displayName}", x);
-        var t = portal.transform;
-        portal.mapIndex = tower ? 5 : map.mapIndex;
-        portal.tower = tower;
-        portal.subtitle = Label(t, "Phu de", tower ? "Thử thách tốt nghiệp" : map.subtitle, 4.12f, 2.25f, "DBB99C");
-        Part(t, "Vong ngoai", 0, 1.52f, 2.72f, 3.04f, tower ? "D59656" : "796076", -24);
-        Part(t, "Bong toi", 0, 1.48f, 2.41f, 2.96f, "20192B", -23);
-        for (int i = -1; i <= 1; i += 2)
+        var shop = root.GetComponentsInChildren<RestRoomShop>().Single(s => s.service == RestRoomShop.Service.Items);
+        shop.title.text = "XƯỞNG VẬT PHẨM";
+        shop.subtitle.text = "Q/R chọn món  ·  E nâng cấp";
+        var skill = Station<RestRoomShop>(root, "Nang ky nang", "KỸ NĂNG", "Giảm 8% hồi chiêu lướt", "89DDFF", 710);
+        skill.service = RestRoomShop.Service.Dash;
+        var vitality = Station<RestRoomShop>(root, "Nang nhan vat", "NHÂN VẬT", "+10 máu tối đa", "FFAB9B", 916);
+        vitality.service = RestRoomShop.Service.Vitality;
+        foreach (var station in new HubStation[] { shop, skill, vitality, root.GetComponentInChildren<RestRoomShrine>() })
         {
-            Part(t, "Tru cong", i * 1.25f, 1.12f, .29f, 2.25f, "AB7352", -20);
-            Part(t, "Vom cong", i * .64f, 2.63f, 1.59f, .23f, "DEA464", -18, -i * 32);
-            Part(t, "Bac them", i * 1.24f, .22f, .55f, .44f, "C68B63", -17);
+            var t = station.transform;
+            foreach (var label in new[] { station.title, station.subtitle, station.prompt })
+                label.rectTransform.sizeDelta = new Vector2(6.2f, .64f);
+            foreach (string name in new[] { "Bang ten", "Vien" })
+            {
+                var part = t.Find(name);
+                var scale = part.localScale;
+                scale.x = (name == "Vien" ? 6.28f : 6.4f) / tile.bounds.size.x;
+                part.localScale = scale;
+            }
+            station.GetComponent<BoxCollider2D>().size = new Vector2(4.8f, 3.6f);
         }
-        var art = Decoration(t, 1.3f, "HubMapPortal", "LevelPortal", "Portal");
-        if (art)
-        {
-            portal.surface = art.GetComponentInChildren<SpriteRenderer>(true);
-            portal.portalVfx = art.GetComponentInChildren<ParticleSystem>(true);
-            foreach (var sprite in art.GetComponentsInChildren<SpriteRenderer>(true)) sprite.sortingOrder = -14;
-        }
-        else portal.surface = Part(t, "Man phep", 0, 1.29f, 2.1f, 2.57f, color, -16);
-        portal.portalLight = Lamp(t, 0, 1.6f, color, 3.1f);
-        portal.nextObjectiveHighlight = Node(t, "Dich ke tiep");
-        Part(portal.nextObjectiveHighlight.transform, "Ngoc dan duong", 0, 5.32f, .42f, .42f, "FFCA61", 2, 45);
-        Part(portal.nextObjectiveHighlight.transform, "Loi sang", 0, 5.32f, .22f, .22f, "FFF4BA", 3, 45);
-        portal.nextObjectiveHighlight.SetActive(!tower && map.mapIndex == 1);
+        Altar(skill.transform, "wind_feather", "87DEFF");
+        Altar(vitality.transform, "ruby_heart", "FF8379");
     }
 
-    static void BuildShrine(Transform root)
+    static void Altar(Transform t, string icon, string color)
     {
-        var shrine = Station<RestRoomShrine>(root, "RestRoomShrine", "ĐÀI HỒI PHỤC", 0);
-        var t = shrine.transform;
-        Label(t, "Phu de", "Hồi đầy máu và lưu hành trình", 4.12f, 2.3f, "A7FFE7");
-        Part(t, "Buc da", 0, .17f, 2.48f, .34f, "775669", -13);
-        Part(t, "Than be", 0, .6f, 1.51f, .75f, "B98559", -12);
-        Part(t, "Mat be", 0, 1, 2, .2f, "FFE093", -11);
-        Part(t, "Pha le", 0, 1.88f, .96f, .96f, "37D9D5", -10, 45);
-        Part(t, "Tam ngoc", 0, 1.88f, .54f, .54f, "D0FFF7", -9, 45);
-        shrine.shrineLight = Lamp(t, 0, 1.95f, "5CF7EE", 4.6f);
+        Part(t, "Chan", 0, .11f, 2.4f, .22f, "382037", -9);
+        Part(t, "Nep dong", 0, .245f, 2.2f, .08f, "CB8C56", -8);
+        Part(t, "Tru", 0, .78f, 1.7f, 1.03f, "4F3756", -9);
+        Part(t, "Loi", 0, .8f, 1.32f, 1, "271E3F", -8);
+        Part(t, "An", 0, .77f, .43f, .43f, "BC794C", -7, 45);
+        Part(t, "Ngoc", 0, .77f, .27f, .27f, color, -6, 45);
+        Part(t, "Be", 0, 1.34f, 2.34f, .24f, "A76644", -7);
+        Part(t, "Loi sang", 0, 1.5f, 2.13f, .09f, color, -6);
+        var art = Node(t, "Bieu tuong", 0, 2.45f).AddComponent<SpriteRenderer>();
+        art.sprite = AssetDatabase.LoadAllAssetsAtPath("Assets/Resources/InventoryIcons/" + icon + ".png").OfType<Sprite>().First();
+        art.transform.localScale = Vector3.one * (1.45f / Mathf.Max(art.sprite.bounds.size.x, art.sprite.bounds.size.y));
+        art.sortingOrder = -4;
+        Lamp(t, 0, 2, color, 2.1f);
+        Sparks(t, 1.65f, color, 1.85f);
     }
 
-    static void BuildShop(Transform root)
+    static void Stations(Transform root)
     {
-        var shop = Station<RestRoomShop>(root, "Quay nang cap", "XƯỞNG PHÉP", -19);
-        var t = shop.transform;
-        Label(t, "Phu de", "Nâng cấp trượng bằng vàng", 4.12f, 2.3f, "FFC685");
-        if (!Decoration(t, 1, "ShopNPC", "Shop", "Merchant"))
+        var entry = Station<HubMapPortal>(root, "Cong vao", "CỔNG ĐẾN", "Xưởng phép và đài lưu  →", "DFABFF", 172);
+        entry.entrance = true;
+        Panel(entry.transform, "Cong tim", 0, 316);
+        entry.portalLight = Lamp(entry.transform, 0, 3.1f, "A362FF", 3.3f);
+
+        var shop = Station<RestRoomShop>(root, "Quay nang cap", "XƯỞNG PHÉP", "Nâng cấp trượng bằng vàng", "FFD180", 500);
+        // Quay cu giu nguyen vi tri trong tranh.
+        Panel(shop.transform, "Cu va ban phep", 316, 720);
+        Lamp(shop.transform, 0, 4, "FF9242", 3.6f);
+
+        var shrine = Station<RestRoomShrine>(root, "RestRoomShrine", "ĐÀI HỒI PHỤC", "Hồi đầy máu và lưu game", "86FFE0", 1128);
+        Panel(shrine.transform, "Suoi hoi phuc", 944, 1340);
+        shrine.shrineLight = Lamp(shrine.transform, 0, 4, "5CF7EE", 4.6f);
+
+        Training(root);
+        var exit = Station<HubMapPortal>(root, "Cong ra", "CỔNG NGẪU NHIÊN", "Vượt đủ 5 bản đồ để leo Tháp", "FFCB62", 1504);
+        Panel(exit.transform, "Cong vang", 1340, 1672);
+        exit.portalLight = Lamp(exit.transform, 0, 3.1f, "FFAF39", 3.5f);
+        Sparks(entry.transform, .65f, "FFD1FF", 4.6f);
+        Sparks(shop.transform, 3, "FFD270", 3.5f);
+        Sparks(shrine.transform, 4.8f, "A0FFE7", 4);
+        Sparks(exit.transform, .65f, "FFF2AD", 4.6f);
+
+        var progress = Node(root, "Nam dau an", 0, 4.2f).transform;
+        exit.seals = new SpriteRenderer[5];
+        for (int i = 0; i < 5; i++)
         {
-            Part(t, "Ke sach", 0, 1.37f, 3.15f, 2.65f, "492735", -25);
-            for (int i = 0; i < 9; i++)
-                Part(t, "Sach", -1.18f + .29f*i, 2, .25f, .65f + i%3 * .1f,
-                    i%2 == 0 ? "C15D48" : "756299", -23);
-            Part(t, "Ke go", 0, 1.59f, 3.2f, .13f, "CB8852", -21);
-            Part(t, "Ban go", 0, .56f, 3.36f, 1.08f, "875339", -18);
-            Part(t, "Mat ban", 0, 1.05f, 3.55f, .16f, "F4B968", -17);
-            Part(t, "Truong", .65f, 1.84f, .11f, 1.81f, "FFDB86", -15, -32);
-            Part(t, "Ngoc", 1.13f, 2.62f, .46f, .46f, "FF9874", -14, 45);
+            float x = (i - 2) * 1.1f;
+            Part(progress, "Vien", x, 0, .66f, .66f, "BB8654", -7, 45);
+            Part(progress, "De", x, 0, .55f, .55f, "201832", -6, 45);
+            exit.seals[i] = Part(progress, "Map 0" + (i + 1), x, 0, .36f, .36f, "FFCF58", -5, 45);
+            exit.seals[i].enabled = false;
         }
-        Lamp(t, .7f, 2.4f, "FF9242", 3.6f);
+        exit.progress = Label(progress, "Tien do", "DẤU ẤN HỌC VIỆN", -.95f, 4f, "FFDA93");
     }
 }

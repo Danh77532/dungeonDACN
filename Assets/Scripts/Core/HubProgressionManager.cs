@@ -16,12 +16,14 @@ public sealed class HubProgressionManager : MonoBehaviour
     [Serializable]
     struct PlayerState
     {
-        public int hp, maxHp, coins, keys, staff;
+        public int hp, maxHp, coins, keys, staff, vitality, dash, baseHp;
         public string items;
     }
 
     public const string Room = "RestRoom";
     const string Highest = "Hub.v1.highest";
+    const string CompletionMask = "Hub.v2.completed";
+    const int AllMaps = 0b11111;
     const string Cleared = "Hub.v1.last";
     const string RoomSave = "Hub.v1.room";
     const string MapSave = "Hub.v1.checkpoint.";
@@ -31,12 +33,17 @@ public sealed class HubProgressionManager : MonoBehaviour
     public string restRoomSceneName = Room;
     public MapEntry[] maps = DefaultMaps();
     public bool unlockAllForDemo;
-    public int highestUnlockedMap { get; private set; } = 1;
+    int completed;
+    public int CompletedCount { get; private set; }
     public int lastClearedMap { get; private set; }
-    public int NextObjective => highestUnlockedMap;
     public bool Loading { get; private set; }
-    public bool TowerOpen => TowerAscentManager.IsUnlocked || highestUnlockedMap > 5;
+    public bool TowerOpen => completed == AllMaps;
 
+    public int Vitality { get; private set; }
+    public int DashLevel { get; private set; }
+    public int VitalityPrice => 20 + 10 * Vitality;
+    public int DashPrice => 20 + 10 * DashLevel;
+    int baseHp;
     PlayerState state;
     string destination;
     bool initialized;
@@ -61,8 +68,22 @@ public sealed class HubProgressionManager : MonoBehaviour
         return default;
     }
 
-    public bool IsMapUnlocked(int mapIndex) =>
-        mapIndex >= 1 && mapIndex <= 5 && (unlockAllForDemo || mapIndex <= highestUnlockedMap);
+    public bool HasCleared(int index) =>
+        index >= 1 && index <= 5 && (completed & (1 << (index - 1))) != 0;
+
+    public void EnterRandomMap()
+    {
+        if (Loading) return;
+        // Rut deu trong cac map con lai. Khi du nam dau an, cong vao cho phep choi lai.
+        int pick = UnityEngine.Random.Range(0, TowerOpen ? 5 : 5 - CompletedCount);
+        for (int i = 1; i <= 5; i++)
+        {
+            if (!TowerOpen && HasCleared(i)) continue;
+            if (pick-- != 0) continue;
+            EnterMap(i);
+            return;
+        }
+    }
 
     // Chi tao bo quan ly khi choi truc tiep mot ban do, khong chen vao chien dich cu.
     internal static HubProgressionManager Ensure()
@@ -85,7 +106,11 @@ public sealed class HubProgressionManager : MonoBehaviour
         Instance = this;
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
-        highestUnlockedMap = Mathf.Clamp(PlayerPrefs.GetInt(Highest, 1), 1, 6);
+        // Ban luu cu mo cong theo thu tu, vi du mo cong 4 nghia la da qua 1, 2, 3.
+        int previous = Mathf.Clamp(PlayerPrefs.GetInt(Highest, 1), 1, 6) - 1;
+        completed = PlayerPrefs.GetInt(CompletionMask, (1 << previous) - 1) & AllMaps;
+        for (int i = 1; i <= 5; i++)
+            if (HasCleared(i)) CompletedCount++;
         lastClearedMap = Mathf.Clamp(PlayerPrefs.GetInt(Cleared), 0, 5);
         SceneManager.sceneLoaded += OnLoaded;
     }
@@ -157,17 +182,42 @@ public sealed class HubProgressionManager : MonoBehaviour
                 catch (ArgumentException) { Debug.LogWarning("Ban luu phong nghi khong hop le."); }
             }
         }
+        var grid = GridInventoryManager.Instance;
         if (state.maxHp > 0)
         {
             RestHall.Power = Mathf.Clamp(state.staff, 0, 10);
-            var grid = GridInventoryManager.Instance;
             if (grid && !string.IsNullOrEmpty(state.items) && grid.Capture() != state.items)
                 grid.Restore(state.items);
             wallet.RestoreWallet(state.keys, state.coins);
-            hp.RestoreVitals(state.hp, state.maxHp);
+            Vitality = Mathf.Clamp(state.vitality, 0, 5);
+            DashLevel = Mathf.Clamp(state.dash, 0, 5);
+            baseHp = state.baseHp > 0 ? state.baseHp : Mathf.Max(1, state.maxHp - (grid ? grid.Stats.BonusMaxHp : 0));
+            int max = baseHp + Vitality * 10 + (grid ? grid.Stats.BonusMaxHp : 0);
+            hp.RestoreVitals(state.hp, max);
         }
+        else baseHp = hp.MaxHealth;
+        if (grid) grid.BindHubHealth(hp, baseHp + Vitality * 10);
         if (room && returning) SaveRoom(hp);
         returning = false;
+    }
+
+    public string Train(Health hero, bool dash)
+    {
+        if (!hero || Loading || hero.gameObject.scene.name != restRoomSceneName ||
+            !hero.TryGetComponent(out PlayerInventory wallet)) return "Không thể nâng cấp";
+        if ((dash ? DashLevel : Vitality) >= 5) return "Đã đạt cấp tối đa";
+        if (!wallet.SpendCoins(dash ? DashPrice : VitalityPrice)) return "Không đủ vàng";
+        if (dash)
+        {
+            DashLevel++;
+            return $"Lướt +{DashLevel}  ·  Hồi nhanh hơn";
+        }
+        Vitality++;
+        var grid = GridInventoryManager.Instance;
+        if (grid) grid.BindHubHealth(hero, baseHp + Vitality * 10);
+        else hero.SetMaxHealth(hero.MaxHealth + 10, false);
+        hero.Heal(10);
+        return $"Sinh lực +{Vitality}  ·  {hero.MaxHealth} máu tối đa";
     }
 
     bool Capture(Health hp)
@@ -176,6 +226,7 @@ public sealed class HubProgressionManager : MonoBehaviour
         var bag = hp.GetComponent<PlayerInventory>();
         var grid = GridInventoryManager.Instance;
         state = new PlayerState {
+            vitality = Vitality, dash = DashLevel, baseHp = baseHp,
             hp = hp.Current, maxHp = hp.MaxHealth, coins = bag ? bag.Coins : 0,
             keys = bag ? bag.Keys : 0, staff = RestHall.Power, items = grid ? grid.Capture() : null
         };
@@ -228,10 +279,14 @@ public sealed class HubProgressionManager : MonoBehaviour
     {
         if (clearedMapIndex < 1 || clearedMapIndex > 5 || !Prepare(restRoomSceneName)) return;
         lastClearedMap = clearedMapIndex;
-        highestUnlockedMap = Mathf.Max(highestUnlockedMap, clearedMapIndex + 1);
-        PlayerPrefs.SetInt(Highest, highestUnlockedMap);
+        if (!HasCleared(clearedMapIndex))
+        {
+            completed |= 1 << (clearedMapIndex - 1);
+            CompletedCount++;
+        }
+        PlayerPrefs.SetInt(CompletionMask, completed);
         PlayerPrefs.SetInt(Cleared, lastClearedMap);
-        if (clearedMapIndex == 5) TowerAscentManager.UnlockTowerMode();
+        if (TowerOpen) TowerAscentManager.UnlockTowerMode();
         PlayerPrefs.Save();
         returning = true;
         Travel();
@@ -239,7 +294,7 @@ public sealed class HubProgressionManager : MonoBehaviour
 
     public void EnterMap(int mapIndex)
     {
-        if (!IsMapUnlocked(mapIndex)) return;
+        if (mapIndex < 1 || mapIndex > 5 || (!unlockAllForDemo && !TowerOpen && HasCleared(mapIndex))) return;
         if (Prepare(GetMap(mapIndex).sceneName)) Travel();
     }
 

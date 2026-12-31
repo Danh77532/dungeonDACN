@@ -13,22 +13,10 @@ public sealed class RestRoomShrine : HubStation
     {
         base.Start();
         if (shrineLight) normalIntensity = shrineLight.intensity;
-        var hub = HubProgressionManager.Instance;
-        if (hub && title && transform.Find("Bang ten"))
-        {
-            int next = hub.NextObjective;
-            var guide = Instantiate(title, transform);
-            guide.name = "Huong dan tu diem xuat phat";
-            guide.transform.localPosition = new Vector3(0, 5.96f);
-            guide.rectTransform.sizeDelta = new Vector2(4.85f, .68f);
-            guide.fontSizeMax = 3.1f;
-            guide.text = next <= 2 ? $"Trái  ·  Cổng {next:00}" :
-                next <= 5 ? $"Phải  ·  Cổng {next:00}" : "Phải  ·  Vượt Tháp";
-        }
     }
 
     protected override string Hint => Time.time < messageUntil
-        ? "Da nghi ngoi va luu tien do" : $"{Key} Hoi mau va luu";
+        ? "Đã hồi đầy máu và lưu game" : $"{Key} Hồi máu và lưu game";
 
     protected override void Use()
     {

@@ -53,6 +53,8 @@ namespace DungeonDACN.Inventory
         public event Action<string> ProcTriggered;
 
         int _basePlayerMaxHp = -1;
+        Health hubPlayer;
+        int hubMaxHp;
         float _nextHealProcTime;
         float _nextShockwaveProcTime;
 
@@ -85,7 +87,7 @@ namespace DungeonDACN.Inventory
                 Instance = null;
         }
 
-        [Serializable] class Slot { public string id; public int x,y,rotation; }
+        [Serializable] class Slot { public string id; public int x,y,rotation,level; }
         [Serializable] class Snapshot { public int slots; public Slot[] items; }
 
         internal string Capture()
@@ -94,7 +96,7 @@ namespace DungeonDACN.Inventory
             for(int i=0;i<_allItems.Count;i++)
             {
                 var item=_allItems[i];
-                data.items[i]=new Slot{id=item.Def.Id,x=item.IsInBag?item.GridX:-1,y=item.GridY,rotation=item.Rotation};
+                data.items[i]=new Slot{id=item.Def.Id,x=item.IsInBag?item.GridX:-1,y=item.GridY,rotation=item.Rotation,level=item.Level};
             }
             return JsonUtility.ToJson(data);
         }
@@ -111,6 +113,7 @@ namespace DungeonDACN.Inventory
                 foreach(var slot in data.items)
                 {
                     var item=CreateInstance(slot.id);
+                    if(item!=null) item.Level=Mathf.Clamp(slot.level,0,BagItemInstance.MaxLevel);
                     if(item!=null && slot.x>=0) PlaceItem(item,slot.x,slot.y,slot.rotation);
                 }
             }
@@ -218,13 +221,14 @@ namespace DungeonDACN.Inventory
         /// Picks up a world item: auto-places it in the grid if space exists,
         /// otherwise leaves it in the pending/staging area for manual arrangement.
         /// </summary>
-        public BagItemInstance PickupItem(BagItemDefinition def, out bool autoPlaced)
+        public BagItemInstance PickupItem(BagItemDefinition def, out bool autoPlaced, int level = 0)
         {
             autoPlaced = false;
             if (def == null) return null;
             var inst = CreateInstance(def.Id);
             if (inst == null) return null;
 
+            inst.Level = Mathf.Clamp(level, 0, BagItemInstance.MaxLevel);
             autoPlaced = TryAutoPlaceItem(inst);
             if (autoPlaced)
             {
@@ -355,6 +359,16 @@ namespace DungeonDACN.Inventory
             return false;
         }
 
+        public string Upgrade(BagItemInstance item, PlayerInventory wallet)
+        {
+            if (item == null || !_allItems.Contains(item)) return "Chọn một vật phẩm";
+            if (item.Level >= BagItemInstance.MaxLevel) return "Đã đạt cấp tối đa";
+            if (!wallet || !wallet.SpendCoins(item.UpgradeCost)) return "Không đủ vàng";
+            item.Level++;
+            RecalculateStats();
+            return item.Name + "  ·  +2 sát thương";
+        }
+
         public void RecalculateStats()
         {
             var stats = new BagComputedStats();
@@ -387,7 +401,7 @@ namespace DungeonDACN.Inventory
 
                 float mult = item.OnSynergyTile ? 1.5f : 1f;
 
-                stats.BonusDamage += Mathf.RoundToInt(item.Def.BonusDamage * mult);
+                stats.BonusDamage += Mathf.RoundToInt(item.Def.BonusDamage * mult) + 2 * item.Level;
                 stats.BonusMaxHp += Mathf.RoundToInt(item.Def.BonusMaxHp * mult);
                 stats.BonusMoveSpeed += item.Def.BonusMoveSpeed * mult;
                 stats.AttackSpeedPercent += item.Def.AttackSpeedPercent * mult;
@@ -448,10 +462,23 @@ namespace DungeonDACN.Inventory
             InventoryChanged?.Invoke();
         }
 
+        internal void BindHubHealth(Health health, int baseHp)
+        {
+            hubPlayer = health;
+            hubMaxHp = Mathf.Max(1, baseHp);
+            if (health) health.SetMaxHealth(hubMaxHp + Stats.BonusMaxHp, false);
+        }
+
         void ApplyMaxHpToPlayer()
         {
             var player = GameObject.Find("Player");
             if (player == null || !player.TryGetComponent(out Health health)) return;
+
+            if (hubPlayer == health && HubProgressionManager.Instance)
+            {
+                health.SetMaxHealth(hubMaxHp + Stats.BonusMaxHp, false);
+                return;
+            }
 
             if (_basePlayerMaxHp < 0)
                 _basePlayerMaxHp = health.Max;
@@ -459,11 +486,7 @@ namespace DungeonDACN.Inventory
             int targetMax = Mathf.Max(1, _basePlayerMaxHp + Stats.BonusMaxHp);
             if (health.Max != targetMax)
             {
-                int prevMax = health.Max;
-                int diff = targetMax - prevMax;
                 health.SetEncounterHealth(targetMax);
-                if (diff > 0)
-                    health.Heal(diff);
             }
         }
 

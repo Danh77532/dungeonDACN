@@ -120,7 +120,9 @@ public sealed class RealmMap : MonoBehaviour
     void Start()
     {
         if(!Application.IsPlaying(gameObject) || map==null) return;
-        // Include prefabs dropped at the scene root as well as under the terrain.
+        if (Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
+            HubProgressionManager.Ensure();
+        // Nhan ca quai dat o goc scene va trong nhom dia hinh.
         placed.Clear();
         foreach(var unit in FindObjectsByType<CreatureEnemy>())
         {
@@ -211,6 +213,12 @@ public sealed class RealmMap : MonoBehaviour
             art.Burst(map.seals[i]);
             RefreshDoors();
         }
+    }
+
+    void Reward(int index,float x)
+    {
+        if(!baked) Place(chest,x,.51f);
+        else if(baked.rewards[index]) baked.rewards[index].SetActive(true);
     }
 
     internal static int WaveCount(int id,int wing) =>

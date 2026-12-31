@@ -27,7 +27,7 @@ namespace DungeonDACN.Inventory
     }
 
     /// <summary>
-    /// Basic (tier-free) item definition for the 2D Grid Inventory.
+    /// Du lieu goc cua vat pham trong tui do.
     /// Can be registered in code via BagItemCatalog.Register() or created as a BagItemAsset
     /// inside Assets/Resources/InventoryItems/ for future expansion.
     /// </summary>
@@ -37,6 +37,8 @@ namespace DungeonDACN.Inventory
         public string Id;
         public string DisplayName;
         public BagItemCategory Category;
+        public LootGrade Grade;
+        public int Weight = 1;
         public Color AccentColor = Color.white;
         public Vector2Int[] BaseShape = { new Vector2Int(0, 0) };
         [TextArea] public string Description;
@@ -105,6 +107,10 @@ namespace DungeonDACN.Inventory
 
     public sealed class BagItemInstance
     {
+        public const int MaxLevel = 5;
+        public int Level;
+        public int UpgradeCost => 10 + 5 * (int)Def.Grade + 8 * Level;
+        public string Name => Def.DisplayName + (Level > 0 ? $" +{Level}" : "");
         public string InstanceId;
         public BagItemDefinition Def;
         public int GridX = -1;
@@ -128,6 +134,16 @@ namespace DungeonDACN.Inventory
         static readonly Dictionary<string, BagItemDefinition> _byId = new();
         static readonly List<BagItemDefinition> _all = new();
         static bool _initialized;
+        static InventoryBalance _balance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCatalog()
+        {
+            _initialized = false;
+            _balance = null;
+            _byId.Clear();
+            _all.Clear();
+        }
 
         // Reusable polyomino shapes
         static readonly Vector2Int[] Shape1x1 = { new(0, 0) };
@@ -146,7 +162,22 @@ namespace DungeonDACN.Inventory
             RegisterBuiltInWeapons();
             RegisterBuiltInCharms();
             RegisterBuiltInRelics();
+            ApplyBalance();
             LoadExternalAssets();
+        }
+
+        static void ApplyBalance()
+        {
+            var data = Resources.Load<TextAsset>("InventoryBalance");
+            if (!data) return;
+            _balance = JsonUtility.FromJson<InventoryBalance>(data.text);
+            if (_balance?.items == null || _balance.rates?.Length != 20)
+            {
+                _balance = null;
+                return;
+            }
+            foreach (var row in _balance.items)
+                if (_byId.TryGetValue(row.id, out var item)) row.Apply(item);
         }
 
         static void RegisterBuiltInWeapons()
@@ -476,6 +507,7 @@ namespace DungeonDACN.Inventory
         public static BagItemDefinition GetRandom()
         {
             EnsureInitialized();
+            if (_balance != null) return _balance.Roll(_all, InventoryBalance.Depth);
             return _all.Count > 0 ? _all[UnityEngine.Random.Range(0, _all.Count)] : null;
         }
     }

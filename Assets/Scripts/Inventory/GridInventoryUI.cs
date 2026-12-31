@@ -208,15 +208,14 @@ namespace DungeonDACN.Inventory
                 if(item?.Def==null) continue;
                 float spread=(i-(pending.Count-1)*0.5f)*1.1f;
                 Vector2 pop=new Vector2(spread+Random.Range(-0.4f,0.4f),Random.Range(3.6f,5.0f));
-                BagItemDrop.Spawn(item.Def,origin,pop);
+                BagItemDrop.Spawn(item.Def,origin,pop,item.Level);
             }
             Notify($"Đã thả {pending.Count} vật phẩm xuống đất");
         }
 
         static string Kind(BagItemDefinition d)=>d.Category switch{
             BagItemCategory.Weapon=>"Vũ khí",BagItemCategory.Charm=>"Bùa",_=>"Di vật"};
-        static Color Tint(BagItemDefinition d)=>d.Category switch{
-            BagItemCategory.Weapon=>Gold,BagItemCategory.Charm=>Mint,_=>Lilac};
+        static Color Tint(BagItemDefinition d)=>InventoryBalance.ColorFor(d.Grade);
 
         void Pick(BagItemInstance item)
         {
@@ -339,10 +338,10 @@ namespace DungeonDACN.Inventory
                 if(over) hover=item;
                 var tint=Tint(d);
                 Fill(row,over||item==held?new Color32(224,196,221,255):Ink);
-                Fill(new Rect(0,row.y,4,55),tint);
+                Fill(new Rect(0,row.y,7,55),tint);
                 Icon(new Rect(13,row.y+5,45,45),d);
-                Label(new Rect(69,row.y,237,55),d.DisplayName,19,Paper,true);
-                Label(new Rect(309,row.y,130,55),$"{Kind(d)} · {d.BaseShape.Length} ô",16,tint);
+                Label(new Rect(69,row.y,237,55),item.Name,19,Paper,true);
+                Label(new Rect(309,row.y,130,55),$"{InventoryBalance.Names[(int)d.Grade]} · {d.BaseShape.Length} ô",16,Paper);
                 if(GUI.Button(row,GUIContent.none,GUIStyle.none))
                 {
                     if(item==held) held=null; else Pick(item);
@@ -437,10 +436,11 @@ namespace DungeonDACN.Inventory
                 return;
             }
             var d=item.Def;
-            Label(new Rect(46,394,442,34),d.DisplayName+"   /   "+Kind(d),19,Tint(d),true);
+            Fill(new Rect(46,402,15,17),Tint(d));
+            Label(new Rect(68,394,420,34),item.Name+"  /  "+Kind(d)+"  /  "+InventoryBalance.Names[(int)d.Grade],19,Paper,true);
             Label(new Rect(46,428,442,44),d.Description,16,Paper);
             var parts=new List<string>();
-            if(d.BonusDamage>0) parts.Add($"+{d.BonusDamage} sát thương");
+            if(d.BonusDamage>0 || item.Level>0) parts.Add($"+{d.BonusDamage+2*item.Level} sát thương");
             if(d.BonusMaxHp>0) parts.Add($"+{d.BonusMaxHp} máu");
             if(d.BonusMoveSpeed>0) parts.Add($"+{d.BonusMoveSpeed:0.#} tốc chạy");
             if(d.AttackSpeedPercent>0) parts.Add($"+{d.AttackSpeedPercent:0}% tốc đánh");

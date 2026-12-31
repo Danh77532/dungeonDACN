@@ -9,9 +9,8 @@ public abstract class HubStation : MonoBehaviour
     [Header("Bang ten va huong dan")]
     public TMP_Text title;
     public TMP_Text prompt;
+    public TMP_Text subtitle;
     protected Health Hero { get; private set; }
-    Sprite panel;
-    Sprite stone;
     protected static string Key => "[" + GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Interact)) + "]";
     protected abstract string Hint { get; }
     protected abstract void Use();
@@ -20,58 +19,8 @@ public abstract class HubStation : MonoBehaviour
     {
         MainMenuUI.ApplyMenuFont(title);
         MainMenuUI.ApplyMenuFont(prompt);
+        MainMenuUI.ApplyMenuFont(subtitle);
         if (prompt) prompt.gameObject.SetActive(false);
-        ApplyHallArt();
-    }
-
-    // Chi thay hinh mau cua phong do cong cu dung. Dung lai tranh hoc vien cua RestHall.
-    void ApplyHallArt()
-    {
-        var board = transform.Find("Bang ten");
-        var sheet = Resources.Load<Texture2D>("AcademyHall");
-        if (!board || !sheet || !board.TryGetComponent(out SpriteRenderer sign)) return;
-        var portal = this as HubMapPortal;
-        // Khung tranh goc 1672 x 941. Cat rieng quay, dai hoi phuc va hai loai cong.
-        (int left, int right) = this is RestRoomShop ? (318, 725) :
-            this is RestRoomShrine ? (936, 1340) :
-            portal && portal.tower ? (1341, 1672) : (0, 325);
-        float unit = sheet.width / 1672f;
-        var rect = new Rect(left * unit, 0, (right - left) * unit, sheet.height);
-        panel = Sprite.Create(sheet, rect, new Vector2(.5f, 246f / 941f), 100, 0, SpriteMeshType.FullRect);
-        var mural = new GameObject("Tranh hoc vien").AddComponent<SpriteRenderer>();
-        mural.transform.SetParent(transform, false);
-        mural.sprite = panel;
-        mural.transform.localScale = new Vector3(4.98f / panel.bounds.size.x, 10.9f / panel.bounds.size.y, 1);
-        mural.sortingOrder = -4;
-        if (this is RestRoomShrine)
-        {
-            // Lat lien mach ca san, khong lam toi gach ben duoi cong dang khoa.
-            stone = Sprite.Create(sheet, new Rect(0, 0, sheet.width, sheet.height * 246f / 941f),
-                new Vector2(.5f, 1), 100, 0, SpriteMeshType.FullRect);
-            for (int i = -1; i <= 1; i++)
-            {
-                var floor = new GameObject("Nen da").AddComponent<SpriteRenderer>();
-                floor.transform.SetParent(transform, false);
-                floor.sprite = stone;
-                floor.sortingOrder = -3;
-                floor.transform.localPosition = new Vector3(18 * i, .01f);
-                floor.transform.localScale = new Vector3(18.02f / stone.bounds.size.x, 2.9f / stone.bounds.size.y, 1);
-            }
-        }
-        if (portal)
-        {
-            if (portal.surface) portal.surface.enabled = false;
-            portal.surface = mural;
-        }
-        sign.sortingOrder = 1;
-        sign.color = new Color(.075f, .05f, .12f, .97f);
-        if (prompt) prompt.transform.localPosition = new Vector3(0, -.72f);
-    }
-
-    protected void OnDestroy()
-    {
-        if (panel) Destroy(panel);
-        if (stone) Destroy(stone);
     }
 
     void OnTriggerEnter2D(Collider2D other) => OnTriggerStay2D(other);
@@ -95,6 +44,7 @@ public abstract class HubStation : MonoBehaviour
     void ClearHero()
     {
         Hero = null;
+        if (subtitle) subtitle.gameObject.SetActive(true);
         if (prompt) prompt.gameObject.SetActive(false);
     }
 
@@ -102,14 +52,18 @@ public abstract class HubStation : MonoBehaviour
     {
         if (!Hero || Hero.Current <= 0)
         {
-            if (prompt && prompt.gameObject.activeSelf) prompt.gameObject.SetActive(false);
+            if (prompt && prompt.gameObject.activeSelf) ClearHero();
             return;
         }
         if (Time.timeScale <= 0 || !HubProgressionManager.Instance || HubProgressionManager.Instance.Loading) return;
         if (PlayerInputReader.TryInteract()) Use();
         if (prompt)
         {
-            if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+            if (!prompt.gameObject.activeSelf)
+            {
+                if (subtitle) subtitle.gameObject.SetActive(false);
+                prompt.gameObject.SetActive(true);
+            }
             prompt.text = Hint;
         }
     }
@@ -118,63 +72,48 @@ public abstract class HubStation : MonoBehaviour
 [RequireComponent(typeof(BoxCollider2D))]
 public sealed class HubMapPortal : HubStation
 {
-    [Header("Dich den")]
-    [Range(1, 5)] public int mapIndex = 1;
-    public bool tower;
-    [Header("Trang thai cong")]
+    [Header("Cong tim don nguoi choi, cong vang dan den thu thach")]
+    public bool entrance;
     public Light2D portalLight;
-    public ParticleSystem portalVfx;
-    public SpriteRenderer surface;
-    public GameObject nextObjectiveHighlight;
-    public TMP_Text subtitle;
-    bool open;
-    bool demo;
-    Color lit;
+    [Header("Nam dau an tren tuong giua phong")]
+    public SpriteRenderer[] seals;
+    public TMP_Text progress;
 
     protected override void Start()
     {
         base.Start();
-        MainMenuUI.ApplyMenuFont(subtitle);
-        if (surface) lit = surface.color;
-        Refresh();
-    }
-
-    protected override void Update()
-    {
-        var hub = HubProgressionManager.Instance;
-        if (hub && demo != hub.unlockAllForDemo) Refresh();
-        base.Update();
-    }
-
-    public void Refresh()
-    {
         var hub = HubProgressionManager.Instance;
         if (!hub) return;
-        var map = hub.GetMap(mapIndex);
-        demo = hub.unlockAllForDemo;
-        open = tower ? hub.TowerOpen : hub.IsMapUnlocked(mapIndex);
-        if (title) title.text = tower ? "VƯỢT THÁP" : $"{mapIndex:00}  {map.displayName}";
-        if (subtitle) subtitle.text = tower ? "Thử thách tốt nghiệp" : map.subtitle;
-        if (portalLight) portalLight.enabled = open;
-        if (surface) surface.color = open ? lit : new Color(.29f, .29f, .38f, lit.a);
-        if (portalVfx)
+        if (seals != null)
+            for (int i = 0; i < seals.Length; i++)
+                if (seals[i]) seals[i].enabled = hub.HasCleared(i + 1);
+        if (progress)
         {
-            if (open) portalVfx.Play();
-            else portalVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            MainMenuUI.ApplyMenuFont(progress);
+            progress.text = hub.TowerOpen ? "ĐÃ MỞ CỔNG THÁP" : $"DẤU ẤN HỌC VIỆN   {hub.CompletedCount}/5";
         }
-        if (nextObjectiveHighlight)
-            nextObjectiveHighlight.SetActive(open && (tower ? hub.NextObjective > 5 : hub.NextObjective == mapIndex));
+        if (title) title.text = entrance ? "CỔNG ĐẾN" : hub.TowerOpen ? "VƯỢT THÁP" : "CỔNG NGẪU NHIÊN";
+        if (subtitle) subtitle.text = entrance
+            ? (hub.TowerOpen ? "Chơi lại một bản đồ" : "Xưởng phép và đài lưu  →")
+            : (hub.TowerOpen ? "Thử thách tốt nghiệp" : $"Đã vượt {hub.CompletedCount}/5  ·  Không lặp");
     }
 
-    protected override string Hint => !open
-        ? (tower ? "[Khoa] Hoan thanh Map 5 de mo" : "[Khoa] Hoan thanh Map truoc de mo")
-        : (tower ? $"{Key} Vuot Thap" : $"{Key} Vao Map {mapIndex}");
+    protected override string Hint
+    {
+        get
+        {
+            var hub = HubProgressionManager.Instance;
+            if (!hub) return "";
+            if (entrance) return hub.TowerOpen ? $"{Key} Chơi lại ngẫu nhiên" : $"Đã vượt {hub.CompletedCount}/5 bản đồ";
+            return hub.TowerOpen ? $"{Key} Leo Tháp" : $"{Key} Đi tới một bản đồ mới";
+        }
+    }
 
     protected override void Use()
     {
         var hub = HubProgressionManager.Instance;
-        if (!hub || !open) return;
-        if (tower) hub.EnterTower();
-        else hub.EnterMap(mapIndex);
+        if (!hub || (entrance && !hub.TowerOpen)) return;
+        if (!entrance && hub.TowerOpen) hub.EnterTower();
+        else hub.EnterRandomMap();
     }
 }
