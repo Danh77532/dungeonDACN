@@ -44,25 +44,25 @@ public sealed class RestHall : MonoBehaviour
         witch=Resources.Load<Texture2D>("Player/witch_run");
     }
 
-    internal void Open(bool restored=false)
+    internal void Open()
     {
         if(Active || !room || !witch || !reader || !hp || !bag) return;
         Active=true;
         opened=Time.frameCount;
         foreach(var canvas in FindObjectsByType<Canvas>())
         {
+            if(canvas.GetComponent<DungeonDACN.UI.PauseMenuUI>()) continue;
             if(!canvas.enabled || !canvas.isRootCanvas || canvas.renderMode==RenderMode.WorldSpace) continue;
             hidden.Add(canvas);
             canvas.enabled=false;
         }
         GameplayClock.Refresh();
         if (Online) Net.HallChanged();
-        x=restored ? .66f:.17f;
+        x=.17f;
         left=walking=false;
         until=0;
         wasEnabled=reader.enabled;
         reader.enabled=false;
-        if(restored){ hp.Heal(hp.Max); Notify("Đã tải bản lưu"); }
     }
 
     internal void Close()
@@ -86,12 +86,12 @@ public sealed class RestHall : MonoBehaviour
     void OnDestroy(){ RestoreCanvas(); Active=false; GameplayClock.Refresh(); }
     void Notify(string text){message=text;until=Time.unscaledTime+1.6f;}
 
-    void Save()
+    void HealAtSpring()
     {
         hp.Heal(hp.Max);
-        map.SaveProgress(true);
-        CheckpointShrine.SaveRoom(map.exit.transform.position);
-        Notify("Đã hồi đầy máu và lưu tiến trình");
+        PlayerPotions.Refill(hp);
+
+        Notify("Đã hồi đầy máu");
     }
 
     static int Station(float pos)=>pos<.205f ? 0 : pos<.41f ? 1 : pos>.795f ? 3 : pos>.56f ? 2 : -1;
@@ -107,7 +107,7 @@ public sealed class RestHall : MonoBehaviour
             case 1:
                 Notify(UpgradeStaff(bag));
                 break;
-            case 2: Save(); break;
+            case 2: HealAtSpring(); break;
             case 3:
                 if (Online) Net.SetReady(!Net.LocalReady);
                 else { Close(); map.Advance(); }
@@ -117,6 +117,7 @@ public sealed class RestHall : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.Instance?.IsPausedOrEnded == true) return;
         var k=Keyboard.current;
         if(k==null) return;
         if(!Active || DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
@@ -130,7 +131,7 @@ public sealed class RestHall : MonoBehaviour
 
     void OnGUI()
     {
-        if(!Active || !room || !witch) return;
+        if(!Active || !room || !witch || GameManager.Instance?.IsPausedOrEnded == true) return;
         if(Event.current.type!=EventType.Repaint) return;
         GUI.depth=-100;
         GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.blackTexture);
@@ -148,7 +149,7 @@ public sealed class RestHall : MonoBehaviour
         string prompt=Station(x) switch{
             0=>"E   Trở lại tầng vừa qua",
             1=>Power==10?"Trượng tối đa":$"E   Nâng trượng  +3 sát thương    ·    {Price} vàng",
-            2=>"E   Hồi đầy máu và lưu game",
+            2=>"E   Hồi đầy máu",
             3=>DungeonRun.Floor==4?"E   Leo Tháp":"E   "+DungeonRun.Titles[DungeonRun.Floor+1],
             _=>"Giáo sư Cú    ←       →    Suối Ma Thuật"};
         if (Online && Station(x)==3)

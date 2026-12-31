@@ -15054,8 +15054,8 @@ Transform:
   m_GameObject: {fileID: 1121175521}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.35, y: 0.535, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -2.35, y: 1.1284672, z: 0}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 671988952}
@@ -15225,8 +15225,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Size: {x: 0.56, y: 0.91}
+  m_Offset: {x: 0.065484785, y: -0.17529225}
+  m_Size: {x: 0.198211, y: 0.69788265}
   m_Direction: 0
 --- !u!50 &1121175529
 Rigidbody2D:
@@ -19951,7 +19951,7 @@ Transform:
   m_GameObject: {fileID: 1506241536}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.35, y: 0.535, z: 0}
+  m_LocalPosition: {x: -2.35, y: 1.1284672, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

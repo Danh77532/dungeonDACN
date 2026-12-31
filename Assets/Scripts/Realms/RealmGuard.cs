@@ -9,6 +9,14 @@ public sealed class RealmGuard : MonoBehaviour
     [Min(.1f)] public float radius=2;
     public bool elite;
 
+#if UNITY_EDITOR
+    void OnDrawGizmos()
+    {
+        if(!Application.isPlaying) RealmSpawnAnchor.Draw(transform.position-Vector3.up*.53f,
+            elite ? RealmSpawnAnchor.Role.Elite : RealmSpawnAnchor.Role.Ground);
+    }
+#endif
+
     internal Health Activate(Health hero,Projectile ammo)
     {
         float x=transform.position.x;

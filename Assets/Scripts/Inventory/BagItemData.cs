@@ -44,6 +44,7 @@ namespace DungeonDACN.Inventory
         [Header("Chi so cong them")]
         public int BonusDamage;
         public int BonusMaxHp;
+        public float PotionHealPercent;
         public float BonusMoveSpeed;
         public float AttackSpeedPercent;
         public float CritChancePercent;
@@ -352,7 +353,7 @@ namespace DungeonDACN.Inventory
                 Id = "aegis_core", DisplayName = "Lõi Hộ Thể", Category = BagItemCategory.Relic,
                 AccentColor = new Color(0.28f, 0.82f, 0.56f), BaseShape = Shape2x2,
                 Description = "Tăng máu tối đa và hồi máu định kỳ.",
-                BonusMaxHp = 35, ProcEffect = ProcEffectType.HealingPulse, ProcCooldown = 8f, ProcValue = 8,
+                BonusMaxHp = 35, PotionHealPercent = 10, ProcEffect = ProcEffectType.HealingPulse, ProcCooldown = 8f, ProcValue = 8,
                 HasAdjacencySynergy = true, SynergyWithCategory = BagItemCategory.Charm,
                 SynergyDamageBonus = 4,
                 SynergyNote = "+4 sát thương với mỗi bùa liền kề"
@@ -389,7 +390,7 @@ namespace DungeonDACN.Inventory
                 Id = "ruby_heart", DisplayName = "Trái Tim Hồng Ngọc", Category = BagItemCategory.Relic,
                 AccentColor = new Color(0.95f, 0.28f, 0.42f), BaseShape = Shape1x1,
                 Description = "Viên ngọc ấm áp tăng sinh lực.",
-                BonusMaxHp = 22, ProcEffect = ProcEffectType.HealingPulse, ProcCooldown = 10f, ProcValue = 5
+                BonusMaxHp = 22, PotionHealPercent = 5, ProcEffect = ProcEffectType.HealingPulse, ProcCooldown = 10f, ProcValue = 5
             });
             Register(new BagItemDefinition
             {

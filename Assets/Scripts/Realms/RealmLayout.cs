@@ -40,7 +40,6 @@ internal sealed class RealmLayout
 
     public readonly float[] doorX={Gates[0],Ends[0],Gates[1],Ends[1]};
     public Vector2 portal=new(Exit,0);
-    public Vector2[] stations={new(73,0),new(134,0),new(Exit,0)};
     public RealmLayout(int id,int seed,int bakedWing=-1)
     {
         this.id=id; this.seed=seed;

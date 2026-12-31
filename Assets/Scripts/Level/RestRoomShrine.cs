@@ -22,8 +22,9 @@ public sealed class RestRoomShrine : HubStation
             guide.transform.localPosition = new Vector3(0, 5.96f);
             guide.rectTransform.sizeDelta = new Vector2(4.85f, .68f);
             guide.fontSizeMax = 3.1f;
-            guide.text = next <= 2 ? $"Trái  ·  Cổng {next:00}" :
-                next <= 5 ? $"Phải  ·  Cổng {next:00}" : "Phải  ·  Vượt Tháp";
+            string side = next <= 2 ? "Trái" : "Phải";
+            guide.text = hub.Finished ? "← Lượt mới   ·   Vượt Tháp →" :
+                $"{side}  ·  Màn {hub.Step}/{hub.Total}  ·  {hub.PortalTarget(next).displayName}";
         }
     }
 
@@ -34,6 +35,7 @@ public sealed class RestRoomShrine : HubStation
     {
         if (Time.time < nextUse || !Hero || !HubProgressionManager.Instance) return;
         Hero.Heal(Hero.MaxHealth);
+        PlayerPotions.Refill(Hero);
         if (!HubProgressionManager.Instance.SaveRoom(Hero)) return;
         nextUse = Time.time + 1f;
         messageUntil = Time.time + 2f;

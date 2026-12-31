@@ -2,6 +2,8 @@ using DungeonDACN.Networking;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace DungeonDACN.UI
 {
@@ -13,6 +15,10 @@ namespace DungeonDACN.UI
     public class PauseMenuUI : MonoBehaviour
     {
         public static PauseMenuUI Instance { get; private set; }
+        public static bool StoryPaused { get; private set; }
+        public static bool BlocksGameplay => StoryPaused ||
+            GameManager.Instance?.IsPausedOrEnded == true || RealmSession.Instance?.IsPausedOrEnded == true ||
+            SettingsMenuUI.Instance?.IsOpen == true || MainMenuUI.Instance?.IsOpen == true;
 
         [Header("Khung & Nut bam")]
         [SerializeField] Vector2 cardSize = new Vector2(360f, 510f);
@@ -56,6 +62,8 @@ namespace DungeonDACN.UI
                 return;
             }
             Instance = this;
+            StoryPaused = false;
+            SceneManager.sceneLoaded += OnSceneLoaded;
             DontDestroyOnLoad(gameObject);
 
             LoadGothicFont();
@@ -65,8 +73,31 @@ namespace DungeonDACN.UI
 
         void OnDestroy()
         {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             if (Instance == this)
                 Instance = null;
+        }
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Single) return;
+            StoryPaused = false;
+            SetVisible(false);
+        }
+
+        void Update()
+        {
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true ||
+                MainMenuUI.Instance?.IsOpen == true || SettingsMenuUI.Instance?.BlocksEscape == true ||
+                DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
+            if (RealmSession.Instance) RealmSession.Instance.TogglePause();
+            else if (GameManager.Instance) GameManager.Instance.TogglePause();
+            else if (SceneManager.GetActiveScene().name == MainMenuManager.Story)
+            {
+                StoryPaused = !StoryPaused;
+                GameplayClock.Refresh();
+                SetVisible(StoryPaused);
+            }
         }
 
         public void SetVisible(bool visible)
@@ -261,17 +292,21 @@ namespace DungeonDACN.UI
 
         void OnResumeClicked()
         {
-            if (GameManager.Instance != null)
-                GameManager.Instance.ResumeGame();
-            else
-                SetVisible(false);
+            StoryPaused = false;
+            if (RealmSession.Instance) RealmSession.Instance.ResumeGame();
+            else if (GameManager.Instance) GameManager.Instance.ResumeGame();
+            else GameplayClock.Refresh();
+            SetVisible(false);
         }
 
         void OnResetClicked()
         {
-            SetVisible(false);
-            if (GameManager.Instance != null)
-                GameManager.Instance.RestartGame();
+            var net = P2PNetworkManager.Instance;
+            if (net && net.IsOnline && net.IsClient && DungeonRun.Current) return;
+            OnResumeClicked();
+            if (RealmSession.Instance) RealmSession.Instance.RestartGame();
+            else if (GameManager.Instance) GameManager.Instance.RestartGame();
+            else MainMenuManager.Load(MainMenuManager.Story);
         }
 
         void OnSettingsClicked()
@@ -287,14 +322,8 @@ namespace DungeonDACN.UI
             if (P2PNetworkManager.Instance != null && P2PNetworkManager.Instance.Role != P2PRole.Offline)
                 P2PNetworkManager.Instance.Disconnect();
 
-            if (GameManager.Instance != null)
-                GameManager.Instance.ResumeGame();
-
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (scene == MainMenuManager.Tower || scene == HubProgressionManager.Room)
-                MainMenuManager.ReturnToMenu();
-            else if (MainMenuUI.Instance != null)
-                MainMenuUI.Instance.ShowMenu();
+            OnResumeClicked();
+            MainMenuManager.ReturnToMenu();
         }
 
         static void StretchFull(RectTransform rt)

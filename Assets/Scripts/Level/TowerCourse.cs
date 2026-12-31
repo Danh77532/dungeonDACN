@@ -207,7 +207,7 @@ internal sealed class TowerCourse
     {
         0 => "A / D   Di chuyển     ·     Giữ SPACE để nhảy cao",
         3 or 6 => "Nhảy sát tường trái   ·   Nhấn SPACE lần nữa để bật lên",
-        51 or 108 => "Nhảy về phía đối diện   ·   SHIFT để lướt ở đỉnh cú nhảy",
+        51 or 108 => $"Nhảy về phía đối diện   ·   {GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Dash))} để lướt ở đỉnh cú nhảy",
         57 or 102 => "Bám tường phải   ·   Nhấn SPACE để bật lên",
         30 or 81 or 111 => "Nhảy lên trên linh thú   ·   S + J để đánh xuống và bật cao",
         24 or 27 or 36 or 39 => "Bệ tím sẽ biến mất   ·   Nhảy tiếp khi bệ nhấp nháy",

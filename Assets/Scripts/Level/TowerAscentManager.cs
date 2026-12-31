@@ -209,6 +209,7 @@ public sealed class TowerAscentManager : MonoBehaviour
             checkpoint = step;
             currentFloor++;
             playerHealth.Heal(Mathf.RoundToInt(playerHealth.Max * .30f));
+            PlayerPotions.Refill(playerHealth);
             Banner($"MỐC {step.y} m   ·   {Names[currentFloor-1]}");
             course.Burst(X, Feet + .7f);
         }
@@ -313,7 +314,7 @@ public sealed class TowerAscentManager : MonoBehaviour
             text.text = "";
             return text;
         }
-        meter = Box("Do cao", Vector2.one, new Vector2(-192,-42), 342);
+        meter = Box("Do cao", Vector2.one, new Vector2(-192,-208), 342);
         hint = Box("Chi dan", new Vector2(.5f,0), new Vector2(0,42), 572);
         fill = new GameObject("Tien do", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         fill.transform.SetParent(meter.transform.parent, false);

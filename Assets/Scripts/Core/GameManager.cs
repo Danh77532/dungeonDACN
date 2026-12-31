@@ -1,8 +1,5 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 // Moi he thong chi thay doi trang thai cua minh, khong khoi phuc gia tri cu cua he khac.
 internal static class GameplayClock
@@ -11,6 +8,8 @@ internal static class GameplayClock
     {
         bool online = DungeonDACN.Networking.P2PNetworkManager.Instance?.IsOnline == true;
         bool paused = RestHall.Active || GameFeelManager.Instance?.InHitstop == true ||
+            RealmSession.Instance?.IsPausedOrEnded == true ||
+            DungeonDACN.UI.PauseMenuUI.StoryPaused ||
             (!online && (GameManager.Instance?.IsPausedOrEnded == true ||
                          DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
                          DungeonDACN.Inventory.GridInventoryUI.Instance?.IsOpen == true));
@@ -109,9 +108,6 @@ public class GameManager : MonoBehaviour
             TriggerGameOver();
             return;
         }
-
-        if (IsPauseKeyPressed())
-            TogglePause();
     }
 
     static void ResetRuntimeState()
@@ -123,15 +119,6 @@ public class GameManager : MonoBehaviour
         int enemyLayer = LayerMask.NameToLayer("Enemy");
         if (playerLayer >= 0 && enemyLayer >= 0)
             Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, false);
-    }
-
-    bool IsPauseKeyPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.Escape);
-#endif
     }
 
     public void TogglePause()

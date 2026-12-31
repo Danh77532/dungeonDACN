@@ -183,8 +183,7 @@ namespace DungeonDACN.Inventory
             _inRange = dist <= pickupRadius;
 
             if (!_inRange) return;
-            if (GridInventoryUI.BlocksInput) return;
-            if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
+            if (GridInventoryUI.BlocksInput || DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
 
             if (GameSettings.WasPressedThisFrame(GameSettings.Interact) && _lastPickupFrame != Time.frameCount)
             {
@@ -232,8 +231,7 @@ namespace DungeonDACN.Inventory
         void OnGUI()
         {
             if (!_inRange || _pickedUp || Definition == null) return;
-            if (GridInventoryUI.BlocksInput) return;
-            if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
+            if (GridInventoryUI.BlocksInput || DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
             if (_player == null || !IsClosestInRange()) return;
 
             var cam = Camera.main;
@@ -247,14 +245,14 @@ namespace DungeonDACN.Inventory
             {
                 alignment = TextAnchor.MiddleCenter,
                 fontStyle = FontStyle.Bold,
-                fontSize = 15
+                fontSize = 13
             };
 
             string label = $"[{GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Interact))}] {Definition.DisplayName}";
             var content = new GUIContent(label);
             Vector2 size = _promptStyle.CalcSize(content);
             float w = Mathf.Max(110f, size.x + 18f);
-            float h = 26f;
+            float h = 22f;
             Rect r = new Rect(screenPos.x - w * 0.5f, Screen.height - screenPos.y - h, w, h);
 
             var oldColor = GUI.color;

@@ -12,6 +12,8 @@ namespace DungeonDACN.UI
     {
         public static SettingsMenuUI Instance { get; private set; }
         public bool IsOpen { get; private set; }
+        int closedFrame = -1;
+        public bool BlocksEscape => IsOpen || closedFrame == Time.frameCount;
 
         Action _onClosed;
         string _rebindingAction;
@@ -66,6 +68,7 @@ namespace DungeonDACN.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            closedFrame = Time.frameCount;
             _rebindingAction = null;
             var cb = _onClosed;
             _onClosed = null;
@@ -214,7 +217,7 @@ namespace DungeonDACN.UI
                 if (CustomButton(btnRect, btnText, waiting ? BtnActive : BtnBg, _buttonStyle))
                     _rebindingAction = waiting ? null : id;
 
-                curY += 36f;
+                curY += 34f;
             }
 
             // Footer buttons

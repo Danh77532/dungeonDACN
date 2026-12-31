@@ -11,7 +11,7 @@ public sealed class DungeonRun : MonoBehaviour
     public static DungeonRun Current {get;private set;}
     public static int Floor {get;private set;}
     static int gold,keys,defeated;
-    static bool resumeRoom,restoreBag;
+
     internal RestHall hall;
     internal static readonly string[] Titles={"Phế tích lối vào","Vực pha lê xanh","Hầm mộ cổ","Tháp canh","Thánh đường"};
     static readonly string[] Lords={"Vệ sĩ Phế Tích","Pháp quan Pha Lê","Kẻ giữ mộ","Chỉ huy Tháp Canh","Tử thần Lưỡi Hái"};
@@ -42,35 +42,8 @@ public sealed class DungeonRun : MonoBehaviour
     internal int Remaining=>guards.Count(g=>g && g.Current>0);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void ResetCampaign(){Floor=gold=keys=defeated=RestHall.Power=0; resumeRoom=restoreBag=false;}
+    public static void ResetCampaign(){Floor=gold=keys=defeated=RestHall.Power=0; }
 
-    internal void SaveProgress(bool inHall=false)
-    {
-        PlayerPrefs.SetInt("Halls.Room",inHall?1:0);
-        PlayerPrefs.SetInt("Halls.Power",RestHall.Power);
-        var grid=DungeonDACN.Inventory.GridInventoryManager.Instance;
-        PlayerPrefs.SetString("Halls.Items",grid?grid.Capture():"");
-        PlayerPrefs.SetInt("Halls.Map",Floor);
-        PlayerPrefs.SetInt("Halls.Kills",mask);
-        PlayerPrefs.SetInt("Halls.Waves",1);
-        PlayerPrefs.SetInt("Halls.Gold",bag.Coins);
-        PlayerPrefs.SetInt("Halls.Keys",bag.Keys);
-        defeated=mask; gold=bag.Coins; keys=bag.Keys;
-    }
-
-    public static void RestoreProgress()
-    {
-        resumeRoom=PlayerPrefs.GetInt("Halls.Room")==1;
-        restoreBag=true;
-        RestHall.Power=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Power"),0,10);
-        Floor=Mathf.Clamp(PlayerPrefs.GetInt("Halls.Map"),0,4);
-        defeated=PlayerPrefs.GetInt("Halls.Kills");
-        // Ban cu co 9 linh. Khong khoa lai cong neu da vuot hai tram cuoi.
-        if (!PlayerPrefs.HasKey("Halls.Waves"))
-            defeated = (defeated & 0x180) == 0x180 || resumeRoom ? defeated | 0xff80 : defeated & 0x7f;
-        gold=PlayerPrefs.GetInt("Halls.Gold");
-        keys=PlayerPrefs.GetInt("Halls.Keys");
-    }
 
     internal static bool Build(Scene scene,PlayerMovement player,EnemyAI sword,RangedEnemyAI bow,BossAI boss)
     {
@@ -90,9 +63,8 @@ public sealed class DungeonRun : MonoBehaviour
             art.wood=selected.wood;
         }
         var gate=root.GetComponentInChildren<LevelPortal>(true);
-        var shrine=root.GetComponentInChildren<CheckpointShrine>(true);
         var chest=root.GetComponentInChildren<Chest>(true);
-        if(!gate || !shrine || !art.ground || !art.wood) return false;
+        if(!gate || !art.ground || !art.wood) return false;
         if (!player || !player.TryGetComponent(out PlayerInventory inventory) ||
             !player.TryGetComponent<Health>(out _) || !player.TryGetComponent<PlayerInputReader>(out _) ||
             !boss || !boss.TryGetComponent<Health>(out _) || !sword || !bow ||
@@ -120,13 +92,13 @@ public sealed class DungeonRun : MonoBehaviour
         boss.transform.SetParent(root.transform,true);
         boss.transform.position=selected ? selected.boss.position : new Vector3(141,1);
         boss.name=Lords[Floor];
-        if(!selected) DrawFloor(art.ground,art.wood,Floor,root.transform,shrine,chest);
+        if(!selected) DrawFloor(art.ground,art.wood,Floor,root.transform,chest);
         run.BuildEncounters(sword,bow,player.GetComponent<Health>());
         run.hall=root.AddComponent<RestHall>();
         return true;
     }
 
-    internal static void DrawFloor(Tilemap rock,Tilemap deck,int floor,Transform parent,CheckpointShrine shrine,Chest chest)
+    internal static void DrawFloor(Tilemap rock,Tilemap deck,int floor,Transform parent,Chest chest)
     {
         var stone=rock.GetTile(new Vector3Int(4,-1,0));
         var fill=rock.GetTile(new Vector3Int(4,-2,0))??stone;
@@ -174,7 +146,6 @@ public sealed class DungeonRun : MonoBehaviour
             if(floor==3) { Ledge(x+12,x+21,y+9); Ledge(x+5,x+13,y+12); }
             Copy(chest,x+10,y+(floor==3?12:6)+.6f);
         }
-        foreach(int block in new[]{3,7,12}) Copy(shrine,block*10+2,heights[block]+.6f);
 
         foreach(var c in rock.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
         foreach(var c in deck.GetComponents<TilemapCollider2D>()) c.ProcessTilemapChanges();
@@ -304,15 +275,7 @@ public sealed class DungeonRun : MonoBehaviour
     void Start()
     {
         var grid=DungeonDACN.Inventory.GridInventoryManager.Instance;
-        if(restoreBag && grid) grid.Restore(PlayerPrefs.GetString("Halls.Items",""));
-        else if(grid) grid.RecalculateStats();
-        restoreBag=false;
-        if(!resumeRoom) return;
-        resumeRoom=false;
-        Destroy(lord.gameObject);
-        lord=null;
-        exit.gameObject.SetActive(true);
-        hall.Open(true);
+        if(grid) grid.RecalculateStats();
     }
 
     void Update()
@@ -407,7 +370,7 @@ public sealed class DungeonRun : MonoBehaviour
         if (hall && RestHall.Active) hall.Close();
         gold=bag.Coins; keys=bag.Keys; defeated=0;
         Floor=next;
-        resumeRoom=restoreBag=false;
+
         CheckpointShrine.ForgetSpawn();
         GameManager.Instance.RestartLevelFromNetwork();
     }
@@ -426,6 +389,6 @@ public sealed class DungeonRun : MonoBehaviour
         float w=Mathf.Min(310,Screen.width*.35f);
         var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Clamp((int)(w/18),10,17),alignment=TextAnchor.MiddleCenter};
         style.normal.textColor=new Color(1,.86f,.58f);
-        GUI.Box(new Rect(Screen.width-w-16,15,w,58),$"{Floor+1}/5    {Titles[Floor]}\n{status}",style);
+        GUI.Box(new Rect(Screen.width-w-16,Screen.height*.21f,w,58),$"{Floor+1}/5    {Titles[Floor]}\n{status}",style);
     }
 }

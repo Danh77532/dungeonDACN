@@ -270,7 +270,9 @@ public static class RestRoomSceneBuilder
         if (!body)
         {
             var capsule = go.AddComponent<CapsuleCollider2D>();
-            capsule.size = new Vector2(.56f, .91f);
+            go.transform.localScale = Vector3.one * 2f;
+            capsule.offset = new Vector2(.065484785f, -.17529225f);
+            capsule.size = new Vector2(.198211f, .69788265f);
             body = capsule;
         }
         if (!go.GetComponentInChildren<SpriteRenderer>(true))

@@ -57,7 +57,7 @@ public sealed class GOTYMapBuilder : EditorWindow
         var map = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
         if (map == null || map.GetComponentsInChildren<Tilemap>().Length != 6 ||
             map.GetComponentsInChildren<ZoneAtmosphereTrigger>().Length != 5 ||
-            map.GetComponentsInChildren<CheckpointShrine>().Length != 2 ||
+            map.GetComponentsInChildren<CheckpointShrine>().Length != 0 ||
             map.GetComponentsInChildren<PendulumTrap>().Length != 2 ||
             map.GetComponentInChildren<ShortcutLever>() == null)
         {
@@ -697,31 +697,6 @@ public sealed class GOTYMapBuilder : EditorWindow
         return renderer;
     }
 
-    void Shrine(int zone, string name, float x)
-    {
-        var go = Box(zones[zone], name, x, 0.6f, 1.8f, 2f);
-        var shrine = go.AddComponent<CheckpointShrine>();
-        var t = go.transform;
-        Part(t, "Chan da", 0, -0.48f, 1.35f, 0.24f, "#435066", 1);
-        Part(t, "Than be", 0, -0.14f, 0.84f, 0.52f, "#667691", 1);
-        Part(t, "Ngoc", 0, -0.14f, 0.23f, 0.23f, "#69ECFF", 2, 45);
-        Part(t, "Mieng be", 0, 0.19f, 1.2f, 0.21f, "#9BA9B6", 2);
-        var flame = Part(t, "Lua xanh", 0, 0.64f, 0.52f, 0.52f, "#408CBFCC", 3, 45);
-        Part(t, "Loi lua", 0, 0.53f, 0.24f, 0.24f, "#BCFFFF", 4, 45);
-        var light = Node(t, "Hao quang", 0, 0.64f).AddComponent<Light2D>();
-        light.lightType = Light2D.LightType.Point;
-        light.color = flame.color;
-        light.intensity = 0.7f;
-        light.pointLightOuterRadius = 2.7f;
-        light.gameObject.AddComponent<TorchFlicker2D>();
-        using var so = new SerializedObject(shrine);
-        so.FindProperty("shrineLight").objectReferenceValue = light;
-        so.FindProperty("flameRenderer").objectReferenceValue = flame;
-        so.FindProperty("playerLayer").intValue = LayerMask.GetMask("Player");
-        so.FindProperty("activateOnTouch").boolValue = true;
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
     void Pendulum(string side, float x, float phase)
     {
         const float length = 4.1f;
@@ -782,7 +757,6 @@ public sealed class GOTYMapBuilder : EditorWindow
         if (partSprite == null) partSprite = ground.GetSprite(new Vector3Int(1, -1, 0));
         if (partSprite == null) throw new InvalidOperationException("Khong tim thay sprite de dung chi tiet.");
         Node(zones[1], "PlayerSpawn", 3, 1);
-        Shrine(1, "Checkpoint_01", 6);
         Place(1, "Skeleton", 26, 1);
         Place(1, "Skeleton", 33, 1);
         Place(1, "Chest", 33, 9.6f, "Chest_Secret");
@@ -817,7 +791,6 @@ public sealed class GOTYMapBuilder : EditorWindow
         Lamp(3, 30, -7, "#FF832E", 5);
         Lamp(3, 12, -8, "#F9914D", 4);
 
-        Shrine(4, "Checkpoint_02", 99);
         Place(4, "LockedGate", 110.5f, 2);
         var melee = Place(4, "Skeleton", 90, 7);
         var ranged = Place(4, "RangedEnemy", 99, 7);

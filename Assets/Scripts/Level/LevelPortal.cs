@@ -19,7 +19,6 @@ public class LevelPortal : MonoBehaviour
 
     [Header("Ve phong nghi sau khi hoan thanh ban do")]
     [SerializeField] bool returnToRestRoom = false;
-    [SerializeField, Range(1, 5)] int currentMapIndex = 1;
 
     bool _playerInside;
     bool _loading;
@@ -100,10 +99,10 @@ public class LevelPortal : MonoBehaviour
     public void EnterPortal()
     {
         if (_loading || !isActiveAndEnabled || guardian != null) return;
-        if (returnToRestRoom)
+        if (returnToRestRoom || RoguelikeRoute.Number(gameObject.scene.name) > 0)
         {
             var hub = HubProgressionManager.Ensure();
-            hub.CompleteMapAndReturnToRestRoom(currentMapIndex);
+            hub.CompleteMapAndReturnToRestRoom();
             _loading = hub.Loading;
             if (_loading && promptUI) promptUI.SetActive(false);
             return;

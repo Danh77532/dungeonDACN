@@ -141,10 +141,11 @@ public class PlayerSpriteAnimator : MonoBehaviour
 
         Vector2 pivot = new Vector2(0.5f, pivotY);
         float density=pixelsPerUnit;
-        if((gameObject.scene.name=="Level_01_GOTY" || gameObject.scene.name==MainMenuManager.Tower) && TryGetComponent<CapsuleCollider2D>(out var shape) && shape.size.y>0)
+        // The witch occupies 32 pixels of the 48-pixel frame in every scene.
+        if (TryGetComponent<CapsuleCollider2D>(out var shape) && shape.size.y > 0)
         {
-            density=32/shape.size.y;
-            pivot-=shape.offset*density/48;
+            density = 32f / shape.size.y;
+            pivot -= shape.offset * density / CellHeight;
         }
         int row0Y = runSpriteSheet.height - CellHeight;
         int row1Y = runSpriteSheet.height - CellHeight * 2;

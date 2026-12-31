@@ -88,7 +88,7 @@ namespace DungeonDACN.UI
         Camera _disabledGameplayCam;
         Camera _menuCamera;
         TMP_FontAsset _serifFontAsset;
-        bool _enteredGameOnce;
+
         MainMenuManager _modes;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -118,11 +118,7 @@ namespace DungeonDACN.UI
 
             SceneManager.sceneLoaded += OnSceneLoaded;
 
-            string scene = SceneManager.GetActiveScene().name;
-            if (scene == MainMenuManager.Story || scene == MainMenuManager.Tower ||
-                scene == HubProgressionManager.Room || RealmMap.UsesHero(SceneManager.GetActiveScene()))
-                HideMenuAndStartGame();
-            else ShowMenu();
+            ShowMenu();
         }
 
         // Ca menu va bo quan ly mang deu khoi tao sau khi nap scene.
@@ -148,7 +144,7 @@ namespace DungeonDACN.UI
         static void SetAcademyFonts(Scene scene)
         {
             if (scene.name != MainMenuManager.Tower && scene.name != MainMenuManager.Story &&
-                scene.name != HubProgressionManager.Room) return;
+                scene.name != HubProgressionManager.Room && scene.name != MainMenuManager.FirstRoom) return;
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
                     ApplyMenuFont(label);
@@ -210,7 +206,7 @@ namespace DungeonDACN.UI
         {
             StopLanScan();
             IsOpen = false;
-            _enteredGameOnce = true;
+
             if (_rootPanel != null) _rootPanel.SetActive(false);
             GameplayClock.Refresh();
             RestoreGameplayWorld();
@@ -282,13 +278,13 @@ namespace DungeonDACN.UI
         void RefreshLoadButtonState()
         {
             if (_loadButtonLabel == null) return;
-            bool hasSave = CheckpointShrine.HasSavedGame();
+            bool hasSave = HubProgressionManager.HasSave;
             _loadButtonLabel.text = hasSave ? "Load" : "Load (Empty)";
         }
 
         #region Button Actions
 
-        void OnPlayClicked() => _modes.StartStoryIntro();
+        void OnPlayClicked() => _modes.StartFirstRoom();
 
         // Dung lai font co dau cua menu neu nhan van dung font mac dinh cua TMP.
         internal static void ApplyMenuFont(TMP_Text label)
@@ -303,59 +299,16 @@ namespace DungeonDACN.UI
             if (_statusText) _statusText.text = message;
         }
 
-        internal void BeginNewGame(bool intro)
-        {
-            bool shouldReload = _enteredGameOnce;
-            if(DungeonRun.Current)
-            {
-                DungeonRun.ResetCampaign();
-                if(shouldReload) DungeonDACN.Inventory.GridInventoryManager.Instance?.Restore(null);
-            }
-            CheckpointShrine.ClearCheckpoint();
-            if (_statusText != null) _statusText.text = string.Empty;
-
-            HideMenuAndStartGame();
-
-            if (intro) MainMenuManager.Load(MainMenuManager.Story);
-            else if (shouldReload && GameManager.Instance != null)
-                GameManager.Instance.RestartLevelFromNetwork();
-        }
 
         void OnLoadClicked()
         {
-            if (!CheckpointShrine.TryLoadSavedGame(out string sceneName, out int buildIndex, out Vector3 savedPos))
+            if (P2PNetworkManager.Instance && P2PNetworkManager.Instance.IsOnline) return;
+            if (!HubProgressionManager.TryResume())
             {
-                if (_statusText != null)
-                    _statusText.text = "No saved checkpoint found!";
+                ShowStatus("Chưa có bản lưu hợp lệ tại Phòng nghỉ.");
                 return;
             }
-
-            if (_statusText != null) _statusText.text = string.Empty;
             HideMenuAndStartGame();
-
-            var activeScene = SceneManager.GetActiveScene();
-            if(DungeonRun.Current && sceneName==activeScene.name)
-            {
-                DungeonRun.RestoreProgress();
-                GameManager.Instance.RestartLevelFromNetwork();
-                return;
-            }
-            if (!string.IsNullOrEmpty(sceneName) && activeScene.name != sceneName)
-            {
-                if (Application.CanStreamedLevelBeLoaded(sceneName)) SceneManager.LoadScene(sceneName);
-                else ShowMenu();
-                return;
-            }
-
-            var player = GameObject.Find("Player");
-            if (player != null)
-            {
-                player.transform.position = savedPos;
-                if (player.TryGetComponent(out Rigidbody2D rb))
-                    rb.linearVelocity = Vector2.zero;
-                if (player.TryGetComponent(out Health h))
-                    h.Heal(h.Max);
-            }
         }
 
         void OnOptionClicked()

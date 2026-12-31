@@ -12,8 +12,7 @@ public class PlayerInputReader : MonoBehaviour
     {
         if (interactionFrame == Time.frameCount || inHall != RestHall.Active ||
             DungeonDACN.Inventory.GridInventoryUI.BlocksInput ||
-            DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true ||
-            GameManager.Instance?.IsPausedOrEnded == true) return false;
+            DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return false;
         bool pressed = GameSettings.WasPressedThisFrame(GameSettings.Interact) ||
                        Gamepad.current?.buttonNorth.wasPressedThisFrame == true;
         if (pressed) interactionFrame = Time.frameCount;
@@ -54,8 +53,6 @@ public class PlayerInputReader : MonoBehaviour
         _attack.AddBinding("<Gamepad>/buttonWest");
 
         _dash = new InputAction("Dash", InputActionType.Button, GameSettings.GetBindingPath(GameSettings.Dash));
-        _dash.AddBinding("<Keyboard>/k");
-        _dash.AddBinding("<Keyboard>/l");
         _dash.AddBinding("<Mouse>/rightButton");
         _dash.AddBinding("<Gamepad>/buttonEast");
 
@@ -104,6 +101,7 @@ public class PlayerInputReader : MonoBehaviour
 
     void OnJumpPerformed(InputAction.CallbackContext _)
     {
+        if (DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
         // Xu ly tut san truoc khi gui lenh nhay cho PlayerMovement.
         if (TryGetComponent(out OneWayDropThrough drop) && drop.TryConsumeJump()) return;
         JumpPressed?.Invoke();
@@ -114,16 +112,22 @@ public class PlayerInputReader : MonoBehaviour
 
     void RequestAttack()
     {
-        if (attackFrame == Time.frameCount) return;
+        if (attackFrame == Time.frameCount || DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
         attackFrame = Time.frameCount;
         AttackPressed?.Invoke();
     }
-    void OnDashPerformed(InputAction.CallbackContext _) => DashPressed?.Invoke();
-    void OnInteractPerformed(InputAction.CallbackContext _) => InteractPressed?.Invoke();
+    void OnDashPerformed(InputAction.CallbackContext _)
+    {
+        if (!DungeonDACN.UI.PauseMenuUI.BlocksGameplay) DashPressed?.Invoke();
+    }
+    void OnInteractPerformed(InputAction.CallbackContext _)
+    {
+        if (!DungeonDACN.UI.PauseMenuUI.BlocksGameplay) InteractPressed?.Invoke();
+    }
 
     void Update()
     {
-        Move = _move.ReadValue<float>();
+        Move = DungeonDACN.UI.PauseMenuUI.BlocksGameplay ? 0 : _move.ReadValue<float>();
         // Nhan phim tan cong ca khi thiet bi tro choi dang chiem quyen dieu khien hanh dong.
         if (GameSettings.WasPressedThisFrame(GameSettings.Attack) &&
             (gameObject.scene.name == "Level_01_GOTY" || gameObject.scene.name == MainMenuManager.Tower)) RequestAttack();

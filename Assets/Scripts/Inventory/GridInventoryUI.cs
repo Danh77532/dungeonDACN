@@ -123,11 +123,14 @@ namespace DungeonDACN.Inventory
             if(Instance && Instance!=this){Destroy(gameObject);return;}
             Instance=this;
             DontDestroyOnLoad(gameObject);
+            var notices = new GameObject("Gameplay notices",typeof(RectTransform));
+            notices.transform.SetParent(transform,false);
+            notices.AddComponent<DungeonDACN.UI.GameplayNotice>();
         }
 
         void Start()
         {
-            if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered+=Notify;
+            if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered+=PickupNotice;
         }
 
         void OnDestroy()
@@ -135,19 +138,23 @@ namespace DungeonDACN.Inventory
             if(book) Destroy(book);
             if(Instance!=this) return;
             SetOpen(false, false);
-            if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered-=Notify;
+            if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered-=PickupNotice;
             Instance=null;
         }
 
-        void Notify(string value){notice=value;until=Time.unscaledTime+2.5f;}
+        void PickupNotice(string value) => DungeonDACN.UI.GameplayNotice.Show(value);
+        void Notify(string value)
+        {
+            if(!IsOpen) { PickupNotice(value); return; }
+            notice=value;until=Time.unscaledTime+2.5f;
+        }
 
         void Update()
         {
             var kb=Keyboard.current;
             if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true ||
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Story) return;
-            if(!IsOpen && ((GameManager.Instance && GameManager.Instance.IsPausedOrEnded) ||
-                (RealmSession.Instance && RealmSession.Instance.IsPausedOrEnded))) return;
+            if(!IsOpen && DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
             if(GameSettings.WasPressedThisFrame(GameSettings.Inventory)) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             if(IsOpen && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
@@ -295,16 +302,8 @@ namespace DungeonDACN.Inventory
                     keyEvent.Use();
                 }
             }
-            if(!grid || (!IsOpen && Time.unscaledTime>=until)) return;
+            if(!grid || !IsOpen) return;
             text??=new GUIStyle(GUI.skin.label){wordWrap=true,clipping=TextClipping.Clip,padding=new RectOffset()};
-            if(!IsOpen)
-            {
-                if(RestHall.Active) return;
-                Rect toast=new Rect(Screen.width*.5f-193,Screen.height*.76f,386,40);
-                Frame(toast,Gold,Ink);
-                Label(toast,notice,17,Gold,true,true);
-                return;
-            }
             GUI.depth=-200;
             Fill(new Rect(0,0,Screen.width,Screen.height),new Color(.035f,.025f,.08f,.81f));
             var previous=GUI.matrix;
@@ -442,6 +441,7 @@ namespace DungeonDACN.Inventory
             var parts=new List<string>();
             if(d.BonusDamage>0) parts.Add($"+{d.BonusDamage} sát thương");
             if(d.BonusMaxHp>0) parts.Add($"+{d.BonusMaxHp} máu");
+            if(d.PotionHealPercent!=0) parts.Add($"Bình máu +{d.PotionHealPercent:0.#}%");
             if(d.BonusMoveSpeed>0) parts.Add($"+{d.BonusMoveSpeed:0.#} tốc chạy");
             if(d.AttackSpeedPercent>0) parts.Add($"+{d.AttackSpeedPercent:0}% tốc đánh");
             if(d.CritChancePercent>0) parts.Add($"+{d.CritChancePercent:0}% chí mạng");

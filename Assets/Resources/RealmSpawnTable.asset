@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14e98e9565ff45fcbd3af52a03ef828e, type: 3}
+  m_Name: RealmSpawnTable
+  m_EditorClassIdentifier: Assembly-CSharp::RealmSpawnTable
+  pools:
+  - mapNumber: 1
+    minEnemies: 7
+    maxEnemies: 9
+    budget: 15
+    rangedPerWave: 1
+    rangedSpacing: 14
+    cursedWing: 0
+    sword: 60
+    bow: 22
+    thornback: 18
+    twinReaper: 0
+    plagueCap: 0
+    ironRoller: 0
+    duskOwl: 0
+  - mapNumber: 2
+    minEnemies: 9
+    maxEnemies: 12
+    budget: 22
+    rangedPerWave: 1
+    rangedSpacing: 14
+    cursedWing: 0
+    sword: 40
+    bow: 16
+    thornback: 20
+    twinReaper: 0
+    plagueCap: 0
+    ironRoller: 16
+    duskOwl: 8
+  - mapNumber: 3
+    minEnemies: 11
+    maxEnemies: 15
+    budget: 30
+    rangedPerWave: 1
+    rangedSpacing: 12
+    cursedWing: 1
+    sword: 30
+    bow: 10
+    thornback: 13
+    twinReaper: 10
+    plagueCap: 12
+    ironRoller: 20
+    duskOwl: 5
+  - mapNumber: 4
+    minEnemies: 13
+    maxEnemies: 17
+    budget: 38
+    rangedPerWave: 1
+    rangedSpacing: 12
+    cursedWing: 2
+    sword: 22
+    bow: 12
+    thornback: 10
+    twinReaper: 15
+    plagueCap: 10
+    ironRoller: 16
+    duskOwl: 15
+  - mapNumber: 5
+    minEnemies: 15
+    maxEnemies: 18
+    budget: 44
+    rangedPerWave: 2
+    rangedSpacing: 10
+    cursedWing: 1
+    sword: 12
+    bow: 7
+    thornback: 11
+    twinReaper: 22
+    plagueCap: 18
+    ironRoller: 16
+    duskOwl: 14
+  thornback: {fileID: 3000858847789950898, guid: 651a78f0c0c5469449a9c51d7513784b, type: 3}
+  twinReaper: {fileID: 2952958373746761037, guid: ef5cd970e012630499385a0890c3a749, type: 3}
+  plagueCap: {fileID: 6657404325747043951, guid: 15485e2f06a133d489821fbb5339d643, type: 3}
+  ironRoller: {fileID: 1385032878197240297, guid: 0b728a31b3d95e04ea0581d1b33bcc37, type: 3}
+  duskOwl: {fileID: 1060484851979938064, guid: 572146fa91a19904ca081e5c9522d99c, type: 3}
+

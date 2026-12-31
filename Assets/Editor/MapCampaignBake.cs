@@ -32,7 +32,6 @@ public static partial class MapBaker
         var sword=root.GetComponentsInChildren<EnemyAI>(true).OrderBy(e=>e.transform.position.x).First();
         var bow=root.GetComponentInChildren<RangedEnemyAI>(true);
         var gate=root.GetComponentInChildren<LockedGate>(true);
-        var shrine=root.GetComponentInChildren<CheckpointShrine>(true);
         var chest=root.GetComponentInChildren<Chest>(true);
         foreach(Transform child in root.transform)
             if(child.name.StartsWith("Zone_") || child.name=="RouteGuides" || child.name=="Grid")
@@ -48,7 +47,7 @@ public static partial class MapBaker
             floor.ground.name=stone.name;
             floor.wood=Object.Instantiate(wood,grid);
             floor.wood.name=wood.name;
-            DungeonRun.DrawFloor(floor.ground,floor.wood,i,Node(t,"Ruong va den"),shrine,chest);
+            DungeonRun.DrawFloor(floor.ground,floor.wood,i,Node(t,"Ruong va den"),chest);
             floor.architecture=Node(t,"Kien truc - Vom va duoc");
             for(int n=0;n<14;n++)
                 Node(floor.architecture,"Vom "+(n+1),6+12*n,n<11?DungeonRun.Elevation(i,n*12):0);

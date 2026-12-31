@@ -16,7 +16,6 @@ internal sealed partial class RealmArt
         {
             if(deck && !capture) Rails(a,b,y);
         }
-        Stations();
     }
 
     void Rails(int a,int b,int y)
@@ -57,37 +56,6 @@ internal sealed partial class RealmArt
                         Dot(l+j,v-h-7,C(accent,-36));
                     }
             }
-    }
-
-    void Stations()
-    {
-        // A roofed rest station with map-specific lamps, an anvil and supplies.
-        foreach(int x in new[]{73*P,134*P})
-        {
-            for(int i=-49;i<=49;i++)
-            {
-                int h=62+(49-Abs(i))/2;
-                Box(x+i,0,1,h-6,C(0x171126,0,188));
-                Box(x+i,h-11,1,10,C(0x3a2034));
-                Box(x+i,h-5,1,5,C(id==1?0x376593:id==0?0x327061:0xa64034,(i%8)*2));
-                Dot(x+i,h,C(0xffbf67));
-            }
-            for(int s=-1;s<=1;s+=2)
-            {
-                int u=x+s*35;
-                Box(u-4,0,9,61,C(0x31192b));Box(u,1,2,59,C(0x884836));
-                for(int k=5;k<61;k+=23) Box(u-5,k,11,3,C(0xcd8348));
-                Box(u-10*s-1,41,2,20,C(0x8b4838));
-                Oval(u-10*s,37,5,8,C(0xf68c42));
-                Box(u-10*s-2,32,4,11,C(0xffef93));
-                Light(u-10*s,39,0xff9a46,1.28f);
-            }
-            Ring(x,51,13,0x5099a7,2,4);
-            Box(x-2,43,5,17,C(0x8bfffd));Box(x-8,49,17,5,C(0x8bfffd));
-            Light(x,51,0x56e4ff,1.8f);
-            for(int i=0;i<3;i++) Crate(x-58+i%2*14,i/2*14);
-            CutPiece("Station",x/P,0);
-        }
     }
 
     void Crate(int x,int y)

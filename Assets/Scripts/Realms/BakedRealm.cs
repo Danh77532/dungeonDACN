@@ -10,7 +10,7 @@ public sealed class BakedRealm : MonoBehaviour
     [Header("Dia hinh va vat can")]
     public Transform terrain, exit;
     public BoxCollider2D[] gates;
-    public Transform[] seals, checkpoints;
+    public Transform[] seals;
     public GameObject[] rewards;
     public Transform hazards;
     [Header("Cac lop canh")]
@@ -33,7 +33,6 @@ public sealed class BakedRealm : MonoBehaviour
         foreach(var t in seals) map.seals.Add(t.position);
         for(int i=0;i<4;i++) map.doorX[i]=gates[i].transform.position.x;
         map.portal=exit.position;
-        map.stations=checkpoints.Append(exit).Select(t=>(Vector2)t.position).ToArray();
         foreach(var d in GetComponentsInChildren<RealmMachine>())
         {
             var p=d.transform.position;
@@ -46,5 +45,5 @@ public sealed class BakedRealm : MonoBehaviour
 
     internal bool Valid => terrain && exit && sky && middle && foreground && hazards &&
         gates.Length==4 && gates.All(g=>g) && seals.Length==4 && seals.All(s=>s) &&
-        checkpoints.Length==2 && checkpoints.All(c=>c) && rewards.Length==4;
+        rewards.Length==4;
 }

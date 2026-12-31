@@ -27,7 +27,12 @@ namespace DungeonDACN.UI
         [SerializeField] Vector2 energyBarSize = new Vector2(210f, 18f);
         [SerializeField] Vector2 energyBarOffset = new Vector2(82f, -50f);
         [SerializeField] bool showRubyFlasks = true;
-        [SerializeField] int flaskCount = 3;
+        readonly Image[] flasks = new Image[PlayerPotions.Capacity];
+        PlayerPotions potions;
+        TMP_Text flaskLabel;
+        int lastRemaining = -1;
+        float lastPercent;
+        UnityEngine.InputSystem.Key lastKey;
 
         [Header("Mau sac & Chu HP")]
         [SerializeField] Color hpTextColor = new Color(1f, 0.96f, 0.90f, 0.95f);
@@ -47,6 +52,7 @@ namespace DungeonDACN.UI
         Image _energyFill;
         RawImage _portraitImage;
         TMP_Text _hpText;
+        RealmMinimap minimap;
         Health _playerHealth;
         PlayerMovement _playerMovement;
         float _ghostRatio = 1f;
@@ -96,10 +102,13 @@ namespace DungeonDACN.UI
             UnbindPlayer();
 
             var player = GameObject.Find("Player");
+            minimap.Bind(player ? player.transform : null);
             if (player != null)
             {
                 _playerHealth = player.GetComponent<Health>();
                 _playerMovement = player.GetComponent<PlayerMovement>();
+                potions = player.GetComponent<PlayerPotions>();
+                lastRemaining = -1;
                 if (_playerHealth != null)
                 {
                     _playerHealth.Changed += OnHealthChanged;
@@ -118,6 +127,7 @@ namespace DungeonDACN.UI
                 _playerHealth = null;
             }
             _playerMovement = null;
+            potions = null;
         }
 
         void OnHealthChanged(int current, int max)
@@ -137,7 +147,10 @@ namespace DungeonDACN.UI
             if (_hudRoot != null && _hudRoot.activeSelf != shouldShow)
                 _hudRoot.SetActive(shouldShow);
 
+            bool showMap = shouldShow && !PauseMenuUI.BlocksGameplay && !DungeonDACN.Inventory.GridInventoryUI.BlocksInput && !RestHall.Active;
+            if (minimap.gameObject.activeSelf != showMap) minimap.gameObject.SetActive(showMap);
             if (!shouldShow) return;
+            RefreshFlasks();
 
             // Smooth trailing white/gold damage bar
             if (_ghostRatio > _targetRatio)
@@ -154,6 +167,22 @@ namespace DungeonDACN.UI
             _energyRatio = Mathf.MoveTowards(_energyRatio, targetEnergy, Time.unscaledDeltaTime * speed);
             if (_energyFill != null)
                 _energyFill.fillAmount = _energyRatio;
+        }
+
+        void RefreshFlasks()
+        {
+            if (!flaskLabel || !potions) return;
+            var key = GameSettings.GetKey(GameSettings.Potion);
+            int remaining = potions.Remaining;
+            float percent = potions.HealPercent;
+            if (remaining == lastRemaining && percent == lastPercent && key == lastKey) return;
+            lastRemaining = remaining;
+            lastPercent = percent;
+            lastKey = key;
+            for (int i = 0; i < flasks.Length; i++)
+                flasks[i].color = i < remaining ? Color.white : new Color(.34f, .38f, .49f, .58f);
+            flaskLabel.text = $"[{GameSettings.GetKeyDisplayName(key)}]  {remaining}/{flasks.Length}  +{percent:0.#}%";
+            flaskLabel.color = remaining > 0 ? new Color32(255,224,164,255) : new Color32(190,176,180,255);
         }
 
         void OnValidate()
@@ -204,6 +233,7 @@ namespace DungeonDACN.UI
             scaler.referenceResolution = new Vector2(1280f, 720f);
             scaler.matchWidthOrHeight = 0.5f;
 
+            minimap = RealmMinimap.Create(transform);
             _hudRoot = new GameObject("HUDRoot", typeof(RectTransform));
             _hudRoot.transform.SetParent(transform, false);
             _rootRt = _hudRoot.GetComponent<RectTransform>();
@@ -261,17 +291,32 @@ namespace DungeonDACN.UI
             _energyFill.color = energyTint;
 
             // 3. PIXEL RUBY FLASKS below the bars
-            if (showRubyFlasks && flaskCount > 0)
+            if (showRubyFlasks)
             {
                 var flaskSprite = CreateRubyFlaskSprite();
-                for (int i = 0; i < flaskCount; i++)
+                for (int i = 0; i < flasks.Length; i++)
                 {
                     var flask = CreateImage(_hudRoot.transform, $"Flask_{i}", flaskSprite, new Vector2(114f + i * 32f, -74f), new Vector2(22f, 26f));
+                    flasks[i] = flask.GetComponent<Image>();
                     var fRt = flask.GetComponent<RectTransform>();
                     fRt.anchorMin = new Vector2(0f, 1f);
                     fRt.anchorMax = new Vector2(0f, 1f);
                     fRt.pivot = new Vector2(0f, 1f);
                 }
+                var label = new GameObject("PotionCount", typeof(RectTransform), typeof(TextMeshProUGUI));
+                label.transform.SetParent(_hudRoot.transform, false);
+                flaskLabel = label.GetComponent<TextMeshProUGUI>();
+                var rt = flaskLabel.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+                rt.anchoredPosition = new Vector2(207, -73);
+                rt.sizeDelta = new Vector2(136, 24);
+                flaskLabel.alignment = TextAlignmentOptions.MidlineLeft;
+                flaskLabel.raycastTarget = false;
+                flaskLabel.enableAutoSizing = true;
+                flaskLabel.fontSizeMin = 9;
+                flaskLabel.fontSizeMax = 14;
+                flaskLabel.fontStyle = FontStyles.Bold;
+                label.AddComponent<Shadow>().effectColor = Color.black;
             }
 
             // 4. LEFT ORNATE MEDALLION WITH WITCH PORTRAIT (rendered on top of bar left ends)

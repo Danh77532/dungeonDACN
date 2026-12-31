@@ -8,6 +8,7 @@ namespace DungeonDACN.Inventory
     {
         public int BonusDamage;
         public int BonusMaxHp;
+        public float PotionHealPercent;
         public float BonusMoveSpeed;
         public float AttackSpeedPercent;
         public float CritChancePercent;
@@ -87,6 +88,17 @@ namespace DungeonDACN.Inventory
 
         [Serializable] class Slot { public string id; public int x,y,rotation; }
         [Serializable] class Snapshot { public int slots; public Slot[] items; }
+
+        internal static bool ValidSnapshot(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return true;
+            var data = JsonUtility.FromJson<Snapshot>(json);
+            if (data?.items == null || data.slots < 0 || data.slots > MaxCols * MaxRows) return false;
+            foreach (var item in data.items)
+                if (item == null || string.IsNullOrEmpty(item.id) || item.x < -1 || item.x >= MaxCols ||
+                    (item.x >= 0 && (item.y < 0 || item.y >= MaxRows))) return false;
+            return true;
+        }
 
         internal string Capture()
         {
@@ -389,6 +401,7 @@ namespace DungeonDACN.Inventory
 
                 stats.BonusDamage += Mathf.RoundToInt(item.Def.BonusDamage * mult);
                 stats.BonusMaxHp += Mathf.RoundToInt(item.Def.BonusMaxHp * mult);
+                stats.PotionHealPercent += item.Def.PotionHealPercent * mult;
                 stats.BonusMoveSpeed += item.Def.BonusMoveSpeed * mult;
                 stats.AttackSpeedPercent += item.Def.AttackSpeedPercent * mult;
                 stats.CritChancePercent += item.Def.CritChancePercent * mult;
@@ -459,11 +472,8 @@ namespace DungeonDACN.Inventory
             int targetMax = Mathf.Max(1, _basePlayerMaxHp + Stats.BonusMaxHp);
             if (health.Max != targetMax)
             {
-                int prevMax = health.Max;
-                int diff = targetMax - prevMax;
-                health.SetEncounterHealth(targetMax);
-                if (diff > 0)
-                    health.Heal(diff);
+                // Swapping equipment must not grant a free full heal.
+                health.SetMaxHealth(targetMax, false);
             }
         }
 
@@ -481,7 +491,6 @@ namespace DungeonDACN.Inventory
                 if (hp.Current < hp.Max)
                 {
                     hp.Heal(Stats.HealingPulseValue);
-                    ProcTriggered?.Invoke($"Hồi {Stats.HealingPulseValue} máu");
                 }
             }
 

@@ -1,8 +1,5 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 public class RealmSession : MonoBehaviour
 {
@@ -32,7 +29,7 @@ public class RealmSession : MonoBehaviour
             return;
         }
         Instance = this;
-        // These five scenes supply their own HUD, pause menu and victory panel.
+        // Realm maps own their session state and use the common pause overlay.
         // The existing branch C manager resumes control outside the map campaign.
         if (GameManager.Instance != null)
         {
@@ -97,9 +94,6 @@ public class RealmSession : MonoBehaviour
             TriggerGameOver();
             return;
         }
-
-        if (IsPauseKeyPressed())
-            TogglePause();
     }
 
     static void ResetRuntimeState()
@@ -113,28 +107,21 @@ public class RealmSession : MonoBehaviour
             Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, false);
     }
 
-    bool IsPauseKeyPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#else
-        return Input.GetKeyDown(KeyCode.Escape);
-#endif
-    }
-
     public void TogglePause()
     {
         if (_isEnded) return;
 
         _isPaused = !_isPaused;
-        Time.timeScale = _isPaused ? 0f : 1f;
-        if (pausePanel != null) pausePanel.SetActive(_isPaused);
+        GameplayClock.Refresh();
+        DungeonDACN.UI.PauseMenuUI.Instance?.SetVisible(_isPaused);
+        if (pausePanel != null) pausePanel.SetActive(false);
     }
 
     public void ResumeGame()
     {
         _isPaused = false;
-        Time.timeScale = 1f;
+        GameplayClock.Refresh();
+        DungeonDACN.UI.PauseMenuUI.Instance?.SetVisible(false);
         if (pausePanel != null) pausePanel.SetActive(false);
     }
 
@@ -143,7 +130,8 @@ public class RealmSession : MonoBehaviour
         if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        Time.timeScale = 0f;
+        GameplayClock.Refresh();
+        DungeonDACN.UI.PauseMenuUI.Instance?.SetVisible(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
     }
@@ -153,7 +141,8 @@ public class RealmSession : MonoBehaviour
         if (_isEnded) return;
         _isEnded = true;
         _isPaused = false;
-        Time.timeScale = 0f;
+        GameplayClock.Refresh();
+        DungeonDACN.UI.PauseMenuUI.Instance?.SetVisible(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(true);
     }

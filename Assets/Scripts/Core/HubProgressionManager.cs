@@ -9,33 +9,121 @@ public sealed class HubProgressionManager : MonoBehaviour
     [Serializable]
     public struct MapEntry
     {
-        [Range(1, 5)] public int mapIndex;
+        [Min(1)] public int mapIndex;
         public string displayName, sceneName, subtitle;
     }
 
     [Serializable]
     struct PlayerState
     {
-        public int hp, maxHp, coins, keys, staff;
+        public int hp, maxHp, coins, keys, staff, spentPotions;
         public string items;
     }
 
     public const string Room = "RestRoom";
-    const string Highest = "Hub.v1.highest";
-    const string Cleared = "Hub.v1.last";
-    const string RoomSave = "Hub.v1.room";
-    const string MapSave = "Hub.v1.checkpoint.";
+    // A single slot, committed only by the room. Never serialize live combat progress.
+    const string Slot = "Hub.rest.v2";
+    [Serializable]
+    sealed class SaveData
+    {
+        public RoguelikeRoute route;
+        public PlayerState player;
+        public string target;
+        public int seed;
+        public Vector3 roomPosition;
+        public bool hasPosition;
+    }
+
+    static SaveData ReadSlot()
+    {
+        try
+        {
+            SaveData data;
+            if (PlayerPrefs.HasKey(Slot))
+                data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Slot));
+            else if (PlayerPrefs.HasKey("Hub.v1.room"))
+                data = new SaveData {
+                    player = JsonUtility.FromJson<PlayerState>(PlayerPrefs.GetString("Hub.v1.room")),
+                    route = JsonUtility.FromJson<RoguelikeRoute>(PlayerPrefs.GetString("Hub.route.v1","{}")),
+                    target = Room, seed = Environment.TickCount
+                };
+            else return null;
+            if (data?.route == null || data.player.hp <= 0 || data.player.maxHp < data.player.hp ||
+                !GridInventoryManager.ValidSnapshot(data.player.items)) return null;
+            return data;
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    public static bool HasSave => ReadSlot() != null;
+
+    internal static bool TryResume()
+    {
+        var data = ReadSlot();
+        if (data == null || !Application.CanStreamedLevelBeLoaded(Room)) return false;
+        var hub = Ensure();
+        if (hub.Loading) return false;
+        hub.SetRoute(data.route);
+        string target = data.target;
+        if (string.IsNullOrEmpty(target) || (!hub.IsMap(target) && target != MainMenuManager.Tower) ||
+            !Application.CanStreamedLevelBeLoaded(target)) target = Room;
+        hub.state = data.player;
+        hub.roomSpawn = target == Room && data.hasPosition ? data.roomPosition : (Vector3?)null;
+        hub.destination = target;
+        hub.returning = false;
+        hub.Loading = true;
+        RealmMap.StartRun(data.seed);
+        if (target == MainMenuManager.Tower) TowerAscentManager.Carry(null);
+        hub.Travel();
+        return true;
+    }
+
+    Vector3? roomSpawn;
     public static HubProgressionManager Instance { get; private set; }
 
-    [Header("Phong nghi va nam ban do")]
+    [Header("Phòng nghỉ và tên hiển thị")]
     public string restRoomSceneName = Room;
     public MapEntry[] maps = DefaultMaps();
     public bool unlockAllForDemo;
-    public int highestUnlockedMap { get; private set; } = 1;
-    public int lastClearedMap { get; private set; }
-    public int NextObjective => highestUnlockedMap;
+    readonly System.Random random = new System.Random();
+    RoguelikeRoute route;
     public bool Loading { get; private set; }
-    public bool TowerOpen => TowerAscentManager.IsUnlocked || highestUnlockedMap > 5;
+    public bool TowerOpen => TowerAscentManager.IsUnlocked || route.Finished;
+    public bool Finished => route.Finished;
+    public int Total => route.order.Count;
+    public int Step => Mathf.Min(route.cleared + 1, Total);
+    // The current room has five physical gates. Reuse gate 1 for additional scenes.
+    public int NextObjective
+    {
+        get
+        {
+            int id = RoguelikeRoute.Number(route.Next);
+            return id >= 1 && id <= 5 ? id : 1;
+        }
+    }
+
+    void SetRoute(RoguelikeRoute saved)
+    {
+        route = saved ?? new RoguelikeRoute();
+        var scenes = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+            scenes.Add(System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)));
+        route.Sync(scenes, random);
+        if (Total == 0) Debug.LogError("Không có scene Map_<số> trong Build Profiles.");
+    }
+
+    bool CommitRoom(Health hp, string target)
+    {
+        if (SceneManager.GetActiveScene().name != restRoomSceneName || !hp ||
+            hp.gameObject.scene != SceneManager.GetActiveScene() || state.maxHp <= 0) return false;
+        var data = new SaveData {
+            player = state, route = route, target = target, seed = RealmMap.RunSeed,
+            roomPosition = hp.transform.position, hasPosition = true
+        };
+        PlayerPrefs.SetString(Slot, JsonUtility.ToJson(data));
+        PlayerPrefs.Save();
+        return true;
+    }
 
     PlayerState state;
     string destination;
@@ -44,7 +132,7 @@ public sealed class HubProgressionManager : MonoBehaviour
 
     static MapEntry[] DefaultMaps()
     {
-        var entries = new MapEntry[5];
+        var entries = new MapEntry[RealmLayout.Scenes.Length];
         for (int i = 0; i < entries.Length; i++)
             entries[i] = new MapEntry {
                 mapIndex = i + 1, sceneName = RealmLayout.Scenes[i], displayName = RealmLayout.Titles[i],
@@ -55,14 +143,27 @@ public sealed class HubProgressionManager : MonoBehaviour
 
     public MapEntry GetMap(int index)
     {
-        if (maps != null && index >= 1 && index <= 5)
+        if (maps != null && index >= 1)
             foreach (var entry in maps)
                 if (entry.mapIndex == index) return entry;
         return default;
     }
 
-    public bool IsMapUnlocked(int mapIndex) =>
-        mapIndex >= 1 && mapIndex <= 5 && (unlockAllForDemo || mapIndex <= highestUnlockedMap);
+    public MapEntry PortalTarget(int slot)
+    {
+        if (slot != NextObjective || Finished) return GetMap(slot);
+        if (maps != null)
+            foreach (var entry in maps)
+                if (entry.sceneName == route.Next) return entry;
+        return new MapEntry {
+            mapIndex = RoguelikeRoute.Number(route.Next), sceneName = route.Next,
+            displayName = RoguelikeRoute.Label(route.Next), subtitle = "Khám phá"
+        };
+    }
+
+    public bool IsMapUnlocked(int slot) =>
+        (Total > 0 && slot == NextObjective) ||
+        (unlockAllForDemo && route.order.Contains(GetMap(slot).sceneName));
 
     // Chi tao bo quan ly khi choi truc tiep mot ban do, khong chen vao chien dich cu.
     internal static HubProgressionManager Ensure()
@@ -85,8 +186,7 @@ public sealed class HubProgressionManager : MonoBehaviour
         Instance = this;
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
-        highestUnlockedMap = Mathf.Clamp(PlayerPrefs.GetInt(Highest, 1), 1, 6);
-        lastClearedMap = Mathf.Clamp(PlayerPrefs.GetInt(Cleared), 0, 5);
+        SetRoute(ReadSlot()?.route);
         SceneManager.sceneLoaded += OnLoaded;
     }
 
@@ -99,14 +199,14 @@ public sealed class HubProgressionManager : MonoBehaviour
 
     void Start()
     {
-        if (!initialized && Instance == this) ApplyState(SceneManager.GetActiveScene());
+        if (!initialized && !Loading && Instance == this) ApplyState(SceneManager.GetActiveScene());
     }
 
     void OnLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single) return;
         Loading = false;
-        if (scene.name != restRoomSceneName && !IsMap(scene.name) && scene.name != destination)
+        if (scene.name != MainMenuManager.FirstRoom && scene.name != restRoomSceneName && !IsMap(scene.name) && scene.name != destination)
         {
             Destroy(gameObject);
             return;
@@ -115,13 +215,7 @@ public sealed class HubProgressionManager : MonoBehaviour
         if (initialized || GridInventoryManager.Instance) ApplyState(scene);
     }
 
-    bool IsMap(string scene)
-    {
-        if (maps != null)
-            foreach (var entry in maps)
-                if (entry.sceneName == scene) return true;
-        return false;
-    }
+    bool IsMap(string scene) => route.order.Contains(scene);
 
     static Health FindHero(Scene scene)
     {
@@ -136,6 +230,20 @@ public sealed class HubProgressionManager : MonoBehaviour
     void ApplyState(Scene scene)
     {
         initialized = true;
+        if (scene.name == MainMenuManager.FirstRoom)
+        {
+            // Keep the previous save until the new run reaches RestRoom.
+            SetRoute(new RoguelikeRoute());
+            if (route.order.Remove(RealmLayout.Scenes[0])) route.order.Insert(0, RealmLayout.Scenes[0]);
+            RealmMap.StartRun(random.Next());
+            state = default;
+            destination = null;
+            returning = false;
+            roomSpawn = null;
+            RestHall.Power = 0;
+            if (GridInventoryManager.Instance) GridInventoryManager.Instance.Restore(null);
+            return;
+        }
         bool room = scene.name == restRoomSceneName;
         bool transfer = destination == scene.name;
         destination = null;
@@ -147,15 +255,25 @@ public sealed class HubProgressionManager : MonoBehaviour
         }
         if (!hp.TryGetComponent(out PlayerInventory wallet))
             wallet = hp.gameObject.AddComponent<PlayerInventory>();
-        if (!transfer)
+        if (!transfer && room)
         {
-            bool respawn = CheckpointShrine.TryGetRespawnPoint(scene.buildIndex, out _);
-            string key = room ? RoomSave : MapSave + scene.name;
-            if ((room || respawn) && PlayerPrefs.HasKey(key))
+            var saved = ReadSlot();
+            state = saved?.player ?? default;
+            if (saved != null)
             {
-                try { state = JsonUtility.FromJson<PlayerState>(PlayerPrefs.GetString(key)); }
-                catch (ArgumentException) { Debug.LogWarning("Ban luu phong nghi khong hop le."); }
+                SetRoute(saved.route);
+                RealmMap.StartRun(saved.seed);
             }
+            else
+            {
+                RestHall.Power = 0;
+                if (GridInventoryManager.Instance) GridInventoryManager.Instance.Restore(null);
+            }
+        }
+        if (room && roomSpawn.HasValue)
+        {
+            hp.transform.position = roomSpawn.Value;
+            roomSpawn = null;
         }
         if (state.maxHp > 0)
         {
@@ -165,6 +283,7 @@ public sealed class HubProgressionManager : MonoBehaviour
                 grid.Restore(state.items);
             wallet.RestoreWallet(state.keys, state.coins);
             hp.RestoreVitals(state.hp, state.maxHp);
+            if (hp.TryGetComponent(out PlayerPotions potions)) potions.Restore(state.spentPotions);
         }
         if (room && returning) SaveRoom(hp);
         returning = false;
@@ -177,24 +296,16 @@ public sealed class HubProgressionManager : MonoBehaviour
         var grid = GridInventoryManager.Instance;
         state = new PlayerState {
             hp = hp.Current, maxHp = hp.MaxHealth, coins = bag ? bag.Coins : 0,
+            spentPotions = hp.TryGetComponent(out PlayerPotions potions) ? potions.Spent : 0,
             keys = bag ? bag.Keys : 0, staff = RestHall.Power, items = grid ? grid.Capture() : null
         };
         return true;
     }
 
-    internal void SaveMapCheckpoint(Health hp)
-    {
-        if (!hp || !IsMap(hp.gameObject.scene.name) || !Capture(hp)) return;
-        state.hp = state.maxHp;
-        PlayerPrefs.SetString(MapSave + hp.gameObject.scene.name, JsonUtility.ToJson(state));
-    }
-
     internal bool SaveRoom(Health hp)
     {
-        if (Loading || SceneManager.GetActiveScene().name != restRoomSceneName || !Capture(hp)) return false;
-        PlayerPrefs.SetString(RoomSave, JsonUtility.ToJson(state));
-        CheckpointShrine.SaveRoom(hp.transform.position);
-        return true;
+        return !Loading && SceneManager.GetActiveScene().name == restRoomSceneName &&
+            Capture(hp) && CommitRoom(hp, restRoomSceneName);
     }
 
     bool Prepare(string target)
@@ -205,11 +316,15 @@ public sealed class HubProgressionManager : MonoBehaviour
             Debug.LogError($"Can them va bat scene '{target}' trong Build Profiles > Scene List.");
             return false;
         }
-        if (!Capture(FindHero(SceneManager.GetActiveScene())))
+        var hp = FindHero(SceneManager.GetActiveScene());
+        if (!Capture(hp))
         {
             Debug.LogWarning("Khong the qua cong khi thieu Player hoac Player da het mau.");
             return false;
         }
+        // Snapshot the exact inventory and vitals before crossing the portal.
+        if (target != restRoomSceneName && hp.gameObject.scene.name != MainMenuManager.FirstRoom &&
+            !CommitRoom(hp, target)) return false;
         destination = target;
         Loading = true;
         return true;
@@ -224,23 +339,37 @@ public sealed class HubProgressionManager : MonoBehaviour
         SceneManager.LoadScene(destination, LoadSceneMode.Single);
     }
 
-    public void CompleteMapAndReturnToRestRoom(int clearedMapIndex)
+    public void CompleteMapAndReturnToRestRoom()
     {
-        if (clearedMapIndex < 1 || clearedMapIndex > 5 || !Prepare(restRoomSceneName)) return;
-        lastClearedMap = clearedMapIndex;
-        highestUnlockedMap = Mathf.Max(highestUnlockedMap, clearedMapIndex + 1);
-        PlayerPrefs.SetInt(Highest, highestUnlockedMap);
-        PlayerPrefs.SetInt(Cleared, lastClearedMap);
-        if (clearedMapIndex == 5) TowerAscentManager.UnlockTowerMode();
-        PlayerPrefs.Save();
+        string scene = SceneManager.GetActiveScene().name;
+        if (!IsMap(scene))
+        {
+            Debug.LogError($"Không tìm thấy {scene} trong danh sách map của lượt chơi.");
+            return;
+        }
+        if (!Prepare(restRoomSceneName)) return;
+        if (route.Complete(scene) && Finished) TowerAscentManager.UnlockTowerMode();
         returning = true;
         Travel();
     }
 
-    public void EnterMap(int mapIndex)
+    public void EnterMap(int slot)
     {
-        if (!IsMapUnlocked(mapIndex)) return;
-        if (Prepare(GetMap(mapIndex).sceneName)) Travel();
+        if (Loading || !IsMapUnlocked(slot)) return;
+        bool restart = Finished && slot == NextObjective;
+        if (restart)
+        {
+            route.Restart(random);
+            RealmMap.StartRun(random.Next());
+        }
+        string target = restart || slot == NextObjective ? route.Next : GetMap(slot).sceneName;
+        if (!Prepare(target))
+        {
+            if (restart) route.cleared = Total;
+            return;
+        }
+
+        Travel();
     }
 
     public void EnterTower()

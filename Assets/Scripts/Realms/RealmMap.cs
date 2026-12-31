@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using static RealmLayout;
 
@@ -16,12 +15,17 @@ public sealed class RealmMap : MonoBehaviour
     public Material unlit;
 
     RealmLayout map;
+    internal void UpdateMinimap(RealmMinimap ui)
+    {
+        if(map!=null) ui.Refresh(map,sealBits,closed,fight,wave,Waves,nextWave>0,recall);
+    }
     BakedRealm baked;
     RealmGuard[] guards;
+    RealmSpawner spawner;
     float Entrance(int i)=>map.doorX[2*i];
     float End(int i)=>map.doorX[2*i+1];
     RealmArt art;
-    RealmMinimap minimap;
+
     Health hero;
     Rigidbody2D body;
     readonly List<Health> guardians=new();
@@ -34,28 +38,40 @@ public sealed class RealmMap : MonoBehaviour
     int fight=-1, wave, sealBits;
     bool loading;
     float recall, nextWave;
-    static int runSeed, destination=-1, keys, coins;
+    static int runSeed;
+    internal static int RunSeed => runSeed;
+    internal static void StartRun(int seed)
+    {
+        ResetRun();
+        runSeed = seed;
+    }
     static int savedSeals, savedScene=-1;
     static float savedX;
 
     internal static bool UsesHero(Scene scene) =>
-        System.Array.IndexOf(Scenes,scene.name)>=0;
+        RoguelikeRoute.Number(scene.name)>0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetRun()
     {
         runSeed=System.Environment.TickCount;
-        destination=savedScene=-1;
-        keys=coins=savedSeals=0;
+        savedScene=-1;
+        savedSeals=0;
         savedX=0;
     }
 
     void OnEnable()
     {
         int id=System.Array.IndexOf(Scenes,gameObject.scene.name);
-        if(id<0) return;
+        if(!UsesHero(gameObject.scene)) return;
         bool play=Application.IsPlaying(gameObject);
         baked=GetComponentInChildren<BakedRealm>(true);
+        // A duplicated map keeps the source biome, independently of its route number.
+        if(id<0)
+        {
+            id = baked ? System.Array.FindIndex(Titles,t=>baked.name=="Map - "+t) : -1;
+            if(id<0) id=0;
+        }
         if(baked && !baked.Valid)
         {
             Debug.LogError("Thieu lien ket tren BakedRealm. Kiem tra cua, an va cac lop canh.",baked);
@@ -70,26 +86,23 @@ public sealed class RealmMap : MonoBehaviour
 
         hero=player.GetComponent<Health>();
         body=player.GetComponent<Rigidbody2D>();
-        if(destination==id && player.TryGetComponent(out PlayerInventory bag))
-        {
-            bag.AddCoins(coins);
-            bag.AddKey(keys);
-        }
         bossBar.SetActive(false);
+        var table=Resources.Load<RealmSpawnTable>("RealmSpawnTable");
+        var pool=table ? table.ForMap(RoguelikeRoute.Number(gameObject.scene.name)) : null;
+        if(pool!=null)
+            spawner=new RealmSpawner(this,map,table,pool,runSeed ^ RoguelikeRoute.Number(gameObject.scene.name));
         if(baked)
         {
             guards=baked.GetComponentsInChildren<RealmGuard>(true);
             System.Array.Copy(baked.gates,gates,4);
             foreach(var g in guards)
-                if(g.wing<0 && g.gameObject.activeInHierarchy) g.Activate(hero,bow.GetComponent<RangedEnemyAI>().Ammunition);
+                if(spawner!=null) g.gameObject.SetActive(false);
+                else if(g.wing<0 && g.gameObject.activeInHierarchy) g.Activate(hero,bow.GetComponent<RangedEnemyAI>().Ammunition);
                 else if(g.wing>=0) g.gameObject.SetActive(false);
         }
         else
         {
             boss.transform.position=new Vector3(151,1);
-            var shrine=transform.Find("Checkpoint_02");
-            shrine.position=new Vector3(73,.6f);
-            Instantiate(shrine,new Vector3(134,.6f),Quaternion.identity,transform).name="Đền trước đại sảnh";
             foreach(var (a,b,y,deck) in map.spans)
             {
                 float h=deck ? .32f : y+17;
@@ -101,7 +114,7 @@ public sealed class RealmMap : MonoBehaviour
             for(int i=0;i<4;i++)
                 gates[i]=Solid("Cửa "+i,i%2==0 ? Gates[i/2] : Ends[i/2],11,.65f,24);
         }
-        if(savedScene==id && CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var spawn))
+        if(savedScene==gameObject.scene.buildIndex && CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var spawn))
         {
             sealBits=savedSeals;
             cleared[0]=spawn.x>=70;
@@ -113,13 +126,15 @@ public sealed class RealmMap : MonoBehaviour
         foreach(var (x,y) in map.chests) Place(chest,x,y+.51f);
         foreach(var (x,y) in map.spikes) Place(spikes,x+.5f,y+.5f);
         foreach(var (x,y) in map.swings) Place(pendulum,x,y+5);
-        foreach(var (left,right,y,archer) in map.patrols)
-            Guard(left,right,y,archer,false);
+        if(spawner==null)
+            foreach(var (left,right,y,archer) in map.patrols)
+                Guard(left,right,y,archer,false);
     }
 
     void Start()
     {
         if(!Application.IsPlaying(gameObject) || map==null) return;
+        HubProgressionManager.Ensure();
         // Include prefabs dropped at the scene root as well as under the terrain.
         placed.Clear();
         foreach(var unit in FindObjectsByType<CreatureEnemy>())
@@ -128,7 +143,7 @@ public sealed class RealmMap : MonoBehaviour
             float x=unit.transform.position.x;
             for(int i=0;i<2;i++)
             {
-                if(x<=Gates[i] || x>=Ends[i]) continue;
+                if(x<=Entrance(i) || x>=End(i)) continue;
                 unit.room=i;
                 unit.round=Mathf.Clamp(unit.wave,1,WaveCount(map.id,i));
                 placed.Add(unit);
@@ -136,14 +151,13 @@ public sealed class RealmMap : MonoBehaviour
                 break;
             }
         }
-        minimap=RealmMinimap.Create(map,player.transform,transform.Find("Canvas"));
-        player.GetComponent<PlayerInputReader>().InteractPressed+=EnterPortal;
-        if(map.id==4)
+        if(spawner!=null)
         {
-            var replay=transform.Find("Canvas/VictoryPanel").GetComponentInChildren<Button>(true);
-            replay.onClick=new Button.ButtonClickedEvent();
-            replay.onClick.AddListener(()=>RealmSession.Instance.LoadScene(Scenes[0]));
+            spawner.Build(guards,placed);
+            spawner.Spawn(-1,1,null);
         }
+
+        player.GetComponent<PlayerInputReader>().InteractPressed+=EnterPortal;
     }
 
     BoxCollider2D Solid(string label,float x,float y,float w,float h)
@@ -213,9 +227,30 @@ public sealed class RealmMap : MonoBehaviour
         }
     }
 
+    void Reward(int index,float x)
+    {
+        var reward=baked ? baked.rewards[index] : Place(chest,x,.51f);
+        if(!reward) return;
+        reward.SetActive(true);
+        if(index<2 && spawner!=null && spawner.Cursed(index) && reward.TryGetComponent(out Chest box))
+            box.Curse(hero);
+    }
+
     internal static int WaveCount(int id,int wing) =>
         wing==1 && id==4 ? 1 : 1+(id+wing>=2 ? 1 : 0)+(id==3 && wing==1 ? 1 : 0);
     int Waves => WaveCount(map.id,fight);
+#if UNITY_EDITOR
+    void OnDrawGizmosSelected()
+    {
+        if(Application.isPlaying || map==null)return;
+        for(int i=0;i<2;i++)
+        {
+            if(i==1 && map.id==4) continue;
+            RealmSpawnAnchor.Draw(RealmSpawner.Perch(Entrance(i),false),RealmSpawnAnchor.Role.Ground);
+            RealmSpawnAnchor.Draw(RealmSpawner.Perch(Entrance(i),true),RealmSpawnAnchor.Role.Air);
+        }
+    }
+#endif
     void SpawnWave()
     {
         guardians.Clear();
@@ -234,6 +269,13 @@ public sealed class RealmMap : MonoBehaviour
             boss.gameObject.SetActive(true);
             boss.EquipScythe();
             guardians.Add(boss.GetComponent<Health>());
+            return;
+        }
+        if(spawner!=null)
+        {
+            int first=guardians.Count;
+            spawner.Spawn(fight,wave,guardians);
+            for(int i=first;i<guardians.Count;i++) art.Burst(guardians[i].transform.position);
             return;
         }
         if(baked)
@@ -324,9 +366,9 @@ public sealed class RealmMap : MonoBehaviour
         Collect(p);
         Combat(p.x);
         if(CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var point) &&
-            (savedScene!=map.id || point.x!=savedX))
+            (savedScene!=gameObject.scene.buildIndex || point.x!=savedX))
         {
-            savedScene=map.id; savedX=point.x; savedSeals=sealBits;
+            savedScene=gameObject.scene.buildIndex; savedX=point.x; savedSeals=sealBits;
         }
         // Recall outside combat lets players abandon a dead end or try the other path.
         recall=fight<0 && Keyboard.current!=null && Keyboard.current.rKey.isPressed ? recall+Time.deltaTime : 0;
@@ -337,7 +379,7 @@ public sealed class RealmMap : MonoBehaviour
             body.linearVelocity=Vector2.zero;
             recall=0;
         }
-        if(minimap) minimap.Refresh(sealBits,closed,fight,wave,Waves,nextWave>0,recall);
+
     }
 
     void FixedUpdate()
@@ -351,37 +393,10 @@ public sealed class RealmMap : MonoBehaviour
         if(!cleared[1] || loading || Time.timeScale==0 || !hero || hero.Current<=0) return;
         var p=player.transform.position;
         if(Mathf.Abs(p.x-map.portal.x)>1.5f || Mathf.Abs(p.y-map.portal.y)>3) return;
-        // Giu dieu kien ha het quai va Boss cua tung ban do.
-        if (HubProgressionManager.Instance || Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
-        {
-            var hub = HubProgressionManager.Ensure();
-            hub.CompleteMapAndReturnToRestRoom(map.id + 1);
-            loading = hub.Loading;
-            if (loading) savedScene = destination = -1;
-            return;
-        }
-        if (map.id < 4 && !Application.CanStreamedLevelBeLoaded(Scenes[map.id + 1]))
-        {
-            Debug.LogError($"Can them RestRoom hoac {Scenes[map.id + 1]} vao Build Profiles.");
-            return;
-        }
-        loading=true;
-        CheckpointShrine.ClearCheckpoint();
-        if(map.id==4)
-        {
-            ResetRun();
-            RealmSession.Instance.TriggerVictory();
-            return;
-        }
-        savedScene=-1;
-        savedSeals=0;
-        destination=map.id+1;
-        if(player.TryGetComponent(out PlayerInventory bag))
-        {
-            coins=bag.Coins;
-            keys=bag.Keys;
-        }
-        RealmSession.Instance.LoadScene(Scenes[destination]);
+        var hub=HubProgressionManager.Ensure();
+        hub.CompleteMapAndReturnToRestRoom();
+        loading=hub.Loading;
+        if(loading) savedScene=-1;
     }
 
     void LateUpdate()

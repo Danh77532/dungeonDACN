@@ -14,6 +14,7 @@ public static class GameSettings
     public const string Dash = "Dash";
     public const string Interact = "Interact";
     public const string Inventory = "Inventory";
+    public const string Potion = "Potion";
 
     const string PrefMasterVolume = "Dungeon_MasterVolume";
     const string PrefMusicVolume = "Dungeon_MusicVolume";
@@ -25,7 +26,7 @@ public static class GameSettings
 
     public static readonly string[] ActionIds =
     {
-        MoveLeft, MoveRight, Jump, Attack, Dash, Interact, Inventory
+        MoveLeft, MoveRight, Jump, Attack, Dash, Interact, Inventory, Potion
     };
 
     public static void EnsureInitialized()
@@ -83,9 +84,10 @@ public static class GameSettings
         MoveRight => Key.D,
         Jump => Key.Space,
         Attack => Key.J,
-        Dash => Key.LeftShift,
+        Dash => Key.K,
         Interact => Key.E,
         Inventory => Key.I,
+        Potion => Key.H,
         _ => Key.None
     };
 
@@ -98,6 +100,7 @@ public static class GameSettings
         Dash => "Lướt (Dash)",
         Interact => "Tương tác / Nhặt đồ",
         Inventory => "Mở túi đồ",
+        Potion => "Uống bình máu",
         _ => actionId
     };
 

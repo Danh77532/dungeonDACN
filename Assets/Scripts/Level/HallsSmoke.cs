@@ -139,24 +139,14 @@ public sealed class HallsSmoke : MonoBehaviour
                 var grid=GridInventoryManager.Instance;
                 grid.TryExpandNextSlot(true);
                 var snapshot=grid.Capture();
+                var saved = PlayerPrefs.GetString("Hub.rest.v2");
                 map.hall.Use(.66f);
-                Check(hp.Current==hp.Max && CheckpointShrine.HasSavedGame(),"Suoi phep");
+                Check(hp.Current==hp.Max && saved==PlayerPrefs.GetString("Hub.rest.v2"),"Suoi phep");
                 map.hall.Use(.9f);
                 yield return null;
                 yield return null;
-                Check(DungeonRun.Floor==1 && CheckpointShrine.HasSavedGame(),"Giu ban luu qua tang");
-                RestHall.Power=0;
-                grid.Restore(null);
-                MainMenuUI.Instance.SendMessage("OnLoadClicked");
-                yield return null;
-                yield return null;
-                map=DungeonRun.Current;
-                Check(DungeonRun.Floor==0 && RestHall.Active && RestHall.Power==1 && grid.Capture()==snapshot,"Load trang bi");
-                Check(map.hero.GetComponent<PlayerInventory>().Coins==after && !map.lord,"Load vang va Boss");
-                map.hall.Use(.1f);
-                yield return null;
-                map.Enter();
-                Check(RestHall.Active,"Vao lai sau Load");
+                Check(DungeonRun.Floor==1 && grid.Capture()==snapshot,"Giu trang bi qua tang");
+                continue;
             }
             map.hall.Use(.9f);
         }
@@ -334,6 +324,10 @@ public sealed class HallsSmoke : MonoBehaviour
         modes.forceUnlockTowerForDemo=true;
         Press("Btn_Play");
         yield return null; yield return null;
+        Check(SceneName()==MainMenuManager.FirstRoom && !menu.IsOpen && HubProgressionManager.Instance.NextObjective==1,"First room");
+        menu.HideMenuAndStartGame();
+        MainMenuManager.Load(MainMenuManager.Story);
+        yield return null; yield return null;
         Check(SceneName()=="StoryIntro" && !menu.IsOpen,"Story");
         for (int i=0;i<4;i++)
         {
@@ -354,7 +348,8 @@ public sealed class HallsSmoke : MonoBehaviour
         }
         Check(DungeonRun.Current && !menu.IsOpen && Time.timeScale==1,"Campaign");
         menu.ShowMenu();
-        Press("Btn_Play");
+        menu.HideMenuAndStartGame();
+        MainMenuManager.Load(MainMenuManager.Story);
         yield return null;yield return null;
         KeyDown(Key.Escape);
         yield return null;yield return null;
@@ -362,7 +357,8 @@ public sealed class HallsSmoke : MonoBehaviour
         yield return new WaitForSecondsRealtime(.6f);
         Check(DungeonRun.Current && Time.timeScale==1,"Skip");
         menu.ShowMenu();
-        Press("Btn_Play");
+        menu.HideMenuAndStartGame();
+        MainMenuManager.Load(MainMenuManager.Story);
         yield return null; yield return null;
         Press("Bo qua");
         yield return null; yield return null;
@@ -492,7 +488,7 @@ public sealed class HallsSmoke : MonoBehaviour
                 Key dir=delta>0 ? Key.D : Key.A;
                 if (dash && !used && dy>3.3f)
                 {
-                    Keys(dir,Key.LeftShift);
+                    Keys(dir,GameSettings.GetKey(GameSettings.Dash));
                     used=true;
                 }
                 else if (spirit && !used && dy>2.95f && Mathf.Abs(delta)<1.8f)

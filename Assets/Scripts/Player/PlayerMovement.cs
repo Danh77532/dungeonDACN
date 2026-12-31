@@ -33,6 +33,7 @@ public class PlayerMovement : MonoBehaviour
     {
         _rb = GetComponent<Rigidbody2D>();
         _col = GetComponent<Collider2D>();
+        if (!TryGetComponent<PlayerPotions>(out _)) gameObject.AddComponent<PlayerPotions>();
         if (input == null) input = GetComponent<PlayerInputReader>();
         _baseScale = transform.localScale; // nho Scale da dat trong Editor
     }

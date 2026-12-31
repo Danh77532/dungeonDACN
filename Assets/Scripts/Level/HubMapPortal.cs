@@ -150,11 +150,14 @@ public sealed class HubMapPortal : HubStation
     {
         var hub = HubProgressionManager.Instance;
         if (!hub) return;
-        var map = hub.GetMap(mapIndex);
+        var map = hub.PortalTarget(mapIndex);
+        bool next = !tower && mapIndex == hub.NextObjective;
         demo = hub.unlockAllForDemo;
         open = tower ? hub.TowerOpen : hub.IsMapUnlocked(mapIndex);
-        if (title) title.text = tower ? "VƯỢT THÁP" : $"{mapIndex:00}  {map.displayName}";
-        if (subtitle) subtitle.text = tower ? "Thử thách tốt nghiệp" : map.subtitle;
+        if (title) title.text = tower ? "VƯỢT THÁP" :
+            next && hub.Finished ? "LƯỢT MỚI" : $"{map.mapIndex:00}  {map.displayName}";
+        if (subtitle) subtitle.text = tower ? "Thử thách tốt nghiệp" :
+            next ? (hub.Finished ? "Xáo lại các màn" : $"Màn {hub.Step}/{hub.Total}  ·  Tiếp theo") : map.subtitle;
         if (portalLight) portalLight.enabled = open;
         if (surface) surface.color = open ? lit : new Color(.29f, .29f, .38f, lit.a);
         if (portalVfx)
@@ -163,12 +166,15 @@ public sealed class HubMapPortal : HubStation
             else portalVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
         if (nextObjectiveHighlight)
-            nextObjectiveHighlight.SetActive(open && (tower ? hub.NextObjective > 5 : hub.NextObjective == mapIndex));
+            nextObjectiveHighlight.SetActive(open && (tower ? hub.Finished : next));
     }
 
     protected override string Hint => !open
-        ? (tower ? "[Khoa] Hoan thanh Map 5 de mo" : "[Khoa] Hoan thanh Map truoc de mo")
-        : (tower ? $"{Key} Vuot Thap" : $"{Key} Vao Map {mapIndex}");
+        ? (tower ? "Hoàn thành cả lượt để mở" : "Hãy đến cổng đang sáng")
+        : tower ? $"{Key} Vượt Tháp" :
+          mapIndex == HubProgressionManager.Instance.NextObjective && HubProgressionManager.Instance.Finished
+          ? $"{Key} Bắt đầu lượt mới"
+          : $"{Key} Vào {HubProgressionManager.Instance.PortalTarget(mapIndex).displayName}";
 
     protected override void Use()
     {

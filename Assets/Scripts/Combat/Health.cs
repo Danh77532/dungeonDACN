@@ -55,7 +55,11 @@ public class Health : MonoBehaviour, IDamageable
         int prev = Current;
         Current = Mathf.Min(maxHealth, Current + amount);
         if (Current != prev)
+        {
+            if (TryGetComponent<PlayerMovement>(out _))
+                DungeonDACN.UI.GameplayNotice.Show($"+{Current-prev} HP",true);
             Changed?.Invoke(Current, maxHealth);
+        }
     }
 
     public void SetMaxHealth(int newMax, bool refillHealth = true)

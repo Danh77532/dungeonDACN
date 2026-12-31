@@ -44,6 +44,15 @@ public sealed class CreatureEnemy : MonoBehaviour
     float ready,until,hitTime,flashUntil,pulse,castTime,rollAngle,lag=1,scanTime,heat;
     int facing=1,turn,pattern,shots;
     bool grounded,wasEnraged,rolling;
+    bool hovering;
+
+    internal void HoverAtAnchor()
+    {
+        if(kind!=DuskOwl)return;
+        hovering=true;
+        body.linearVelocity=Vector2.zero;
+        body.constraints=RigidbodyConstraints2D.FreezeAll;
+    }
     static int Ground => LayerMask.GetMask("Ground");
     Vector2 Feet => body.position;
     Vector2 Center => box.bounds.center;
@@ -112,7 +121,7 @@ public sealed class CreatureEnemy : MonoBehaviour
     void Hit(DamageInfo info)
     {
         flashUntil=Time.time+.13f;
-        if(Boss || rolling || !grounded)return;
+        if(Boss || rolling || hovering || !grounded)return;
         body.linearVelocity=new Vector2(info.Knockback.x*.3f,Min(2,info.Knockback.y));
     }
 
@@ -139,6 +148,7 @@ public sealed class CreatureEnemy : MonoBehaviour
 
     void Walk(float speed)
     {
+        if(hovering)return;
         if(speed>0 && (!grounded || !Safe(speed)))speed=0;
         body.linearVelocity=new Vector2(speed*facing,body.linearVelocity.y);
     }
@@ -165,7 +175,7 @@ public sealed class CreatureEnemy : MonoBehaviour
             body.position=spawn; body.linearVelocity=Vector2.zero;
             rolling=false; State=Mode.Idle;
         }
-        grounded=Physics2D.Raycast(Feet+Vector2.up*.14f,Vector2.down,.36f,Ground).collider;
+        grounded=hovering || Physics2D.Raycast(Feet+Vector2.up*.14f,Vector2.down,.36f,Ground).collider;
         Vector2 d=Target-Center;
         float gap=Abs(d.x);
         if(kind==Thornback && box.Distance(playerBox).distance<.36f && !Blocked(Center,d))

@@ -14,14 +14,22 @@ public sealed class MainMenuManager : MonoBehaviour
 
     internal bool CanEnterTower => forceUnlockTowerForDemo || TowerAscentManager.IsUnlocked;
 
-    public void StartStoryIntro()
+    internal const string FirstRoom = "FirstRoom";
+
+    public void StartFirstRoom()
     {
         var menu = MainMenuUI.Instance;
         if (!menu) return;
-        // Neu chua them intro vao ban dung thi van cho choi nhu cu.
-        bool intro = Application.CanStreamedLevelBeLoaded(Story) &&
-                     Application.CanStreamedLevelBeLoaded(Campaign);
-        menu.BeginNewGame(intro);
+        if (!Application.CanStreamedLevelBeLoaded(FirstRoom) ||
+            !Application.CanStreamedLevelBeLoaded(RealmLayout.Scenes[0]))
+        {
+            menu.ShowStatus("Thiếu FirstRoom hoặc Map 01 trong Build Profiles.");
+            return;
+        }
+        DungeonRun.ResetCampaign();
+        CheckpointShrine.ForgetSpawn();
+        menu.HideMenuAndStartGame();
+        Load(FirstRoom);
     }
 
     public void StartTowerHardMode()

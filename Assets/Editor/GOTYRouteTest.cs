@@ -195,7 +195,7 @@ public static class GOTYRouteTest
         Keys();
         yield return Wait(.06f);
         Test("Khoi dong lai don mot", combo.ComboStep == 1);
-        Keys(Key.LeftShift);
+        Keys(GameSettings.GetKey(GameSettings.Dash));
         yield return Wait(.09f);
         Keys();
         int preDash = hp.Current;

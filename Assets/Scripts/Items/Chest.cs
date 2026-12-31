@@ -19,6 +19,14 @@ public class Chest : MonoBehaviour, IDamageable
     LootDrop _lootDrop;
     bool _playerInRange;
     bool _isOpen;
+    Health cursedHero;
+
+    internal void Curse(Health hero)
+    {
+        cursedHero=hero;
+        if(spriteRenderer) spriteRenderer.color=new Color(.84f,.28f,1);
+        allowMeleeOpen=false;
+    }
 
     void Reset()
     {
@@ -76,6 +84,13 @@ public class Chest : MonoBehaviour, IDamageable
 
         if (_lootDrop != null)
             _lootDrop.DropLoot();
+        if(cursedHero)
+        {
+            int loss=Mathf.Min(cursedHero.Current-1,Mathf.CeilToInt(cursedHero.Max*.1f));
+            if(loss>0) cursedHero.TakeDamage(new DamageInfo{Source=gameObject,Amount=loss});
+            DungeonDACN.Inventory.BagItemDrop.Spawn(DungeonDACN.Inventory.BagItemCatalog.GetRandom(),
+                transform.position+Vector3.up*.4f);
+        }
 
         if (GameFeelManager.Instance != null)
             GameFeelManager.Instance.DoCameraShake(0.14f);
@@ -85,6 +100,7 @@ public class Chest : MonoBehaviour, IDamageable
     {
         if (_isOpen || !IsPlayer(other)) return;
         _playerInRange = true;
+        if(cursedHero) DungeonDACN.UI.GameplayNotice.Show("Rương nguyền · Mất 10% HP tối đa, thêm 1 món");
         if (promptUI != null) promptUI.SetActive(true);
     }
 

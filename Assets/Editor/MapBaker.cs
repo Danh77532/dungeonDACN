@@ -110,12 +110,7 @@ public static partial class MapBaker
         var rooms=new[]{Node(root,"07 - Dau truong 1"),Node(root,"08 - Dau truong 2")};
         data.gates=new BoxCollider2D[4];
         data.seals=new Transform[4];
-        data.checkpoints=new Transform[2];
         data.rewards=new GameObject[4];
-        var shrine=owner.transform.Find("Checkpoint_02");
-        data.checkpoints[0]=shrine;
-        data.checkpoints[1]=Put(props,shrine.gameObject,134,.6f).transform;
-        data.checkpoints[1].name="Checkpoint cuoi";
         owner.boss.transform.position=new Vector3(151,1);
         if(PrefabUtility.IsPartOfPrefabInstance(owner.boss))
             PrefabUtility.RecordPrefabInstancePropertyModifications(owner.boss.transform);
@@ -141,7 +136,7 @@ public static partial class MapBaker
             }).ToArray();
             var lights=Node(layers,"Anh sang");
             data.lamps=art.Lamps.Select(l=>atlas.Copy(l,l.transform.parent==owner.transform ? lights : data.middle)).ToArray();
-            int station=0,door=0,seal=0;
+            int door=0,seal=0;
             foreach(var p in art.pieces)
             {
                 Transform anchor;
@@ -159,9 +154,6 @@ public static partial class MapBaker
                             effect.surfaceArc=160;
                             effect.useOneWay=box.usedByEffector=true;
                         }
-                        break;
-                    case "Station":
-                        anchor=data.checkpoints[station++];
                         break;
                     case "Gate":
                         anchor=Node(doors,"Cua "+(door+1),p.x);

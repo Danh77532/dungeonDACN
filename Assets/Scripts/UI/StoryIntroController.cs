@@ -79,9 +79,8 @@ public sealed class StoryIntroController : MonoBehaviour
 
     void Update()
     {
-        if (leaving || !storyText || storyLines == null) return;
+        if (leaving || !storyText || storyLines == null || DungeonDACN.UI.PauseMenuUI.StoryPaused) return;
         var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { Skip(); return; }
         bool advance = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) ||
                        (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
         float dt = Time.unscaledDeltaTime;
