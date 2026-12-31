@@ -191,6 +191,76 @@ namespace DungeonDACN.Inventory
             return inst;
         }
 
+        /// <summary>
+        /// Attempts to automatically place an item into the first available unlocked grid slot
+        /// across all 4 rotations.
+        /// </summary>
+        public bool TryAutoPlaceItem(BagItemInstance item)
+        {
+            if (item == null || item.Def == null) return false;
+            for (int rot = 0; rot < 4; rot++)
+            {
+                for (int y = 0; y < MaxRows; y++)
+                {
+                    for (int x = 0; x < MaxCols; x++)
+                    {
+                        if (CanPlaceItem(item, x, y, rot))
+                        {
+                            return PlaceItem(item, x, y, rot);
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Picks up a world item: auto-places it in the grid if space exists,
+        /// otherwise leaves it in the pending/staging area for manual arrangement.
+        /// </summary>
+        public BagItemInstance PickupItem(BagItemDefinition def, out bool autoPlaced)
+        {
+            autoPlaced = false;
+            if (def == null) return null;
+            var inst = CreateInstance(def.Id);
+            if (inst == null) return null;
+
+            autoPlaced = TryAutoPlaceItem(inst);
+            if (autoPlaced)
+            {
+                ProcTriggered?.Invoke($"Đã xếp {def.DisplayName} vào túi đồ");
+            }
+            else
+            {
+                InventoryChanged?.Invoke();
+                ProcTriggered?.Invoke($"Túi đồ đầy! Hãy xếp {def.DisplayName}.");
+            }
+            return inst;
+        }
+
+        /// <summary>
+        /// Removes and returns all items currently waiting in the pending/staging area (!IsInBag).
+        /// </summary>
+        public List<BagItemInstance> ExtractPendingItems()
+        {
+            var pending = new List<BagItemInstance>();
+            for (int i = _allItems.Count - 1; i >= 0; i--)
+            {
+                var item = _allItems[i];
+                if (!item.IsInBag)
+                {
+                    pending.Add(item);
+                    _allItems.RemoveAt(i);
+                }
+            }
+            if (pending.Count > 0)
+            {
+                pending.Reverse();
+                InventoryChanged?.Invoke();
+            }
+            return pending;
+        }
+
         public bool IsCellUnlocked(int x, int y) =>
             x >= 0 && x < MaxCols && y >= 0 && y < MaxRows && _unlockedCells[x, y];
 

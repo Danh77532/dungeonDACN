@@ -105,13 +105,13 @@ public sealed class RealmMinimap : MaskableGraphic
         foreach(var (x,y) in map.spikes) if(Visible(x)) Bar(X(x),Y(y)+4,5,4,Red);
         for(int i=0;i<4;i++)
         {
-            float gx=i%2==0?Gates[i/2]:Ends[i/2];
+            float gx=map.doorX[i];
             if(Visible(gx)) Bar(X(gx)-2,89,4,locks[i]?29:6,locks[i]?Red:Mint);
             var p=map.seals[i];
             if((collected&(1<<i))!=0 || !Visible(p.x))continue;
             for(int j=-5;j<=5;j++) Bar(X(p.x)-5+Mathf.Abs(j),Y(p.y)+j+2,11-2*Mathf.Abs(j),1,Gold);
         }
-        foreach(int x in new[]{73,134,Exit}) if(Visible(x)) Bar(X(x)-3,91,6,10,Mint);
+        foreach(var p in map.stations) if(Visible(p.x)) Bar(X(p.x)-3,Y(p.y)+5,6,10,Mint);
         float left=X(pos.x/5);
         Bar(left-6,82+pos.y,12,12,Ink); Bar(left-4,84+pos.y,8,8,Color.white);
     }

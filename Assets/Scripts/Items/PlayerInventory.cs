@@ -49,6 +49,13 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
+    internal void RestoreWallet(int savedKeys, int savedCoins)
+    {
+        keys = Mathf.Max(0, savedKeys);
+        coins = Mathf.Max(0, savedCoins);
+        RefreshUI();
+    }
+
     void RefreshUI()
     {
         if (keysText != null) keysText.text = $"Keys: {keys}";

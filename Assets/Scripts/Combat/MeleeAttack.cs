@@ -87,7 +87,8 @@ public class MeleeAttack : MonoBehaviour
         var hits = Physics2D.OverlapCircleAll(attackPoint.position, heavy ? radius + .48f : radius, targetLayers);
         bool hitAny = false;
 
-        int finalDamage = damage + bagStats.BonusDamage + (DungeonRun.Current ? RestHall.Power*3 : 0);
+        bool staffActive = DungeonRun.Current || (HubProgressionManager.Instance && RealmMap.UsesHero(gameObject.scene));
+        int finalDamage = damage + bagStats.BonusDamage + (staffActive ? RestHall.Power*3 : 0);
         if (bagStats.CritChancePercent > 0f && Random.Range(0f, 100f) < bagStats.CritChancePercent)
             finalDamage = Mathf.RoundToInt(finalDamage * 1.75f);
 

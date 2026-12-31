@@ -23,7 +23,7 @@ internal sealed class RealmLayout
     public readonly List<(int left,int right,int y,bool deck)> spans=new();
     public readonly List<(int x,int y)> spikes=new(), chests=new(), swings=new();
     public readonly List<(int left,int right,int y,bool archer)> patrols=new();
-    public readonly List<(Device type,int x,int y,int size)> devices=new();
+    public readonly List<(Device type,float x,float y,int size)> devices=new();
     public readonly List<Vector2> seals=new();
     public readonly int id, seed;
     public readonly int[] order;
@@ -38,9 +38,13 @@ internal sealed class RealmLayout
     void Seal(int x,int y) => seals.Add(new Vector2(offset+x,y+1.2f));
     void Trap(Device type,int x,int y,int n=3) => devices.Add((type,offset+x,y,n));
 
-    public RealmLayout(int id,int seed)
+    public readonly float[] doorX={Gates[0],Ends[0],Gates[1],Ends[1]};
+    public Vector2 portal=new(Exit,0);
+    public Vector2[] stations={new(73,0),new(134,0),new(Exit,0)};
+    public RealmLayout(int id,int seed,int bakedWing=-1)
     {
         this.id=id; this.seed=seed;
+        if(bakedWing>=0){ order=new[]{bakedWing,1-bakedWing}; return; }
         var rng=new System.Random(seed ^ (id*3361));
         order=rng.Next(2)==0 ? new[]{0,1} : new[]{1,0};
         for(int wing=0;wing<2;wing++)

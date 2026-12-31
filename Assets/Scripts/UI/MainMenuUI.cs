@@ -119,7 +119,8 @@ namespace DungeonDACN.UI
             SceneManager.sceneLoaded += OnSceneLoaded;
 
             string scene = SceneManager.GetActiveScene().name;
-            if (scene == MainMenuManager.Story || scene == MainMenuManager.Tower)
+            if (scene == MainMenuManager.Story || scene == MainMenuManager.Tower ||
+                scene == HubProgressionManager.Room || RealmMap.UsesHero(SceneManager.GetActiveScene()))
                 HideMenuAndStartGame();
             else ShowMenu();
         }
@@ -146,7 +147,8 @@ namespace DungeonDACN.UI
 
         static void SetAcademyFonts(Scene scene)
         {
-            if (scene.name != MainMenuManager.Tower && scene.name != MainMenuManager.Story) return;
+            if (scene.name != MainMenuManager.Tower && scene.name != MainMenuManager.Story &&
+                scene.name != HubProgressionManager.Room) return;
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
                     ApplyMenuFont(label);
@@ -356,7 +358,13 @@ namespace DungeonDACN.UI
             }
         }
 
-        void OnOptionClicked() => SwitchPage(MenuPage.Option);
+        void OnOptionClicked()
+        {
+            if (SettingsMenuUI.Instance != null)
+                SettingsMenuUI.Instance.Open();
+            else
+                SwitchPage(MenuPage.Option);
+        }
 
         void OnCoopClicked()
         {
@@ -641,6 +649,14 @@ namespace DungeonDACN.UI
             _mainPageVlg.childForceExpandHeight = false;
 
             CreateFramelessMenuButton(_mainPage.transform, "Play", OnPlayClicked);
+            if (Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
+                CreateFramelessMenuButton(_mainPage.transform, "Phòng nghỉ", () =>
+                {
+                    if (P2PNetworkManager.Instance && P2PNetworkManager.Instance.IsOnline) return;
+                    HideMenuAndStartGame();
+                    CheckpointShrine.ForgetSpawn();
+                    MainMenuManager.Load(HubProgressionManager.Room);
+                });
             CreateFramelessMenuButton(_mainPage.transform, "Vượt Tháp", _modes.StartTowerHardMode);
             var loadBtn = CreateFramelessMenuButton(_mainPage.transform, "Load", OnLoadClicked);
             _loadButtonLabel = loadBtn.GetComponentInChildren<TMP_Text>();

@@ -16,6 +16,10 @@ public sealed class RealmMap : MonoBehaviour
     public Material unlit;
 
     RealmLayout map;
+    BakedRealm baked;
+    RealmGuard[] guards;
+    float Entrance(int i)=>map.doorX[2*i];
+    float End(int i)=>map.doorX[2*i+1];
     RealmArt art;
     RealmMinimap minimap;
     Health hero;
@@ -51,8 +55,18 @@ public sealed class RealmMap : MonoBehaviour
         int id=System.Array.IndexOf(Scenes,gameObject.scene.name);
         if(id<0) return;
         bool play=Application.IsPlaying(gameObject);
-        map=new RealmLayout(id,play ? runSeed : 77532);
-        if(!play) return;
+        baked=GetComponentInChildren<BakedRealm>(true);
+        if(baked && !baked.Valid)
+        {
+            Debug.LogError("Thieu lien ket tren BakedRealm. Kiem tra cua, an va cac lop canh.",baked);
+            return;
+        }
+        map=baked ? baked.Read(id) : new RealmLayout(id,play ? runSeed : 77532);
+        if(!play)
+        {
+            for(int i=0;i<4;i++) closed[i]=true;
+            return;
+        }
 
         hero=player.GetComponent<Health>();
         body=player.GetComponent<Rigidbody2D>();
@@ -62,20 +76,31 @@ public sealed class RealmMap : MonoBehaviour
             bag.AddKey(keys);
         }
         bossBar.SetActive(false);
-        boss.transform.position=new Vector3(151,1);
-        var shrine=transform.Find("Checkpoint_02");
-        shrine.position=new Vector3(73,.6f);
-        Instantiate(shrine,new Vector3(134,.6f),Quaternion.identity,transform).name="Đền trước đại sảnh";
-        foreach(var (a,b,y,deck) in map.spans)
+        if(baked)
         {
-            float h=deck ? .32f : y+17;
-            var box=Solid(deck?"Bệ":"Nền",(a+b)*.5f,y-h*.5f,b-a,h);
-            if(deck) OneWay(box);
+            guards=baked.GetComponentsInChildren<RealmGuard>(true);
+            System.Array.Copy(baked.gates,gates,4);
+            foreach(var g in guards)
+                if(g.wing<0 && g.gameObject.activeInHierarchy) g.Activate(hero,bow.GetComponent<RangedEnemyAI>().Ammunition);
+                else if(g.wing>=0) g.gameObject.SetActive(false);
         }
-        Solid("Biên trái",-.5f,5,1,50);
-        Solid("Biên phải",Width+.5f,5,1,50);
-        for(int i=0;i<4;i++)
-            gates[i]=Solid("Cửa "+i,i%2==0 ? Gates[i/2] : Ends[i/2],11,.65f,24);
+        else
+        {
+            boss.transform.position=new Vector3(151,1);
+            var shrine=transform.Find("Checkpoint_02");
+            shrine.position=new Vector3(73,.6f);
+            Instantiate(shrine,new Vector3(134,.6f),Quaternion.identity,transform).name="Đền trước đại sảnh";
+            foreach(var (a,b,y,deck) in map.spans)
+            {
+                float h=deck ? .32f : y+17;
+                var box=Solid(deck?"Bệ":"Nền",(a+b)*.5f,y-h*.5f,b-a,h);
+                if(deck) OneWay(box);
+            }
+            Solid("Biên trái",-.5f,5,1,50);
+            Solid("Biên phải",Width+.5f,5,1,50);
+            for(int i=0;i<4;i++)
+                gates[i]=Solid("Cửa "+i,i%2==0 ? Gates[i/2] : Ends[i/2],11,.65f,24);
+        }
         if(savedScene==id && CheckpointShrine.TryGetRespawnPoint(gameObject.scene.buildIndex,out var spawn))
         {
             sealBits=savedSeals;
@@ -84,6 +109,7 @@ public sealed class RealmMap : MonoBehaviour
         }
         RefreshDoors();
 
+        if(baked) return;
         foreach(var (x,y) in map.chests) Place(chest,x,y+.51f);
         foreach(var (x,y) in map.spikes) Place(spikes,x+.5f,y+.5f);
         foreach(var (x,y) in map.swings) Place(pendulum,x,y+5);
@@ -179,7 +205,7 @@ public sealed class RealmMap : MonoBehaviour
             if(!bonus[wing] && Count(wing)==2)
             {
                 bonus[wing]=true;
-                Place(chest,Gates[wing]-3,.52f);
+                Reward(wing,Entrance(wing)-3);
                 hero.Heal(18);
             }
             art.Burst(map.seals[i]);
@@ -210,6 +236,16 @@ public sealed class RealmMap : MonoBehaviour
             guardians.Add(boss.GetComponent<Health>());
             return;
         }
+        if(baked)
+        {
+            foreach(var g in guards)
+            {
+                if(!g || g.wing!=fight || g.wave!=wave) continue;
+                guardians.Add(g.Activate(hero,bow.GetComponent<RangedEnemyAI>().Ammunition));
+                art.Burst(g.transform.position);
+            }
+            return;
+        }
         bool left=player.transform.position.x>(a+b)/2;
         int mid=left?a+5:b-6;
         guardians.Add(Guard(mid-3,mid+3,0,false,wave>1 || map.id>=2 || fight==1));
@@ -228,7 +264,7 @@ public sealed class RealmMap : MonoBehaviour
         if(fight<0)
         {
             for(int i=0;i<2;i++)
-                if(!cleared[i] && Count(i)>0 && x>Gates[i]+1.1f && x<Ends[i])
+                if(!cleared[i] && Count(i)>0 && x>Entrance(i)+1.1f && x<End(i))
                 {
                     fight=i; wave=0;
                     RefreshDoors();
@@ -245,11 +281,20 @@ public sealed class RealmMap : MonoBehaviour
             return;
         }
         cleared[fight]=true;
-        if(fight==0 || map.id<4) Place(chest,Ends[fight]-2,.51f);
-        art.Burst(new Vector2(Ends[fight],2));
+        if(fight==0 || map.id<4) Reward(fight+2,End(fight)-2);
+        art.Burst(new Vector2(End(fight),2));
         fight=-1;
         RefreshDoors();
     }
+
+#if UNITY_EDITOR
+    internal void RefreshPreview()
+    {
+        if(Application.isPlaying || !isActiveAndEnabled) return;
+        OnDisable();
+        OnEnable();
+    }
+#endif
 
     void Update()
     {
@@ -257,7 +302,7 @@ public sealed class RealmMap : MonoBehaviour
         bool play=Application.IsPlaying(gameObject);
         if(art==null)
         {
-            art=new RealmArt(transform,map,unlit);
+            art=new RealmArt(transform,map,unlit,baked);
             foreach(var d in map.devices)
             {
                 var machine=art.Machine(d.type,d.x,d.y,d.size);
@@ -305,7 +350,21 @@ public sealed class RealmMap : MonoBehaviour
     {
         if(!cleared[1] || loading || Time.timeScale==0 || !hero || hero.Current<=0) return;
         var p=player.transform.position;
-        if(Mathf.Abs(p.x-Exit)>1.5f || p.y>3) return;
+        if(Mathf.Abs(p.x-map.portal.x)>1.5f || Mathf.Abs(p.y-map.portal.y)>3) return;
+        // Giu dieu kien ha het quai va Boss cua tung ban do.
+        if (HubProgressionManager.Instance || Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
+        {
+            var hub = HubProgressionManager.Ensure();
+            hub.CompleteMapAndReturnToRestRoom(map.id + 1);
+            loading = hub.Loading;
+            if (loading) savedScene = destination = -1;
+            return;
+        }
+        if (map.id < 4 && !Application.CanStreamedLevelBeLoaded(Scenes[map.id + 1]))
+        {
+            Debug.LogError($"Can them RestRoom hoac {Scenes[map.id + 1]} vao Build Profiles.");
+            return;
+        }
         loading=true;
         CheckpointShrine.ClearCheckpoint();
         if(map.id==4)

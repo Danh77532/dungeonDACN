@@ -134,7 +134,7 @@ namespace DungeonDACN.Inventory
         {
             if(book) Destroy(book);
             if(Instance!=this) return;
-            SetOpen(false);
+            SetOpen(false, false);
             if(GridInventoryManager.Instance) GridInventoryManager.Instance.ProcTriggered-=Notify;
             Instance=null;
         }
@@ -146,13 +146,16 @@ namespace DungeonDACN.Inventory
             var kb=Keyboard.current;
             if(kb==null || DungeonDACN.UI.MainMenuUI.Instance?.IsOpen==true ||
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == MainMenuManager.Story) return;
-            if(!IsOpen && GameManager.Instance && GameManager.Instance.IsPausedOrEnded) return;
-            if(kb.iKey.wasPressedThisFrame) Toggle();
+            if(!IsOpen && ((GameManager.Instance && GameManager.Instance.IsPausedOrEnded) ||
+                (RealmSession.Instance && RealmSession.Instance.IsPausedOrEnded))) return;
+            if(GameSettings.WasPressedThisFrame(GameSettings.Inventory)) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             if(IsOpen && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
         }
 
-        public void SetOpen(bool open)
+        public void SetOpen(bool open) => SetOpen(open, true);
+
+        public void SetOpen(bool open, bool dropPendingOnClose)
         {
             if(IsOpen==open) return;
             IsOpen=open;
@@ -177,12 +180,37 @@ namespace DungeonDACN.Inventory
             }
             else
             {
+                if(dropPendingOnClose) DropPendingItems();
                 closedFrame=Time.frameCount;
                 foreach(var canvas in hidden) if(canvas) canvas.enabled=true;
                 hidden.Clear();
                 GameplayClock.Refresh();
                 if(reader) reader.enabled=inputEnabled && !RestHall.Active;
             }
+        }
+
+        static bool InRestRoom => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HubProgressionManager.Room;
+
+        void DropPendingItems()
+        {
+            // Vat pham cho xep trong phong nghi phai di theo nguoi choi qua cong.
+            if (InRestRoom) return;
+            var grid=GridInventoryManager.Instance;
+            if(!grid) return;
+            var pending=grid.ExtractPendingItems();
+            if(pending.Count==0) return;
+
+            var hero=GameObject.Find("Player");
+            Vector3 origin=hero?hero.transform.position+Vector3.up*0.4f:Vector3.zero;
+            for(int i=0;i<pending.Count;i++)
+            {
+                var item=pending[i];
+                if(item?.Def==null) continue;
+                float spread=(i-(pending.Count-1)*0.5f)*1.1f;
+                Vector2 pop=new Vector2(spread+Random.Range(-0.4f,0.4f),Random.Range(3.6f,5.0f));
+                BagItemDrop.Spawn(item.Def,origin,pop);
+            }
+            Notify($"Đã thả {pending.Count} vật phẩm xuống đất");
         }
 
         static string Kind(BagItemDefinition d)=>d.Category switch{
@@ -297,8 +325,8 @@ namespace DungeonDACN.Inventory
             Label(new Rect(622,16,321,58),$"Trượng +{RestHall.Power}     •     {wallet?.Coins??0} vàng",20,Gold,true,true);
             if(Button(new Rect(957,26,73,37),"Đóng",Muted)){SetOpen(false);return;}
             foreach(var item in grid.AllItems) if(!item.IsInBag) stash.Add(item);
-            Label(new Rect(32,84,240,42),$"Kho đồ   /   {stash.Count}",22,Paper,true);
-            Label(new Rect(273,85,232,42),"Chọn vật phẩm để cầm",16,Muted);
+            Label(new Rect(32,84,250,42),$"Chờ xếp   /   {stash.Count}",22,Paper,true);
+            Label(new Rect(283,85,222,42),InRestRoom ? "Giữ đồ khi đóng túi" : "Đóng sẽ rơi xuống đất",16,Muted);
             var box=new Rect(30,135,475,240);
             Frame(box,Edge,Panel);
             scroll=GUI.BeginScrollView(new Rect(34,139,467,232),scroll,new Rect(0,0,440,Mathf.Max(232,stash.Count*58)));
@@ -320,7 +348,7 @@ namespace DungeonDACN.Inventory
                     if(item==held) held=null; else Pick(item);
                 }
             }
-            if(stash.Count==0) Label(new Rect(0,64,435,76),"Kho trống. Hạ quái để nhặt thêm vật phẩm.",18,Muted,false,true);
+            if(stash.Count==0) Label(new Rect(0,64,435,76),"Không có vật phẩm chờ xếp.\nHạ quái và nhấn E để nhặt đồ.",18,Muted,false,true);
             GUI.EndScrollView();
             stash.Clear();
             Label(new Rect(535,84,286,42),$"Trang bị   /   {grid.UnlockedCount} trên 30 ô",21,Paper,true);

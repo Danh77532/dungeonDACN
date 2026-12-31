@@ -20,8 +20,30 @@ public sealed class DungeonScenery : MonoBehaviour
     Transform near;
     Camera view;
 
-    void OnEnable() => dirty = true;
+    void OnEnable()
+    {
+        dirty=true;
+#if UNITY_EDITOR
+        Tilemap.tilemapTileChanged+=OnPaint;
+#endif
+    }
+
+#if UNITY_EDITOR
+    void OnPaint(Tilemap target,Tilemap.SyncTile[] changes)
+    {
+        if(!Application.isPlaying && (target==ground || target==wood)) dirty=true;
+    }
+    internal void Redraw()=>dirty=true;
+#endif
     void OnDisable()
+    {
+#if UNITY_EDITOR
+        Tilemap.tilemapTileChanged-=OnPaint;
+#endif
+        Release();
+    }
+
+    void Release()
     {
         if (portal) portal.forceRenderingOff = false;
         for (int i = generated.Count - 1; i >= 0; --i)
@@ -70,6 +92,7 @@ public sealed class DungeonScenery : MonoBehaviour
         if (dirty && ground && wood)
         {
             dirty = false;
+            Release();
             Build();
         }
         if (!Application.isPlaying) return;
@@ -504,21 +527,28 @@ public sealed class DungeonScenery : MonoBehaviour
             ring[y*64+x]=c;
         }
         Vector3 p=exit.transform.position;
-        vortex=Layer("Cong xoay",Make(ring,64,80,Vector2.one*0.5f),p.x,1.85f,-1);
+        vortex=Layer("Cong xoay",Make(ring,64,80,Vector2.one*0.5f),p.x,p.y+.35f,-1);
         vortex.enabled=exit.gameObject.activeInHierarchy;
         portal.forceRenderingOff=true;
     }
 
     // Keo dai kien truc cua tung khu cu tren toan chieu ngang tang.
-    void Hall(int floor)
+    void Hall(int floor,Transform architecture=null)
     {
         int tone=new[]{0x3a3845,0x23425b,0x38333b,0x54403c,0x412636}[floor];
         int light=new[]{0x679da9,0x27bdff,0x50bd9c,0xffae51,0xd94065}[floor];
         Wall(-64,2624,-264,450,tone);
-        for(int n=0;n<14;n++)
+        for(int n=0;n<(architecture ? architecture.childCount : 14);n++)
         {
             int x=96+n*192;
-            int baseY=(n<11?DungeonRun.Elevation(n*12):0)*16;
+            int baseY=(n<11?DungeonRun.Elevation(floor,n*12):0)*16;
+            if(architecture)
+            {
+                var arch=architecture.GetChild(n);
+                if(!arch.gameObject.activeSelf) continue;
+                x=Mathf.RoundToInt(arch.position.x*P);
+                baseY=Mathf.RoundToInt(arch.position.y*P);
+            }
             int spring=baseY+(floor==2?54:105);
             int radius=floor==2?60:89;
             Box(x-radius,baseY,radius*2,spring-baseY,C(0x101323));
@@ -583,7 +613,9 @@ public sealed class DungeonScenery : MonoBehaviour
         glow=Make(soft,32,32,Vector2.one*0.5f);
         pixels=new Color32[W*H];
         System.Array.Fill(pixels,C(0x111625));
-        if(Application.isPlaying && DungeonRun.Current) Hall(DungeonRun.Floor);
+        var baked=ground.GetComponentInParent<BakedFloor>();
+        if(baked) Hall(baked.index,baked.architecture);
+        else if(Application.isPlaying && DungeonRun.Current) Hall(DungeonRun.Floor);
         else { Ruins(); Abyss(); Tower(); Cathedral(); }
         Platforms();
         for(int i=0;i<pixels.Length;i++)
