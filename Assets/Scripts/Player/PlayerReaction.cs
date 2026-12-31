@@ -33,6 +33,7 @@ public class PlayerReaction : MonoBehaviour
 
     void OnDamaged(DamageInfo info)
     {
+        if (info.IsPoison) return; // Poison must not interrupt jumps or reset velocity.
         movement.Stun(stunTime);
         _rb.linearVelocity = info.Knockback;
         if (GameFeelManager.Instance != null)

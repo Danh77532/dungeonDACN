@@ -103,7 +103,7 @@ public class Health : MonoBehaviour, IDamageable
 
     void ApplyHit(DamageInfo info)
     {
-        _invincibleUntil = Time.time + invincibleTime;
+        if (!info.IsPoison) _invincibleUntil = Time.time + invincibleTime;
         Current = Mathf.Max(0, Current - info.Amount);
 
         if (hitVfxPrefab != null)
@@ -119,7 +119,7 @@ public class Health : MonoBehaviour, IDamageable
             text.Show(info.Amount, info.Amount >= strongHitThreshold);
         }
 
-        else if (info.Amount > 0 && DungeonRun.Current && (GetComponent<NightGuard>() || GetComponent<BossAI>()))
+        else if (info.Amount > 0 && (GetComponent<CreatureEnemy>() || (DungeonRun.Current && (GetComponent<NightGuard>() || GetComponent<BossAI>()))))
             FloatingDamageText.Spawn(transform.position + damageTextOffset, info.Amount, info.Amount >= strongHitThreshold);
 
         Changed?.Invoke(Current, maxHealth);
@@ -128,10 +128,12 @@ public class Health : MonoBehaviour, IDamageable
             flash.Flash();
         if (Current == 0)
         {
-            if (GetComponent<EnemyAI>() != null ||
-                GetComponent<RangedEnemyAI>() != null ||
-                GetComponent<BossAI>() != null ||
-                GetComponent<DummyEnemy>() != null)
+            if (DungeonDACN.Inventory.GridInventoryManager.Instance != null &&
+                (GetComponent<EnemyAI>() != null ||
+                 GetComponent<RangedEnemyAI>() != null ||
+                 GetComponent<BossAI>() != null ||
+                 GetComponent<DummyEnemy>() != null ||
+                 GetComponent<CreatureEnemy>() != null))
             {
                 var def = DungeonDACN.Inventory.BagItemCatalog.GetRandom();
                 if (def != null)

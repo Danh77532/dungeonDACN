@@ -5,6 +5,7 @@ public struct DamageInfo
     public int Amount;
     public Vector2 Knockback;
     public GameObject Source;
+    public bool IsPoison;
 }
 
 public interface IDamageable
