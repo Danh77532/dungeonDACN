@@ -56,6 +56,7 @@ public class Health : MonoBehaviour, IDamageable
         Current = Mathf.Min(maxHealth, Current + amount);
         if (Current != prev)
         {
+            DungeonDACN.UI.CombatFeelFX.SpawnNumber(transform.position + Vector3.up * 0.45f, Current - prev, DungeonDACN.UI.DamageNumberKind.Heal);
             if (TryGetComponent<PlayerMovement>(out _))
                 DungeonDACN.UI.GameplayNotice.Show($"+{Current-prev} HP",true);
             Changed?.Invoke(Current, maxHealth);
@@ -108,7 +109,17 @@ public class Health : MonoBehaviour, IDamageable
     void ApplyHit(DamageInfo info)
     {
         if (!info.IsPoison) _invincibleUntil = Time.time + invincibleTime;
-        Current = Mathf.Max(0, Current - info.Amount);
+
+        // Scale enemy damage onto Player when "Ấn Ký Học Viện" relics have been claimed
+        int finalAmount = info.Amount;
+        bool isPlayer = CompareTag("Player") || GetComponent<PlayerMovement>() != null;
+        if (isPlayer && finalAmount > 0 && info.Source != null && !info.Source.CompareTag("Player") &&
+            DungeonDACN.Core.AcademyRelicSystem.Instance != null && DungeonDACN.Core.AcademyRelicSystem.Instance.EnemyBuffStacks > 0)
+        {
+            finalAmount = Mathf.Max(1, Mathf.RoundToInt(finalAmount * DungeonDACN.Core.AcademyRelicSystem.Instance.EnemyDamageMultiplier));
+        }
+
+        Current = Mathf.Max(0, Current - finalAmount);
 
         if (hitVfxPrefab != null)
         {
@@ -116,15 +127,13 @@ public class Health : MonoBehaviour, IDamageable
             Destroy(vfx, hitVfxLifetime);
         }
 
-        if (info.Amount > 0 && damageTextPrefab != null &&
-            damageTextPrefab.TryGetComponent(out FloatingDamageText template))
+        if (finalAmount > 0)
         {
-            var text = Instantiate(template, transform.position + damageTextOffset, Quaternion.identity);
-            text.Show(info.Amount, info.Amount >= strongHitThreshold);
+            var kind = info.IsMagic
+                ? DungeonDACN.UI.DamageNumberKind.Magic
+                : (finalAmount >= strongHitThreshold ? DungeonDACN.UI.DamageNumberKind.Crit : DungeonDACN.UI.DamageNumberKind.Physical);
+            DungeonDACN.UI.CombatFeelFX.SpawnNumber(transform.position + damageTextOffset, finalAmount, kind);
         }
-
-        else if (info.Amount > 0 && (GetComponent<CreatureEnemy>() || (DungeonRun.Current && (GetComponent<NightGuard>() || GetComponent<BossAI>()))))
-            FloatingDamageText.Spawn(transform.position + damageTextOffset, info.Amount, info.Amount >= strongHitThreshold);
 
         Changed?.Invoke(Current, maxHealth);
         Damaged?.Invoke(info);
@@ -132,18 +141,84 @@ public class Health : MonoBehaviour, IDamageable
             flash.Flash();
         if (Current == 0)
         {
-            if (DungeonDACN.Inventory.GridInventoryManager.Instance != null &&
-                (GetComponent<EnemyAI>() != null ||
-                 GetComponent<RangedEnemyAI>() != null ||
-                 GetComponent<BossAI>() != null ||
-                 GetComponent<DummyEnemy>() != null ||
-                 GetComponent<CreatureEnemy>() != null))
+            var creature = GetComponent<CreatureEnemy>();
+            bool isBoss = (creature != null && creature.Boss) || GetComponent<BossAI>() != null;
+            bool isEnemy = isBoss ||
+                           creature != null ||
+                           GetComponent<EnemyAI>() != null ||
+                           GetComponent<RangedEnemyAI>() != null ||
+                           GetComponent<DummyEnemy>() != null;
+
+            if (isEnemy)
             {
-                var def = DungeonDACN.Inventory.BagItemCatalog.GetRandom();
-                if (def != null)
-                    DungeonDACN.Inventory.BagItemDrop.Spawn(def, transform.position + Vector3.up * 0.25f);
+                bool isElite = !isBoss && (maxHealth >= 100 || gameObject.name.IndexOf("Elite", StringComparison.OrdinalIgnoreCase) >= 0);
+
+                // Balanced gold reward matching Owl Shop (25g/SP)
+                int goldReward = isBoss
+                    ? UnityEngine.Random.Range(60, 91)
+                    : isElite
+                        ? UnityEngine.Random.Range(15, 26)
+                        : UnityEngine.Random.Range(4, 9);
+
+                var playerObj = GameObject.Find("Player");
+                if (playerObj != null && playerObj.TryGetComponent(out PlayerInventory wallet))
+                {
+                    wallet.AddCoins(goldReward);
+                    DungeonDACN.UI.CombatFeelFX.SpawnNumber(transform.position + Vector3.up * 0.7f, goldReward, DungeonDACN.UI.DamageNumberKind.Crit);
+                }
+
+                // Balanced item drop chance & tier distribution
+                if (DungeonDACN.Inventory.GridInventoryManager.Instance != null)
+                {
+                    if (isBoss)
+                    {
+                        int dropCount = UnityEngine.Random.value < 0.5f ? 2 : 1;
+                        for (int d = 0; d < dropCount; d++)
+                        {
+                            int targetTier = UnityEngine.Random.value < 0.60f ? 2 : 3; // 60% Blue, 40% Gold
+                            var def = PickItemByTier(targetTier);
+                            if (def != null)
+                                DungeonDACN.Inventory.BagItemDrop.Spawn(def, transform.position + new Vector3((d - 0.5f) * 0.6f, 0.35f, 0f));
+                        }
+                    }
+                    else
+                    {
+                        float dropChance = isElite ? 0.55f : 0.22f;
+                        if (UnityEngine.Random.value <= dropChance)
+                        {
+                            float roll = UnityEngine.Random.value;
+                            int targetTier;
+                            if (isElite)
+                                targetTier = roll < 0.45f ? 0 : (roll < 0.85f ? 1 : 2); // 45/40/15
+                            else
+                                targetTier = roll < 0.75f ? 0 : (roll < 0.97f ? 1 : 2); // 75/22/3
+
+                            var def = PickItemByTier(targetTier);
+                            if (def != null)
+                                DungeonDACN.Inventory.BagItemDrop.Spawn(def, transform.position + Vector3.up * 0.25f);
+                        }
+                    }
+                }
             }
             Died?.Invoke();
         }
+    }
+
+    static DungeonDACN.Inventory.BagItemDefinition PickItemByTier(int targetTier)
+    {
+        var all = DungeonDACN.Inventory.BagItemCatalog.All;
+        if (all == null || all.Count == 0) return DungeonDACN.Inventory.BagItemCatalog.GetRandom();
+
+        var matches = new System.Collections.Generic.List<DungeonDACN.Inventory.BagItemDefinition>();
+        for (int i = 0; i < all.Count; i++)
+        {
+            var d = all[i];
+            if (d == null) continue;
+            int score = d.BonusDamage * 4 + d.BonusMaxHp + Mathf.RoundToInt(d.CritChancePercent * 3f + d.AttackSpeedPercent * 2f + d.BonusMoveSpeed * 12f)
+                      + (d.OnHitValue > 0 ? 18 : 0) + (d.ProcValue > 0 ? 18 : 0);
+            int tier = score >= 42 ? 3 : (score >= 28 ? 2 : (score >= 16 ? 1 : 0));
+            if (tier == targetTier) matches.Add(d);
+        }
+        return matches.Count > 0 ? matches[UnityEngine.Random.Range(0, matches.Count)] : DungeonDACN.Inventory.BagItemCatalog.GetRandom();
     }
 }

@@ -101,11 +101,11 @@ public class GameManager : MonoBehaviour
 
         if (_isEnded) return;
 
-        // Bao hiem neu Player roi khoi gioi han ban do
+        // Bao hiem neu Player roi khoi gioi han ban do: tru 15% HP va dua ve mep vuc an toan
         if (playerHealth != null && playerHealth.Current > 0 &&
             playerHealth.transform.position.y < fallDeathY)
         {
-            TriggerGameOver();
+            KillZone.HandlePlayerFall(playerHealth.gameObject, playerHealth, gameObject);
             return;
         }
     }
@@ -228,7 +228,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 #endif
-        SceneManager.LoadScene(scene.buildIndex);
+        SceneFader.LoadScene(scene.buildIndex);
     }
 
     public void Retry() => RestartGame();
@@ -238,13 +238,13 @@ public class GameManager : MonoBehaviour
     public void LoadScene(int buildIndex)
     {
         ResetRuntimeState();
-        SceneManager.LoadScene(buildIndex);
+        SceneFader.LoadScene(buildIndex);
     }
 
     public void LoadScene(string sceneName)
     {
         ResetRuntimeState();
-        SceneManager.LoadScene(sceneName);
+        SceneFader.LoadScene(sceneName);
     }
 
     public void QuitGame()

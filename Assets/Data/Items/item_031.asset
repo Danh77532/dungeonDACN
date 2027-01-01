@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Shadow
   dropWeight: 15
-  effectCode: DMG:+8
+  effectCode: DMG:+11
   iconName: item_031
   icon: {fileID: 123919491213195063, guid: 5a1ca9cfb0551f04fa1fc6a396d899be, type: 3}

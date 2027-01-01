@@ -21,6 +21,6 @@ MonoBehaviour:
   - Lightning
   - Magic
   dropWeight: 5
-  effectCode: ChainLightning:4
+  effectCode: ChainLightning:6
   iconName: witch_wand
   icon: {fileID: 6458806816356801339, guid: 1adf92008ed5b8d448e7b9012614834f, type: 3}

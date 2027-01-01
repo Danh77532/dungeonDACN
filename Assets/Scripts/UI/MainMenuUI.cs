@@ -109,7 +109,19 @@ namespace DungeonDACN.UI
             if (!_modes) _modes = gameObject.AddComponent<MainMenuManager>();
             ApplySavedOptions();
             EnsureEventSystem();
-            BuildUI();
+
+            var scenePreview = GameObject.Find("MainMenu_EditorPreview");
+            if (scenePreview != null)
+            {
+                // Keep the user's Scene View layout intact instead of replacing it at runtime.
+                _rootPanel = scenePreview;
+                BindScenePreviewButtons(scenePreview.transform);
+            }
+            else
+            {
+                BuildUI();
+            }
+
             SetAcademyFonts(SceneManager.GetActiveScene());
 
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -126,6 +138,40 @@ namespace DungeonDACN.UI
             if (Instance != this || !P2PNetworkManager.Instance) return;
             P2PNetworkManager.Instance.SessionStateChanged += OnP2PSessionChanged;
             OnP2PSessionChanged();
+        }
+
+        void BindScenePreviewButtons(Transform root)
+        {
+            BindBtn(root, "Btn_Play", OnPlayClicked);
+            BindBtn(root, "Btn_Load", OnLoadClicked, out _loadButtonLabel);
+            BindBtn(root, "Btn_Co-op", OnCoopClicked);
+            BindBtn(root, "Btn_Option", OnOptionClicked);
+            BindBtn(root, "Btn_Exit", OnExitClicked);
+
+            var statusTr = root.Find("StatusText");
+            if (statusTr != null) _statusText = statusTr.GetComponent<TMP_Text>();
+        }
+
+        static void BindBtn(Transform root, string childName, UnityEngine.Events.UnityAction action)
+        {
+            BindBtn(root, childName, action, out _);
+        }
+
+        static void BindBtn(Transform root, string childName, UnityEngine.Events.UnityAction action, out TMP_Text label)
+        {
+            label = null;
+            var tr = root.Find(childName);
+            if (tr == null) return;
+            var tmp = tr.GetComponent<TMP_Text>() ?? tr.GetComponentInChildren<TMP_Text>();
+            if (tmp != null)
+            {
+                tmp.raycastTarget = true;
+                label = tmp;
+            }
+            var btn = tr.GetComponent<Button>() ?? tr.gameObject.AddComponent<Button>();
+            if (tmp != null) btn.targetGraphic = tmp;
+            btn.onClick.RemoveListener(action);
+            btn.onClick.AddListener(action);
         }
 
         void OnDestroy()
@@ -223,13 +269,23 @@ namespace DungeonDACN.UI
 
             if (isolate)
             {
-                var cam = Camera.main;
-                if (cam != null && cam.enabled)
+                bool inMenuScene = SceneManager.GetActiveScene().name == MenuSceneName;
+                if (!inMenuScene)
                 {
-                    _disabledGameplayCam = cam;
-                    cam.enabled = false;
+                    var cam = Camera.main;
+                    if (cam != null && cam.enabled)
+                    {
+                        _disabledGameplayCam = cam;
+                        cam.enabled = false;
+                    }
+                    EnsureMenuCamera(true);
                 }
-                EnsureMenuCamera(true);
+                else
+                {
+                    EnsureMenuCamera(false);
+                    var cam = Camera.main;
+                    if (cam != null) cam.enabled = true;
+                }
                 AudioListener.pause = true;
             }
             else
@@ -277,7 +333,7 @@ namespace DungeonDACN.UI
         void RefreshLoadButtonState()
         {
             if (_loadButtonLabel == null) return;
-            bool hasSave = HubProgressionManager.HasSave;
+            bool hasSave = SaveSlotUI.HasAnySlot() || HubProgressionManager.HasSave;
             _loadButtonLabel.text = hasSave ? "Load" : "Load (Empty)";
         }
 
@@ -302,12 +358,7 @@ namespace DungeonDACN.UI
         void OnLoadClicked()
         {
             if (P2PNetworkManager.Instance && P2PNetworkManager.Instance.IsOnline) return;
-            if (!HubProgressionManager.TryResume())
-            {
-                ShowStatus("Chưa có bản lưu hợp lệ tại Phòng nghỉ.");
-                return;
-            }
-            HideMenuAndStartGame();
+            SaveSlotUI.OpenLoad(_ => HideMenuAndStartGame());
         }
 
         void OnOptionClicked()
@@ -601,15 +652,6 @@ namespace DungeonDACN.UI
             _mainPageVlg.childForceExpandHeight = false;
 
             CreateFramelessMenuButton(_mainPage.transform, "Play", OnPlayClicked);
-            if (Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
-                CreateFramelessMenuButton(_mainPage.transform, "Phòng nghỉ", () =>
-                {
-                    if (P2PNetworkManager.Instance && P2PNetworkManager.Instance.IsOnline) return;
-                    HideMenuAndStartGame();
-                    CheckpointShrine.ForgetSpawn();
-                    MainMenuManager.Load(HubProgressionManager.Room);
-                });
-            CreateFramelessMenuButton(_mainPage.transform, "Vượt Tháp", _modes.StartTowerHardMode);
             var loadBtn = CreateFramelessMenuButton(_mainPage.transform, "Load", OnLoadClicked);
             _loadButtonLabel = loadBtn.GetComponentInChildren<TMP_Text>();
             CreateFramelessMenuButton(_mainPage.transform, "Co-op", OnCoopClicked);

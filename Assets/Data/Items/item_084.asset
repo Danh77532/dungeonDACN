@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Gold
   dropWeight: 5
-  effectCode: Burn:5
+  effectCode: DMG:+13
   iconName: item_084
   icon: {fileID: -1633117311429401510, guid: 0fb395f0da333124784c7aa93eae13f7, type: 3}

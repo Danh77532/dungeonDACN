@@ -67,6 +67,7 @@ namespace DungeonDACN.UI
 
         public void ReturnToFirstRoom()
         {
+            SaveSlotUI.ClearRunSaveOnDeath();
             if (_returning) return;
             _returning = true;
             IsVisible = false;

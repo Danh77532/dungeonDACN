@@ -13,12 +13,14 @@ MonoBehaviour:
   m_Name: item_098
   m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
   id: item_098
-  itemName: "\u1EA4n K\xFD"
-  description: "\u1EA4n K\xFD ."
+  itemName: "\u1EA4n K\xFD Tinh T\xFA"
+  description: "\u1EA4n K\xFD t\u1EE5 \xE1nh sao \u0111\xEAm, gia t\u0103ng t\u1ED1c \u0111\u1ED9 v\xE0 ph\xF3ng s\xE9t lan."
   tier: 1
   tags:
   - Charm
+  - Lightning
+  - Celestial
   dropWeight: 30
-  effectCode: Burn:3
+  effectCode: ChainLightning:3
   iconName: item_098
   icon: {fileID: 1651262745072487138, guid: 6101b37f69dec7b4899f8f9132844c45, type: 3}

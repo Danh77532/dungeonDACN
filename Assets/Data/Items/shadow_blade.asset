@@ -21,6 +21,6 @@ MonoBehaviour:
   - Shadow
   - Crit
   dropWeight: 50
-  effectCode: CRIT:+15%
+  effectCode: DMG:+4
   iconName: shadow_blade
   icon: {fileID: 7832003987747840840, guid: c264f0a31c81480409b1e00022a8c224, type: 3}

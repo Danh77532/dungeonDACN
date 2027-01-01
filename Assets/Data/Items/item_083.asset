@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Bleed
   dropWeight: 15
-  effectCode: CRIT:+16%
+  effectCode: LifeSteal:3
   iconName: item_083
   icon: {fileID: 37908500529871055, guid: 8312260f251e92947ab8dd8009751eb5, type: 3}

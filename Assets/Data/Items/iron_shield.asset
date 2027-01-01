@@ -21,6 +21,6 @@ MonoBehaviour:
   - Defense
   - HP
   dropWeight: 5
-  effectCode: HP:+45
+  effectCode: HP:+52
   iconName: iron_shield
   icon: {fileID: 2214647911426544515, guid: cb1fbc2c938c63840b92e6f2de4b1dde, type: 3}

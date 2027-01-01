@@ -154,7 +154,7 @@ public class LevelPortal : MonoBehaviour
         if (GameManager.Instance != null)
             GameManager.Instance.LoadScene(nextSceneName);
         else
-            SceneManager.LoadScene(nextSceneName);
+            SceneFader.LoadScene(nextSceneName);
     }
 
     bool IsPlayer(Collider2D other)

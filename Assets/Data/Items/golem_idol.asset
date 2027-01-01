@@ -21,6 +21,6 @@ MonoBehaviour:
   - Defense
   - Heavy
   dropWeight: 5
-  effectCode: HP:+30
+  effectCode: HP:+52
   iconName: golem_idol
   icon: {fileID: 2715380049324326823, guid: aa4f73653fb9c964a947ba85d62a6c56, type: 3}

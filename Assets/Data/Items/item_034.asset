@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Shadow
   dropWeight: 30
-  effectCode: Burn:3
+  effectCode: CRIT:+10%
   iconName: item_034
   icon: {fileID: 7144391049891789737, guid: 06bc68c605b7d5d4899f743b151aaaf6, type: 3}

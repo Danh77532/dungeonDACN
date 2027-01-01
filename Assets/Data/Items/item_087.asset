@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Gold
   dropWeight: 15
-  effectCode: DMG:+10
+  effectCode: DMG:+11
   iconName: item_087
   icon: {fileID: -2961903353799835819, guid: 667399a3c3284c34d8a78b9f3e00e948, type: 3}

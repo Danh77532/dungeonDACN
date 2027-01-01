@@ -47,6 +47,9 @@ public class MeleeAttack : MonoBehaviour
 
     void OnEnable()
     {
+        if (input == null) input = GetComponent<PlayerInputReader>();
+        if (movement == null) movement = GetComponent<PlayerMovement>();
+        if (hp == null) hp = GetComponent<Health>();
         if (input) input.AttackPressed += Attack;
         if (hp) hp.Damaged += Interrupted;
     }
@@ -61,8 +64,11 @@ public class MeleeAttack : MonoBehaviour
     void Attack()
     {
         if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
-        if (!attackPoint) return;
+        if (DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
         if (blade && (movement.IsDashing || hp.Current <= 0)) return;
+        Vector3 hitPos = attackPoint != null
+            ? attackPoint.position
+            : transform.position + new Vector3((movement != null ? movement.FacingDirection : 1) * 0.8f, 0.1f, 0f);
         if (Time.time < _nextAttackTime)
         {
             if (blade && _nextAttackTime - Time.time <= .14f) bufferedUntil = _nextAttackTime + .12f;
@@ -84,11 +90,12 @@ public class MeleeAttack : MonoBehaviour
         OnAttack?.Invoke();
 
         struck.Clear();
-        var hits = Physics2D.OverlapCircleAll(attackPoint.position, heavy ? radius + .48f : radius, targetLayers);
+        var hits = Physics2D.OverlapCircleAll(hitPos, heavy ? radius + .48f : radius, targetLayers.value != 0 ? targetLayers : ~0);
         bool hitAny = false;
 
         bool staffActive = DungeonRun.Current || (HubProgressionManager.Instance && RealmMap.UsesHero(gameObject.scene));
         int finalDamage = damage + bagStats.BonusDamage + (staffActive ? RestHall.Power*3 : 0);
+        finalDamage = Mathf.Max(1, Mathf.RoundToInt(finalDamage * 0.5f)); // Balanced melee (-50%) so magic skills shine
         if (bagStats.CritChancePercent > 0f && Random.Range(0f, 100f) < bagStats.CritChancePercent)
             finalDamage = Mathf.RoundToInt(finalDamage * 1.75f);
 
@@ -96,6 +103,7 @@ public class MeleeAttack : MonoBehaviour
 
         foreach (var hit in hits)
         {
+            if (hit == null || hit.gameObject == gameObject || hit.transform.IsChildOf(transform) || hit.CompareTag("Player")) continue;
             var target = hit.GetComponentInParent<IDamageable>();
             if (target == null || (blade && !struck.Add(target))) continue;
 

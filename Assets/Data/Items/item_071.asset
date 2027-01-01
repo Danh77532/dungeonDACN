@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Lightning
   dropWeight: 15
-  effectCode: HP:+28
+  effectCode: Shockwave:14
   iconName: item_071
   icon: {fileID: 675179937589871058, guid: f41a9ded429374049b1f2a2a166533de, type: 3}

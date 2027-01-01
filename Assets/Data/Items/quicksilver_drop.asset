@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Speed
   dropWeight: 30
-  effectCode: ASPD:+10%
+  effectCode: ASPD:+12%
   iconName: quicksilver_drop
   icon: {fileID: -4284710918223374289, guid: aa82dcb8df38e1d47aaabcc84366c038, type: 3}

@@ -21,6 +21,6 @@ MonoBehaviour:
   - Speed
   - Wind
   dropWeight: 15
-  effectCode: SPD:+1.6
+  effectCode: SPD:+1.4
   iconName: wind_feather
   icon: {fileID: 2338011353790661438, guid: 11581223693c5244caec894ba21f0def, type: 3}

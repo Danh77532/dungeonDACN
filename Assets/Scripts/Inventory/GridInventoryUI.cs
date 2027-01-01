@@ -226,8 +226,28 @@ namespace DungeonDACN.Inventory
 
         static string Kind(BagItemDefinition d)=>d.Category switch{
             BagItemCategory.Weapon=>"Vũ khí",BagItemCategory.Charm=>"Bùa",_=>"Di vật"};
-        static Color Tint(BagItemDefinition d)=>d.Category switch{
-            BagItemCategory.Weapon=>Gold,BagItemCategory.Charm=>Mint,_=>Lilac};
+        static int ItemTier(BagItemDefinition d)
+        {
+            if (d == null) return 0;
+            int score = d.BonusDamage * 4 + d.BonusMaxHp + Mathf.RoundToInt(d.CritChancePercent * 3f + d.AttackSpeedPercent * 2f + d.BonusMoveSpeed * 12f)
+                      + (d.OnHitValue > 0 ? 18 : 0) + (d.ProcValue > 0 ? 18 : 0);
+            if (score >= 42) return 3; // Vàng (Legendary)
+            if (score >= 28) return 2; // Xanh dương (Rare)
+            if (score >= 16) return 1; // Xanh lục (Uncommon)
+            return 0;                  // Trắng (Common)
+        }
+
+        static Color Tint(BagItemDefinition d)=>ItemTier(d) switch{
+            3=>new Color32(198,136,24,255),
+            2=>new Color32(42,108,188,255),
+            1=>new Color32(36,136,78,255),
+            _=>new Color32(118,108,102,255)};
+
+        static Color FillTint(BagItemDefinition d)=>ItemTier(d) switch{
+            3=>new Color32(236,196,112,255),
+            2=>new Color32(150,190,226,255),
+            1=>new Color32(152,208,168,255),
+            _=>new Color32(212,196,174,255)};
 
         void Pick(BagItemInstance item)
         {
@@ -336,7 +356,15 @@ namespace DungeonDACN.Inventory
             Label(new Rect(32,84,250,42),$"Chờ xếp   /   {stash.Count}",22,Paper,true);
             Label(new Rect(283,85,222,42),InRestRoom ? "Giữ đồ khi đóng túi" : "Đóng sẽ rơi xuống đất",16,Muted);
             var box=new Rect(30,135,475,240);
-            Frame(box,Edge,Panel);
+            Frame(box,held!=null && held.IsInBag?Mint:Edge,Panel);
+            if(held!=null && held.IsInBag && evt.type==EventType.MouseDown && evt.button==0 && box.Contains(mouse))
+            {
+                grid.MoveToStash(held);
+                held=null;
+                until=0;
+                Notify("Đã tháo vật phẩm về Chờ xếp.");
+                evt.Use();
+            }
             scroll=GUI.BeginScrollView(new Rect(34,139,467,232),scroll,new Rect(0,0,440,Mathf.Max(232,stash.Count*58)));
             for(int i=0;i<stash.Count;i++)
             {
@@ -378,7 +406,14 @@ namespace DungeonDACN.Inventory
                 "R  Xoay   •   I / Esc  Đóng sách",17,Gold,true,true);
             if(held!=null)
             {
-                if(Button(new Rect(914,354,108,38),"Hủy cầm",Muted)) held=null;
+                if(held.IsInBag && Button(new Rect(914,354,108,38),"Tháo ra",Mint))
+                {
+                    grid.MoveToStash(held);
+                    held=null;
+                    until=0;
+                    Notify("Đã tháo vật phẩm về Chờ xếp.");
+                }
+                else if(!held.IsInBag && Button(new Rect(914,354,108,38),"Hủy cầm",Muted)) held=null;
                 else Icon(new Rect(947,237,44,44),held.Def);
             }
         }
@@ -397,6 +432,7 @@ namespace DungeonDACN.Inventory
                     evt.Use();
                 }
             }
+            // Pass 1: Empty / locked cells and solid fills for occupied cells
             for(int y=0;y<5;y++)
             for(int x=0;x<6;x++)
             {
@@ -410,16 +446,99 @@ namespace DungeonDACN.Inventory
                     Frame(new Rect(r.x+23,r.y+18,10,10),Edge,Ink,2);
                     continue;
                 }
-                Color tint=item!=null?Tint(item.Def):special?Gold:Edge;
-                Frame(r,item!=null && item==hover?Paper:tint,item!=null?Color.Lerp(Panel,tint,.18f):special?new Color32(255,202,92,255):Panel,2);
-                if(item!=null)
+                if(item==null)
                 {
-                    if(item.GetCells()[0]+new Vector2Int(item.GridX,item.GridY)==new Vector2Int(x,y))
-                        Icon(new Rect(r.x+5,r.y+5,46,46),item.Def);
-                    if(grid.GetItemAt(x-1,y)==item) Fill(new Rect(r.x-6,r.y+9,10,38),Color.Lerp(Panel,tint,.18f));
-                    if(grid.GetItemAt(x,y-1)==item) Fill(new Rect(r.x+9,r.y-6,38,10),Color.Lerp(Panel,tint,.18f));
+                    Frame(r,special?Gold:Edge,special?new Color32(255,202,92,255):Panel,2);
+                    if(special) Label(new Rect(r.x+34,r.y,21,21),"+",19,Gold,true,true);
+                    continue;
                 }
-                if(special) Label(new Rect(r.x+34,r.y,21,21),"+",19,Gold,true,true);
+                Color fillCol=FillTint(item.Def);
+                Fill(r,fillCol);
+            }
+
+            // Pass 2: Seamless bridges between adjacent cells of the SAME item (zero seam lines cutting across)
+            for(int y=0;y<5;y++)
+            for(int x=0;x<6;x++)
+            {
+                if(!grid.IsCellUnlocked(x,y)) continue;
+                var item=grid.GetItemAt(x,y);
+                if(item==null) continue;
+                var r=Slot(x,y);
+                Color fillCol=FillTint(item.Def);
+                bool sameRight = x<5 && grid.IsCellUnlocked(x+1,y) && grid.GetItemAt(x+1,y)==item;
+                bool sameDown  = y<4 && grid.IsCellUnlocked(x,y+1) && grid.GetItemAt(x,y+1)==item;
+                bool sameDiag  = x<5 && y<4 && grid.IsCellUnlocked(x+1,y+1) && grid.GetItemAt(x+1,y+1)==item;
+
+                if(sameRight)
+                {
+                    var rr=Slot(x+1,y);
+                    Fill(new Rect(r.xMax-1f, r.y, rr.x-r.xMax+2f, r.height), fillCol);
+                }
+                if(sameDown)
+                {
+                    var rd=Slot(x,y+1);
+                    Fill(new Rect(r.x, r.yMax-1f, r.width, rd.y-r.yMax+2f), fillCol);
+                }
+                if(sameRight && sameDown && sameDiag)
+                {
+                    var rr=Slot(x+1,y);
+                    var rd=Slot(x,y+1);
+                    Fill(new Rect(r.xMax-1f, r.yMax-1f, rr.x-r.xMax+2f, rd.y-r.yMax+2f), fillCol);
+                }
+            }
+
+            // Pass 3: Outer borders ONLY on exposed perimeter edges (no interior dividing lines)
+            const float bw = 2.5f;
+            for(int y=0;y<5;y++)
+            for(int x=0;x<6;x++)
+            {
+                if(!grid.IsCellUnlocked(x,y)) continue;
+                var item=grid.GetItemAt(x,y);
+                if(item==null) continue;
+                var r=Slot(x,y);
+                Color border=item==hover?Paper:Tint(item.Def);
+
+                bool sameLeft  = x>0 && grid.IsCellUnlocked(x-1,y) && grid.GetItemAt(x-1,y)==item;
+                bool sameRight = x<5 && grid.IsCellUnlocked(x+1,y) && grid.GetItemAt(x+1,y)==item;
+                bool sameUp    = y>0 && grid.IsCellUnlocked(x,y-1) && grid.GetItemAt(x,y-1)==item;
+                bool sameDown  = y<4 && grid.IsCellUnlocked(x,y+1) && grid.GetItemAt(x,y+1)==item;
+
+                float exL = sameLeft ? (r.x - Slot(x-1,y).xMax) : 0f;
+                float exR = sameRight ? (Slot(x+1,y).x - r.xMax) : 0f;
+                float exU = sameUp ? (r.y - Slot(x,y-1).yMax) : 0f;
+                float exD = sameDown ? (Slot(x,y+1).y - r.yMax) : 0f;
+
+                if(!sameUp)    Fill(new Rect(r.x - exL, r.y, r.width + exL + exR, bw), border);
+                if(!sameDown)  Fill(new Rect(r.x - exL, r.yMax - bw, r.width + exL + exR, bw), border);
+                if(!sameLeft)  Fill(new Rect(r.x, r.y - exU, bw, r.height + exU + exD), border);
+                if(!sameRight) Fill(new Rect(r.xMax - bw, r.y - exU, bw, r.height + exU + exD), border);
+
+                if(grid.IsSynergyTile(x,y)) Label(new Rect(r.x+34,r.y,21,21),"+",19,Gold,true,true);
+            }
+
+            // Pass 4: Draw each unique item icon centered inside its full bounding box
+            var drawnItems = new HashSet<BagItemInstance>();
+            for(int y=0;y<5;y++)
+            for(int x=0;x<6;x++)
+            {
+                if(!grid.IsCellUnlocked(x,y)) continue;
+                var item=grid.GetItemAt(x,y);
+                if(item==null || !drawnItems.Add(item)) continue;
+
+                float minX=float.MaxValue, minY=float.MaxValue, maxX=float.MinValue, maxY=float.MinValue;
+                foreach(var c in item.GetCells())
+                {
+                    var cr = Slot(item.GridX+c.x, item.GridY+c.y);
+                    if(cr.xMin<minX) minX=cr.xMin;
+                    if(cr.yMin<minY) minY=cr.yMin;
+                    if(cr.xMax>maxX) maxX=cr.xMax;
+                    if(cr.yMax>maxY) maxY=cr.yMax;
+                }
+                float boxW = maxX - minX;
+                float boxH = maxY - minY;
+                float iconSize = Mathf.Clamp(Mathf.Min(boxW, boxH) - 14f, 44f, 84f);
+                Rect iconRect = new Rect(minX + (boxW - iconSize) * 0.5f, minY + (boxH - iconSize) * 0.5f, iconSize, iconSize);
+                Icon(iconRect, item.Def);
             }
             if(held!=null && inside)
             {

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Speed
   dropWeight: 15
-  effectCode: SPD:+1.8
+  effectCode: SPD:+1.4
   iconName: hermes_boot
   icon: {fileID: 898372087110673058, guid: 846fc8ac6f89ebf44838a790c5fc2cfb, type: 3}

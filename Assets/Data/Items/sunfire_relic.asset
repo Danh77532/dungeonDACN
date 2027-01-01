@@ -21,6 +21,6 @@ MonoBehaviour:
   - Fire
   - AoE
   dropWeight: 30
-  effectCode: Shockwave:12
+  effectCode: Shockwave:10
   iconName: sunfire_relic
   icon: {fileID: 4408212012367266784, guid: 29b15d6ca1f0b494eb8d0ab9ee406abc, type: 3}

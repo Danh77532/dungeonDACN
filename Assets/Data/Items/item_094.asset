@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Void
   dropWeight: 30
-  effectCode: DMG:+6
+  effectCode: DMG:+7
   iconName: item_094
   icon: {fileID: 6591592476593911019, guid: 589de5b279adb1f4bb79f771ad202ab4, type: 3}

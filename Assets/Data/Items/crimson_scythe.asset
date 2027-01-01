@@ -21,6 +21,6 @@ MonoBehaviour:
   - Bleed
   - LifeSteal
   dropWeight: 50
-  effectCode: LifeSteal:2
+  effectCode: LifeSteal:1
   iconName: crimson_scythe
   icon: {fileID: 4388287974135360541, guid: 333258b963897c74f9659f0f9dc84eb0, type: 3}

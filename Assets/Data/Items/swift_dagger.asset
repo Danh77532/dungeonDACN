@@ -21,6 +21,6 @@ MonoBehaviour:
   - Fast
   - Crit
   dropWeight: 30
-  effectCode: ASPD:+20%
+  effectCode: ASPD:+14%
   iconName: swift_dagger
   icon: {fileID: 6613955492593478452, guid: 4abfed9a0da5ca34dbc415a02debf903, type: 3}

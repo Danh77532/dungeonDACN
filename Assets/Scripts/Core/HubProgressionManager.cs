@@ -337,8 +337,11 @@ public sealed class HubProgressionManager : MonoBehaviour
         if (GridInventoryUI.Instance) GridInventoryUI.Instance.SetOpen(false);
         Time.timeScale = 1f;
         AudioListener.pause = false;
-        SceneManager.LoadScene(destination, LoadSceneMode.Single);
+        SceneFader.LoadScene(destination);
     }
+
+    public static int RoomsSinceLastBoss;
+    public static bool PendingBossRoom;
 
     public void CompleteMapAndReturnToRestRoom()
     {
@@ -348,6 +351,11 @@ public sealed class HubProgressionManager : MonoBehaviour
             Debug.LogError($"Không tìm thấy {scene} trong danh sách map của lượt chơi.");
             return;
         }
+        RoomsSinceLastBoss++;
+        if (RoomsSinceLastBoss >= 3 && Application.CanStreamedLevelBeLoaded("BossRoom"))
+            PendingBossRoom = true;
+
+        // Always visit RestRoom first; after 3 maps, the RestRoom exit portal leads into BossRoom.
         if (!Prepare(restRoomSceneName)) return;
         if (route.Complete(scene) && Finished) TowerAscentManager.UnlockTowerMode();
         returning = true;

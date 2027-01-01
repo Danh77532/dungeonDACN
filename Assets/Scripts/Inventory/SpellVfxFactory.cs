@@ -398,6 +398,7 @@ namespace DungeonDACN.Inventory
                 boltO.SetPositions(pts); boltI.SetPositions(pts);
 
                 SpawnRing(bot, new Color(0.82f, 0.56f, 1f), 1.9f, 0.30f, true);
+                DungeonDACN.UI.CombatFeelFX.Shake(0.18f, 0.14f);
                 if (i == 1 || i == 3)
                     DealAreaDamage(bot, spell.HitRadius, Mathf.Max(1, spell.Damage / 2), dirX, source);
 
@@ -488,6 +489,8 @@ namespace DungeonDACN.Inventory
 
             SpawnBurst(to, new Color(1f, 0.42f, 0.12f), 4.2f, 0.56f);
             SpawnRing(ground, new Color(1f, 0.78f, 0.24f), 4.2f, 0.52f, true);
+            DungeonDACN.UI.CombatFeelFX.Shake(0.36f, 0.32f);
+            DungeonDACN.UI.CombatFeelFX.Hitstop(0.06f);
             DealAreaDamage(to, spell.HitRadius, spell.Damage, dirX, source);
             UnityEngine.Object.Destroy(warn);
             if (meteor.TryGetComponent(out SpriteRenderer msr)) msr.enabled = false;

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Frost
   dropWeight: 30
-  effectCode: DMG:+14
+  effectCode: DMG:+7
   iconName: item_066
   icon: {fileID: 7970596217160467062, guid: 28e77e8ba4b3d1640b4a5719c98f11de, type: 3}

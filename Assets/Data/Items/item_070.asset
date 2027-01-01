@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Lightning
   dropWeight: 30
-  effectCode: Burn:3
+  effectCode: ChainLightning:3
   iconName: item_070
   icon: {fileID: -3616938931780796465, guid: 06b9e23839e96234e94c33b5dc2147fc, type: 3}

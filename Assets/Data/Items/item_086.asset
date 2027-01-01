@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Gold
   dropWeight: 30
-  effectCode: HP:+20
+  effectCode: Shockwave:10
   iconName: item_086
   icon: {fileID: -4951667862590543165, guid: ef42c3da848661147b4a5486c737abf4, type: 3}

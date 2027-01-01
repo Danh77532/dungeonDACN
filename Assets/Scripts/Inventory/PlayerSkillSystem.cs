@@ -115,9 +115,64 @@ namespace DungeonDACN.Inventory
 
             BuildCatalog();
             LoadProgress();
+            PreloadSpellAudio();
         }
 
-        public void SaveProgress()
+        void PreloadSpellAudio()
+        {
+            for (int i = 0; i < Catalog.Count; i++)
+            {
+                var spell = Catalog[i];
+                if (spell == null || string.IsNullOrEmpty(spell.SfxResourcePath)) continue;
+                var clip = Resources.Load<AudioClip>(spell.SfxResourcePath);
+                if (clip == null) continue;
+                if (clip.loadState == AudioDataLoadState.Unloaded)
+                    clip.LoadAudioData();
+                _spellClips[spell.Id] = TrimLeadingSilence(clip);
+            }
+        }
+
+        static AudioClip TrimLeadingSilence(AudioClip src, float threshold = 0.018f)
+        {
+            if (src == null || src.loadState != AudioDataLoadState.Loaded) return src;
+            int channels = src.channels;
+            int samples = src.samples;
+            if (samples <= 0 || channels <= 0) return src;
+
+            var data = new float[samples * channels];
+            if (!src.GetData(data, 0)) return src;
+
+            int firstLoudSample = 0;
+            int maxTrimSamples = Mathf.Min(samples - 1, Mathf.RoundToInt(src.frequency * 0.45f));
+            bool found = false;
+            for (int s = 0; s < maxTrimSamples; s++)
+            {
+                int baseIdx = s * channels;
+                for (int c = 0; c < channels; c++)
+                {
+                    if (Mathf.Abs(data[baseIdx + c]) >= threshold)
+                    {
+                        firstLoudSample = Mathf.Max(0, s - Mathf.RoundToInt(src.frequency * 0.005f));
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+
+            if (firstLoudSample <= Mathf.RoundToInt(src.frequency * 0.01f))
+                return src;
+
+            int newSamples = samples - firstLoudSample;
+            if (newSamples <= 0) return src;
+            var trimmed = new float[newSamples * channels];
+            Array.Copy(data, firstLoudSample * channels, trimmed, 0, trimmed.Length);
+            var outClip = AudioClip.Create(src.name + "_trimmed", newSamples, channels, src.frequency, false);
+            outClip.SetData(trimmed, 0);
+            return outClip;
+        }
+
+        public string CaptureJson()
         {
             var data = new SkillSaveData
             {
@@ -125,7 +180,67 @@ namespace DungeonDACN.Inventory
                 unlocked = new List<string>(UnlockedIds).ToArray(),
                 equipped = (string[])EquippedIds.Clone()
             };
-            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
+            return JsonUtility.ToJson(data);
+        }
+
+        public void RestoreJson(string json)
+        {
+            UnlockedIds.Clear();
+            for (int i = 0; i < EquippedSlotsCount; i++) EquippedIds[i] = null;
+
+            if (!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    var data = JsonUtility.FromJson<SkillSaveData>(json);
+                    if (data != null)
+                    {
+                        SkillPoints = Mathf.Max(0, data.skillPoints);
+                        if (data.unlocked != null)
+                        {
+                            foreach (var id in data.unlocked)
+                                if (!string.IsNullOrEmpty(id)) UnlockedIds.Add(id);
+                        }
+                        if (data.equipped != null)
+                        {
+                            for (int i = 0; i < Mathf.Min(EquippedSlotsCount, data.equipped.Length); i++)
+                                EquippedIds[i] = data.equipped[i];
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (UnlockedIds.Count == 0)
+            {
+                SkillPoints = Mathf.Max(1, SkillPoints);
+                UnlockedIds.Add("fire_bolt");
+                EquippedIds[0] = "fire_bolt";
+            }
+            SaveProgress();
+            SkillsChanged?.Invoke();
+        }
+
+        public void ResetForNewRun()
+        {
+            SkillPoints = 1;
+            CurrentMana = MaxMana;
+            ManaPotions = MaxManaPotions;
+            UsingManaFlask = false;
+            UnlockedIds.Clear();
+            UnlockedIds.Add("fire_bolt");
+            for (int i = 0; i < EquippedSlotsCount; i++)
+            {
+                EquippedIds[i] = i == 0 ? "fire_bolt" : null;
+                SlotCooldownEnd[i] = 0f;
+            }
+            PlayerPrefs.DeleteKey(SaveKey);
+            SkillsChanged?.Invoke();
+        }
+
+        public void SaveProgress()
+        {
+            PlayerPrefs.SetString(SaveKey, CaptureJson());
             PlayerPrefs.Save();
         }
 
@@ -179,7 +294,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "fire_bolt", Name = "Cầu Lửa", Element = SpellElement.Fire,
                 Color = new Color(1.00f, 0.45f, 0.18f), UnlockCost = 1,
-                Damage = 18, Cooldown = 1.1f, ProjectileSpeed = 12f, ProjectileCount = 1,
+                Damage = 16, ManaCost = 12, Cooldown = 1.2f, ProjectileSpeed = 12f, ProjectileCount = 1,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 7f, ProjectileScale = 1.0f, HitRadius = 1.6f,
                 SfxResourcePath = "Spells/Audio/01_cau_lua",
                 VfxResourcePath = "Spells/VFXFrames/01_cau_lua",
@@ -189,7 +304,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "water_wave", Name = "Sóng Nước", Element = SpellElement.Water,
                 Color = new Color(0.24f, 0.68f, 1.00f), UnlockCost = 1,
-                Damage = 16, Cooldown = 1.8f, ProjectileSpeed = 10f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 2,
+                Damage = 18, ManaCost = 15, Cooldown = 1.8f, ProjectileSpeed = 10f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 2,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 6.5f, HitRadius = 1.8f,
                 SfxResourcePath = "Spells/Audio/02_song_nuoc",
                 VfxResourcePath = "Spells/VFXFrames/02_song_nuoc",
@@ -199,7 +314,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "spark_arc", Name = "Tia Chớp", Element = SpellElement.Lightning,
                 Color = new Color(0.96f, 0.88f, 0.28f), UnlockCost = 1,
-                Damage = 14, Cooldown = 1.3f, ProjectileSpeed = 45f, ProjectileCount = 1,
+                Damage = 15, ManaCost = 14, Cooldown = 1.3f, ProjectileSpeed = 45f, ProjectileCount = 1,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 9f, ProjectileScale = 1.0f, HitRadius = 2.0f,
                 SfxResourcePath = "Spells/Audio/03_tia_chop",
                 VfxResourcePath = "Spells/VFXFrames/03_tia_chop",
@@ -209,7 +324,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "frost_shards", Name = "Mảnh Băng", Element = SpellElement.Frost,
                 Color = new Color(0.58f, 0.90f, 1.00f), UnlockCost = 2,
-                Damage = 14, Cooldown = 2.0f, ProjectileSpeed = 15f, ProjectileCount = 1,
+                Damage = 24, ManaCost = 24, Cooldown = 2.2f, ProjectileSpeed = 15f, ProjectileCount = 1,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 7f, SpinRadPerSec = 0f, ProjectileScale = 1.0f, HitRadius = 1.8f,
                 SfxResourcePath = "Spells/Audio/04_manh_bang",
                 VfxResourcePath = "Spells/VFXFrames/04_manh_bang",
@@ -219,7 +334,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "thorn_volley", Name = "Gai Sinh Linh", Element = SpellElement.Nature,
                 Color = new Color(0.32f, 0.90f, 0.44f), UnlockCost = 2,
-                Damage = 18, Cooldown = 2.1f, ProjectileSpeed = 9f, ProjectileCount = 1,
+                Damage = 22, ManaCost = 22, Cooldown = 2.4f, ProjectileSpeed = 9f, ProjectileCount = 1,
                 AnimMode = SpellAnimMode.GroundErupt, AnimFps = 6.5f, ProjectileScale = 1.0f, HitRadius = 2.2f,
                 SfxResourcePath = "Spells/Audio/05_gai_sinh_linh",
                 VfxResourcePath = "Spells/VFXFrames/05_gai_sinh_linh",
@@ -229,7 +344,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "sun_beam", Name = "Tia Quang Minh", Element = SpellElement.Light,
                 Color = new Color(1.00f, 0.95f, 0.56f), UnlockCost = 2,
-                Damage = 26, Cooldown = 2.6f, ProjectileSpeed = 7f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 3,
+                Damage = 30, ManaCost = 28, Cooldown = 2.8f, ProjectileSpeed = 7f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 3,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 6.5f, HitRadius = 2.4f,
                 SfxResourcePath = "Spells/Audio/06_tia_quang_minh",
                 VfxResourcePath = "Spells/VFXFrames/06_tia_quang_minh",
@@ -239,7 +354,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "storm_barrage", Name = "Bão Sấm Sét", Element = SpellElement.Lightning,
                 Color = new Color(0.76f, 0.50f, 1.00f), UnlockCost = 3,
-                Damage = 28, Cooldown = 3.2f, ProjectileSpeed = 13f, ProjectileCount = 1,
+                Damage = 36, ManaCost = 36, Cooldown = 3.5f, ProjectileSpeed = 13f, ProjectileCount = 1,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 7f, ProjectileScale = 1.0f, HitRadius = 2.8f,
                 SfxResourcePath = "Spells/Audio/07_bao_sam_set",
                 VfxResourcePath = "Spells/VFXFrames/07_bao_sam_set",
@@ -249,7 +364,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "lunar_crescent", Name = "Trăng Lưỡi Liềm", Element = SpellElement.Frost,
                 Color = new Color(0.72f, 0.84f, 1.00f), UnlockCost = 3,
-                Damage = 32, Cooldown = 3.4f, ProjectileSpeed = 16f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 5,
+                Damage = 42, ManaCost = 40, Cooldown = 3.8f, ProjectileSpeed = 16f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 5,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 6.5f, SpinRadPerSec = 0f, HitRadius = 2.0f,
                 SfxResourcePath = "Spells/Audio/08_trang_luoi_liem",
                 VfxResourcePath = "Spells/VFXFrames/08_trang_luoi_liem",
@@ -259,7 +374,7 @@ namespace DungeonDACN.Inventory
             {
                 Id = "meteor_core", Name = "Thiên Thạch Lửa", Element = SpellElement.Fire,
                 Color = new Color(1.00f, 0.30f, 0.16f), UnlockCost = 4,
-                Damage = 44, Cooldown = 4.2f, ProjectileSpeed = 12f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 1,
+                Damage = 54, ManaCost = 48, Cooldown = 4.5f, ProjectileSpeed = 12f, ProjectileCount = 1, ProjectileScale = 1.0f, PierceCount = 1,
                 AnimMode = SpellAnimMode.InstantTarget, AnimFps = 6f, HitRadius = 3.0f,
                 SfxResourcePath = "Spells/Audio/09_thien_thach_lua",
                 VfxResourcePath = "Spells/VFXFrames/09_thien_thach_lua",
@@ -404,9 +519,14 @@ namespace DungeonDACN.Inventory
 
         void Update()
         {
-            // Regenerate mana smoothly
+            // Regenerate mana smoothly (boosted by "Ấn Ký Học Viện" relics)
             if (CurrentMana < MaxMana)
-                CurrentMana = Mathf.Min(MaxMana, CurrentMana + ManaRegenPerSec * Time.deltaTime);
+            {
+                float regenMult = DungeonDACN.Core.AcademyRelicSystem.Instance != null
+                    ? DungeonDACN.Core.AcademyRelicSystem.Instance.ManaRegenMultiplier
+                    : 1f;
+                CurrentMana = Mathf.Min(MaxMana, CurrentMana + ManaRegenPerSec * regenMult * Time.deltaTime);
+            }
 
             // Detect cooldown completion to trigger ready flash
             for (int i = 0; i < EquippedSlotsCount; i++)
@@ -445,13 +565,36 @@ namespace DungeonDACN.Inventory
         {
             if (ManaPotions <= 0 || CurrentMana >= MaxMana) return false;
             ManaPotions--;
+            float before = CurrentMana;
             CurrentMana = Mathf.Min(MaxMana, CurrentMana + ManaPotionRestore);
+            int gained = Mathf.RoundToInt(CurrentMana - before);
+            var player = GameObject.Find("Player");
+            if (player != null && gained > 0)
+                DungeonDACN.UI.CombatFeelFX.SpawnNumber(player.transform.position + Vector3.up * 0.6f, gained, DungeonDACN.UI.DamageNumberKind.Mana);
             AudioManager.Instance?.PlaySfx("01_ui_confirm");
             DungeonDACN.UI.GameplayNotice.Show($"Hồi +{Mathf.RoundToInt(ManaPotionRestore)} Mana ({ManaPotions}/{MaxManaPotions})");
             return true;
         }
 
-        public void RefillManaPotions() => ManaPotions = MaxManaPotions;
+        public void AddBonusMaxManaPotion(int bonus = 1)
+        {
+            MaxManaPotions += Mathf.Max(0, bonus);
+            ManaPotions = Mathf.Min(MaxManaPotions, ManaPotions + Mathf.Max(0, bonus));
+        }
+
+        public void RestoreRuntimeVitals(float mana, float maxMana, int manaPotions, int maxManaPotions)
+        {
+            MaxMana = Mathf.Max(10f, maxMana);
+            CurrentMana = Mathf.Clamp(mana, 0f, MaxMana);
+            MaxManaPotions = Mathf.Max(3, maxManaPotions);
+            ManaPotions = Mathf.Clamp(manaPotions, 0, MaxManaPotions);
+        }
+
+        public void RefillManaPotions()
+        {
+            ManaPotions = MaxManaPotions;
+            CurrentMana = MaxMana;
+        }
 
         public bool CastSlot(int slotIndex)
         {
@@ -469,7 +612,10 @@ namespace DungeonDACN.Inventory
             if (player == null) return false;
 
             CurrentMana -= spell.ManaCost;
-            SlotCooldownEnd[slotIndex] = Time.time + spell.Cooldown;
+            float cdMult = DungeonDACN.Core.AcademyRelicSystem.Instance != null
+                ? DungeonDACN.Core.AcademyRelicSystem.Instance.CooldownMultiplier
+                : 1f;
+            SlotCooldownEnd[slotIndex] = Time.time + spell.Cooldown * cdMult;
             PlaySpellSfx(spell);
 
             float dirX = 1f;
@@ -860,6 +1006,8 @@ namespace DungeonDACN.Inventory
 
         void OnGUI()
         {
+            if (SceneFader.IsTransitioning) return;
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == DungeonDACN.UI.MainMenuUI.MenuSceneName) return;
             if (GridInventoryUI.BlocksInput) return;
             if (DungeonDACN.UI.MainMenuUI.Instance?.IsOpen == true) return;
             if (DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
@@ -868,10 +1016,15 @@ namespace DungeonDACN.Inventory
 
             EnsureStyles();
 
+            var oldMatrix = GUI.matrix;
+            float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            float viewH = Screen.height / Mathf.Max(0.01f, scale);
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+
             const float size = 56f;
             const float gap = 8f;
             float startX = 22f;
-            float startY = Screen.height - size - 22f;
+            float startY = viewH - size - 22f;
 
             SpellDefinition hovered = null;
             Rect hoveredRect = default;
@@ -929,6 +1082,8 @@ namespace DungeonDACN.Inventory
                 GUI.Label(new Rect(tip.x + 8, tip.y + 4, tip.width - 16, 20), hovered.Name, _tipTitleStyle);
                 GUI.Label(new Rect(tip.x + 8, tip.y + 24, tip.width - 16, 22), $"ST: {hovered.Damage} • MP: {hovered.ManaCost} • CD: {hovered.Cooldown:0.#}s", _tipBodyStyle);
             }
+
+            GUI.matrix = oldMatrix;
         }
     }
 

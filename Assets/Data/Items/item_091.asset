@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Void
   dropWeight: 15
-  effectCode: CRIT:+16%
+  effectCode: CRIT:+14%
   iconName: item_091
   icon: {fileID: -4023219064018861868, guid: 65ddb7921ef9b454889aafc84f364487, type: 3}

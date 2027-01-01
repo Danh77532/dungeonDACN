@@ -21,6 +21,6 @@ MonoBehaviour:
   - Frost
   - Crit
   dropWeight: 30
-  effectCode: CRIT:+18%
+  effectCode: CRIT:+12%
   iconName: frost_rapier
   icon: {fileID: 2426793151308683913, guid: 440ae2eb79eb03f4584123a736dfd81c, type: 3}

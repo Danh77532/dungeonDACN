@@ -21,6 +21,6 @@ MonoBehaviour:
   - Arcane
   - HP
   dropWeight: 5
-  effectCode: HP:+10
+  effectCode: DMG:+13
   iconName: moon_talisman
   icon: {fileID: 9039769654904714112, guid: 79cb967425d6b144790db2f377ada612, type: 3}

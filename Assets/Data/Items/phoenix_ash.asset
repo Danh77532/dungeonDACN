@@ -21,6 +21,6 @@ MonoBehaviour:
   - Fire
   - Heal
   dropWeight: 50
-  effectCode: Burn:3
+  effectCode: HealPulse:5
   iconName: phoenix_ash
   icon: {fileID: 2227976166112426884, guid: 408d827681a99b04b895a03cfc1ea656, type: 3}

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Spirit
   dropWeight: 30
-  effectCode: DMG:+11
+  effectCode: DMG:+7
   iconName: item_054
   icon: {fileID: 8396294710080067761, guid: 411840d4b02db764a96ad43ed08c0b5c, type: 3}

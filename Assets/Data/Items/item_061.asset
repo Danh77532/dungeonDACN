@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Fire
   dropWeight: 50
-  effectCode: DMG:+7
+  effectCode: Burn:2
   iconName: item_061
   icon: {fileID: -1662328758135884418, guid: 57b48a91b65f3af4cbb5feb5f123ad8f, type: 3}

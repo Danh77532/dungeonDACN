@@ -21,6 +21,6 @@ MonoBehaviour:
   - Defense
   - Heal
   dropWeight: 50
-  effectCode: HealPulse:8
+  effectCode: HealPulse:5
   iconName: aegis_core
   icon: {fileID: 4670255769803335652, guid: 79a29967166537f42938cdfc7aeaed31, type: 3}

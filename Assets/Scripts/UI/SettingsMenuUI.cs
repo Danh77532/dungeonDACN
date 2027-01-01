@@ -168,10 +168,16 @@ namespace DungeonDACN.UI
             EnsureStyles();
 
             GUI.depth = -300;
-            Fill(new Rect(0, 0, Screen.width, Screen.height), Backdrop);
+            var oldMatrix = GUI.matrix;
+            float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            float viewW = Screen.width / Mathf.Max(0.01f, scale);
+            float viewH = Screen.height / Mathf.Max(0.01f, scale);
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
-            float x = (Screen.width - PanelW) * 0.5f;
-            float y = (Screen.height - PanelH) * 0.5f;
+            Fill(new Rect(0, 0, viewW, viewH), Backdrop);
+
+            float x = (viewW - PanelW) * 0.5f;
+            float y = (viewH - PanelH) * 0.5f;
             Rect panel = new Rect(x, y, PanelW, PanelH);
             Fill(panel, BorderCol);
             Fill(new Rect(x + 3, y + 3, PanelW - 6, PanelH - 6), PanelBg);
@@ -230,6 +236,8 @@ namespace DungeonDACN.UI
 
             if (CustomButton(new Rect(rowX + rowW - 180, footY, 180, 40), "Đóng", BtnActive, _buttonStyle))
                 Close();
+
+            GUI.matrix = oldMatrix;
         }
     }
 }

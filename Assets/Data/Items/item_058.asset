@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Fire
   dropWeight: 30
-  effectCode: HP:+28
+  effectCode: Burn:3
   iconName: item_058
   icon: {fileID: 4196197898212357997, guid: 80dcba5f8240f2a46adf3c6c2f178159, type: 3}

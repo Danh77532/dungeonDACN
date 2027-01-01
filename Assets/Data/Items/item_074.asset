@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Lightning
   dropWeight: 30
-  effectCode: DMG:+13
+  effectCode: ChainLightning:3
   iconName: item_074
   icon: {fileID: -4743762954708175592, guid: 1272fee6c76326245b80d7c929629099, type: 3}

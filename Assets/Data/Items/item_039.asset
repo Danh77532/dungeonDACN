@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Ancient
   dropWeight: 15
-  effectCode: DMG:+16
+  effectCode: DMG:+11
   iconName: item_039
   icon: {fileID: 1024459684797442552, guid: c334bdfbc0cc1214c9da93df4b570073, type: 3}

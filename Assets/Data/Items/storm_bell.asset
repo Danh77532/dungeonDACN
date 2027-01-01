@@ -21,6 +21,6 @@ MonoBehaviour:
   - Lightning
   - AoE
   dropWeight: 30
-  effectCode: Shockwave:9
+  effectCode: Shockwave:10
   iconName: storm_bell
   icon: {fileID: 4520582062676446676, guid: 27a2574fa04cb2c41bdeec41862b63f5, type: 3}

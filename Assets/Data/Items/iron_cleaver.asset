@@ -21,6 +21,6 @@ MonoBehaviour:
   - Slash
   - Heavy
   dropWeight: 15
-  effectCode: DMG:+10
+  effectCode: DMG:+11
   iconName: iron_cleaver
   icon: {fileID: -7822568255509126111, guid: c34b89247faa3a142ad22e7384c674db, type: 3}

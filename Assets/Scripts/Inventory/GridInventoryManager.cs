@@ -101,7 +101,7 @@ namespace DungeonDACN.Inventory
             return true;
         }
 
-        internal string Capture()
+        public string Capture()
         {
             var data=new Snapshot{slots=UnlockedCount,items=new Slot[_allItems.Count]};
             for(int i=0;i<_allItems.Count;i++)
@@ -114,7 +114,7 @@ namespace DungeonDACN.Inventory
 
         const string InventorySaveKey = "Dungeon_GridInventory_Save";
 
-        internal void SaveToPrefs()
+        public void SaveToPrefs()
         {
             PlayerPrefs.SetString(InventorySaveKey, Capture());
             PlayerPrefs.Save();
@@ -128,7 +128,7 @@ namespace DungeonDACN.Inventory
             return true;
         }
 
-        internal void Restore(string json)
+        public void Restore(string json)
         {
             var data=string.IsNullOrEmpty(json)?null:JsonUtility.FromJson<Snapshot>(json);
             InitializeGrid();
@@ -340,6 +340,7 @@ namespace DungeonDACN.Inventory
             item.GridX = -1;
             item.GridY = -1;
             RecalculateStats();
+            InventoryChanged?.Invoke();
         }
 
         public bool RemoveItem(BagItemInstance item)

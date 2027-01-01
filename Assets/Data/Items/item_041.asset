@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Ancient
   dropWeight: 50
-  effectCode: CRIT:+8%
+  effectCode: DMG:+3
   iconName: item_041
   icon: {fileID: 7999738930062873817, guid: 3aa0a1c68cf931d4d970ce5df04a7989, type: 3}

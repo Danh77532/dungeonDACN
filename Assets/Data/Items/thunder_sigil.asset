@@ -21,6 +21,6 @@ MonoBehaviour:
   - Lightning
   - Speed
   dropWeight: 50
-  effectCode: ChainLightning:6
+  effectCode: ChainLightning:2
   iconName: thunder_sigil
   icon: {fileID: -2886907104095105345, guid: 8831c133752505c43b8d7573e4c4b2f2, type: 3}

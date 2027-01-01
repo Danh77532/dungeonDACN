@@ -262,7 +262,7 @@ namespace DungeonDACN.Level
                 _playerHealth.Heal(_playerHealth.Max);
                 DungeonDACN.Inventory.PlayerSkillSystem.Instance?.RefillManaPotions();
                 AudioManager.Instance?.PlaySfx("01_ui_confirm");
-                ShowToast("Đài phun nước đã hồi đầy máu & nạp lại bình Mana!");
+                ShowToast("Đài phun nước đã hồi đầy máu, Mana & nạp lại bình Mana!");
             }
         }
 
@@ -285,6 +285,13 @@ namespace DungeonDACN.Level
         void UseExitPortal()
         {
             AudioManager.Instance?.PlaySfx("01_ui_confirm");
+            if (HubProgressionManager.PendingBossRoom && Application.CanStreamedLevelBeLoaded("BossRoom"))
+            {
+                HubProgressionManager.PendingBossRoom = false;
+                HubProgressionManager.RoomsSinceLastBoss = 0;
+                SceneFader.LoadScene("BossRoom");
+                return;
+            }
             var hub = HubProgressionManager.Instance;
             if (hub != null)
             {
@@ -310,6 +317,9 @@ namespace DungeonDACN.Level
             if (DungeonDACN.Inventory.GridInventoryUI.BlocksInput) return;
             if (RestRoomShopUI.Instance?.IsOpen == true) return;
             if (ItemCraftBookUI.Instance?.IsOpen == true) return;
+            if (DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
+            if (DungeonDACN.UI.SaveSlotUI.Instance?.IsOpen == true) return;
+            if (DungeonDACN.Core.AcademyRelicSystem.Instance?.IsDraftOpen == true) return;
             if (DungeonDACN.UI.SettingsMenuUI.Instance?.IsOpen == true) return;
             if (GameManager.Instance != null && GameManager.Instance.IsPausedOrEnded) return;
 

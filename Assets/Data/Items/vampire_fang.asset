@@ -21,6 +21,6 @@ MonoBehaviour:
   - Bleed
   - LifeSteal
   dropWeight: 5
-  effectCode: LifeSteal:3
+  effectCode: LifeSteal:4
   iconName: vampire_fang
   icon: {fileID: -3876646154051820898, guid: 18c141ec367addd4db4f8e44b44899fa, type: 3}

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Bleed
   dropWeight: 30
-  effectCode: HP:+28
+  effectCode: HP:+24
   iconName: item_078
   icon: {fileID: 6373158889777342068, guid: 40a34e39e6cb8fc4890c4eed4103b491, type: 3}

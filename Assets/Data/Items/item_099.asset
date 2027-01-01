@@ -13,12 +13,14 @@ MonoBehaviour:
   m_Name: item_099
   m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
   id: item_099
-  itemName: "Di V\u1EADt"
-  description: "Di V\u1EADt ."
+  itemName: "Di V\u1EADt V\u0129nh H\u1EB1ng"
+  description: "Di V\u1EADt b\u1EA5t di\u1EC7t gi\xFAp h\u1ED3i m\xE1u \u0111\u1ECBnh k\u1EF3 v\xE0 t\u0103ng m\u1EA1nh sinh l\u1EF1c."
   tier: 2
   tags:
   - Relic
+  - Heal
+  - Eternal
   dropWeight: 15
-  effectCode: HP:+40
+  effectCode: HealPulse:12
   iconName: item_099
   icon: {fileID: 2256525643254677264, guid: 7d9e471389c3c86439c81465004510fe, type: 3}

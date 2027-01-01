@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Slash
   dropWeight: 50
-  effectCode: DMG:+6
+  effectCode: DMG:+4
   iconName: knight_blade
   icon: {fileID: -5478353387933157823, guid: 9e9819ad1ba20ab4d828e0508c90afca, type: 3}

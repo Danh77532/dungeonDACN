@@ -21,6 +21,6 @@ MonoBehaviour:
   - Shadow
   - DMG
   dropWeight: 15
-  effectCode: DMG:+5
+  effectCode: CRIT:+14%
   iconName: obsidian_shard
   icon: {fileID: -2360422177109813430, guid: c10dce1533fd91644b4917be08e6d98c, type: 3}

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Weapon
   - Bleed
   dropWeight: 30
-  effectCode: DMG:+12
+  effectCode: DMG:+7
   iconName: item_082
   icon: {fileID: -1619431977717649223, guid: 2297b219f952a504e8d1d0951c1d2dfa, type: 3}

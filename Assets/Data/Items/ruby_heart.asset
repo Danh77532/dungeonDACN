@@ -21,6 +21,6 @@ MonoBehaviour:
   - Heal
   - HP
   dropWeight: 50
-  effectCode: HP:+22
+  effectCode: HealPulse:5
   iconName: ruby_heart
   icon: {fileID: -4403883901580752342, guid: 5bbbcb6ebf6ded843a1f946e78da8133, type: 3}

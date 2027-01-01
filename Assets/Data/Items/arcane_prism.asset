@@ -21,6 +21,6 @@ MonoBehaviour:
   - Arcane
   - Crit
   dropWeight: 30
-  effectCode: CRIT:+8%
+  effectCode: CRIT:+10%
   iconName: arcane_prism
   icon: {fileID: 2562892912243506389, guid: a216a8b762316cf4e8257d06151d0905, type: 3}

@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Spirit
   dropWeight: 15
-  effectCode: HP:+28
+  effectCode: HP:+36
   iconName: item_051
   icon: {fileID: -7910703888082912269, guid: 3f090bb48bbbc894487084a428cd6b0f, type: 3}

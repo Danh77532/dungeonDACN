@@ -719,7 +719,7 @@ namespace DungeonDACN.Networking
 
             if (!string.IsNullOrEmpty(hostScene) && SceneManager.GetActiveScene().name != hostScene)
             {
-                SceneManager.LoadScene(hostScene);
+                SceneFader.LoadScene(hostScene);
             }
             else
             {

@@ -21,6 +21,6 @@ MonoBehaviour:
   - LifeSteal
   - HP
   dropWeight: 5
-  effectCode: HP:+15
+  effectCode: LifeSteal:4
   iconName: blood_vial
   icon: {fileID: 5156059717520713098, guid: 4bd7f3d8a1090fb4e801706424ed332f, type: 3}

@@ -21,6 +21,6 @@ MonoBehaviour:
   - Heavy
   - Arcane
   dropWeight: 30
-  effectCode: DMG:+12
+  effectCode: DMG:+7
   iconName: runic_hammer
   icon: {fileID: -4664664687052569932, guid: 8ab6d9e9cd4fd6f43bf9b15185f211eb, type: 3}

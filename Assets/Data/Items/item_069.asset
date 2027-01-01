@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Frost
   dropWeight: 50
-  effectCode: CRIT:+12%
+  effectCode: CRIT:+6%
   iconName: item_069
   icon: {fileID: -8963508873104195954, guid: 347e05f0fe3bd5341a0cfa5f9f11327f, type: 3}

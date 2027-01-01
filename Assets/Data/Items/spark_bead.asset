@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Lightning
   dropWeight: 15
-  effectCode: ChainLightning:3
+  effectCode: ChainLightning:4
   iconName: spark_bead
   icon: {fileID: 3008586729142683479, guid: 7fa5a25bdf778294cb7693b8c078254e, type: 3}

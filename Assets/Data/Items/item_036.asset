@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Ancient
   dropWeight: 5
-  effectCode: HP:+36
+  effectCode: HP:+52
   iconName: item_036
   icon: {fileID: 5537364606793240307, guid: c6aa6d8753a08684b93d1f85f44c9f7a, type: 3}

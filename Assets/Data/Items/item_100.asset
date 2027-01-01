@@ -13,12 +13,14 @@ MonoBehaviour:
   m_Name: item_100
   m_EditorClassIdentifier: Assembly-CSharp::DungeonDACN.Data.ItemData
   id: item_100
-  itemName: "L\xF5i C\u1ED5 Ng\u1EEF"
-  description: "L\xF5i C\u1ED5 Ng\u1EEF ."
+  itemName: "L\xF5i C\u1ED5 Ng\u1EEF H\u1EAFc Nguy\u1EC7t"
+  description: "L\xF5i C\u1ED5 Ng\u1EEF t\u1ED1i th\u01B0\u1EE3ng c\u1EE7a H\u1ECDc Vi\u1EC7n H\u1EAFc Nguy\u1EC7t, b\xF9ng n\u1ED5 s\xF3ng xung k\xEDch."
   tier: 3
   tags:
   - Relic
+  - Arcane
+  - Eclipse
   dropWeight: 5
-  effectCode: HP:+52
+  effectCode: Shockwave:20
   iconName: item_100
   icon: {fileID: -6899433528912969551, guid: 56e62d70c6256584794c4621d9250c77, type: 3}

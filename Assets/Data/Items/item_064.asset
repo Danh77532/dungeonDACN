@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Frost
   dropWeight: 5
-  effectCode: HP:+48
+  effectCode: HP:+52
   iconName: item_064
   icon: {fileID: 6288050344957137798, guid: 86f29da1f61b9414fb65da7a6d87ff6c, type: 3}

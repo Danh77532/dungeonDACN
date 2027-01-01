@@ -28,6 +28,7 @@ public sealed class MainMenuManager : MonoBehaviour
         }
         DungeonRun.ResetCampaign();
         CheckpointShrine.ForgetSpawn();
+        DungeonDACN.UI.SaveSlotUI.ResetRunForNewGame();
         menu.HideMenuAndStartGame();
         Load(FirstRoom);
     }
@@ -51,25 +52,38 @@ public sealed class MainMenuManager : MonoBehaviour
         Load(Tower);
     }
 
-    internal static void Load(string scene)
+    internal static void Load(string scene, System.Action onMidFade = null)
     {
         Time.timeScale = 1f;
         AudioListener.pause = false;
-        SceneManager.LoadScene(scene);
+        SceneFader.LoadScene(scene, 0.35f, onMidFade);
     }
 
     internal static void ReturnToMenu()
     {
-        if (!Application.CanStreamedLevelBeLoaded(Campaign))
-        {
-            Debug.LogError("Can them Level_01_GOTY vao Build Profiles.");
-            return;
-        }
         var net = DungeonDACN.Networking.P2PNetworkManager.Instance;
         if (net && net.IsOnline) net.Disconnect();
         DungeonRun.ResetCampaign();
         CheckpointShrine.ForgetSpawn();
-        Load(Campaign);
-        if (MainMenuUI.Instance) MainMenuUI.Instance.ShowMenu();
+
+        string menuScene = DungeonDACN.UI.MainMenuUI.MenuSceneName;
+        if (Application.CanStreamedLevelBeLoaded(menuScene))
+        {
+            Load(menuScene, () =>
+            {
+                if (MainMenuUI.Instance) MainMenuUI.Instance.ShowMenu();
+            });
+            return;
+        }
+
+        if (!Application.CanStreamedLevelBeLoaded(Campaign))
+        {
+            Debug.LogError("Can them MainMenu hoac Level_01_GOTY vao Build Profiles.");
+            return;
+        }
+        Load(Campaign, () =>
+        {
+            if (MainMenuUI.Instance) MainMenuUI.Instance.ShowMenu();
+        });
     }
 }

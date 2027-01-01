@@ -21,6 +21,6 @@ MonoBehaviour:
   - Fire
   - Slash
   dropWeight: 15
-  effectCode: Burn:3
+  effectCode: Burn:4
   iconName: ember_katana
   icon: {fileID: 7294029724329244004, guid: 9b2936d143861cf499fa691d6972f7fa, type: 3}

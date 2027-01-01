@@ -49,7 +49,7 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    internal void RestoreWallet(int savedKeys, int savedCoins)
+    public void RestoreWallet(int savedKeys, int savedCoins)
     {
         keys = Mathf.Max(0, savedKeys);
         coins = Mathf.Max(0, savedCoins);

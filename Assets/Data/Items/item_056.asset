@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Fire
   dropWeight: 5
-  effectCode: Burn:5
+  effectCode: Burn:6
   iconName: item_056
   icon: {fileID: -6091751090928923763, guid: 032e22411ea87fa46a4d4f5e8ed96673, type: 3}

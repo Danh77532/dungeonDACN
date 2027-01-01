@@ -20,6 +20,6 @@ MonoBehaviour:
   - Relic
   - Void
   dropWeight: 50
-  effectCode: HP:+20
+  effectCode: HP:+14
   iconName: item_093
   icon: {fileID: 6469760668367348899, guid: 77a844035151bcf40b5f050623fa64ca, type: 3}

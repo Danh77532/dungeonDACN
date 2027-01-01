@@ -20,6 +20,6 @@ MonoBehaviour:
   - Charm
   - Spirit
   dropWeight: 15
-  effectCode: CRIT:+12%
+  effectCode: DMG:+9
   iconName: item_055
   icon: {fileID: -7951051651379310892, guid: e76391c0c08607d498b7d7357df514c3, type: 3}

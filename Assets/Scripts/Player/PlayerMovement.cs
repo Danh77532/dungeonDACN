@@ -79,11 +79,12 @@ public class PlayerMovement : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         Vector2 v = _rb.linearVelocity;
 
+        int mask = groundLayer.value != 0 ? groundLayer.value : ~LayerMask.GetMask("Player", "Ignore Raycast");
         bool grounded = false;
         if (v.y <= 0.1f)
         {
             if (groundCheck != null &&
-                Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer))
+                Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, mask))
             {
                 grounded = true;
             }
@@ -93,7 +94,7 @@ public class PlayerMovement : MonoBehaviour
                 // or standing on OneWay bridges never breaks ground detection or jumping.
                 Vector2 boxCenter = new Vector2(_col.bounds.center.x, _col.bounds.min.y - 0.04f);
                 Vector2 boxSize = new Vector2(Mathf.Max(0.2f, _col.bounds.size.x * 0.9f), 0.18f);
-                grounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, groundLayer) != null;
+                grounded = Physics2D.OverlapBox(boxCenter, boxSize, 0f, mask) != null;
 
                 if (!grounded && Mathf.Abs(v.y) < 0.05f && groundLayer.value != 0)
                     grounded = _col.IsTouchingLayers(groundLayer);
