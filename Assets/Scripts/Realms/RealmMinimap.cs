@@ -47,7 +47,7 @@ public sealed class RealmMinimap : MaskableGraphic
         return ui;
     }
 
-    internal void Refresh(int seals,bool[] closed,int fight,int wave,int total,bool incoming,float recall)
+    internal void Refresh(int seals,bool[] closed,int fight,int wave,int total,bool incoming,float recall,string bossTitle)
     {
         float x=hero.position.x;
         int wing=x<69?0:1;
@@ -64,9 +64,15 @@ public sealed class RealmMinimap : MaskableGraphic
             previous=state;recalling=recall>0;
             string section=room==2 ? "Trạm nghỉ" : room==4 ? "Đại sảnh" : room==1 ? "Tiền điện" : Wings[map.id,map.order[wing]];
             title.text=$"0{map.id+1}   {Titles[map.id]}   /   {section}";
+            bool hasBoss=fight==1 && !string.IsNullOrEmpty(bossTitle);
+            string task=hasBoss && wave==total ? "Hạ "+bossTitle :
+                hasBoss && incoming && wave+1==total ? "Sắp tới · "+bossTitle :
+                incoming ? "Chuẩn bị đợt tiếp theo" :
+                fight==1 && map.id==4 && !hasBoss ? "Hạ thủ vệ nhật thực" :
+                $"Dọn phòng   ·   Đợt {wave}/{(hasBoss?total-1:total)}";
             mission.text=recalling ? $"Về đầu khu   {Mathf.CeilToInt(100*recall/1.2f)}%" :
                 done ? "Cổng đã mở   ·   Nhấn E tại cổng" :
-                fight>=0 ? (incoming ? "Chuẩn bị đợt tiếp theo" : fight==1 && map.id==4 ? "Hạ thủ vệ nhật thực" : $"Dọn phòng   ·   Đợt {wave}/{total}") :
+                fight>=0 ? task :
                 room==2 ? "Hồi máu tại trạm   ·   Đi tiếp sang phải" :
                 room==1 && !closed[1] ? "Đã dọn phòng   ·   Tới trạm nghỉ" :
                 pair==0 ? "Chạm 1 ấn vàng   ·   Giữ R về đầu khu" :

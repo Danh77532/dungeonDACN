@@ -524,7 +524,8 @@ namespace DungeonDACN.Inventory
                 if (h.gameObject == source || h.CompareTag("Player")) continue;
                 if (h.GetComponentInParent<EnemyAI>() == null &&
                     h.GetComponentInParent<RangedEnemyAI>() == null &&
-                    h.GetComponentInParent<BossAI>() == null)
+                    h.GetComponentInParent<BossAI>() == null &&
+                    h.GetComponentInParent<CreatureEnemy>() == null)
                     continue;
 
                 var dmg = h.GetComponentInParent<IDamageable>();

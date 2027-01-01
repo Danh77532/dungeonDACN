@@ -15,6 +15,9 @@ public sealed class CreatureEffect : MonoBehaviour
     Health target;
     Collider2D hurtbox;
     int damage;
+    // Cac vien cung mot loat chia se mot lan trung, khong anh huong don cua quai khac.
+    public sealed class Volley { internal bool hit; }
+    Volley volley;
     bool friendly;
     Color color;
     Vector3 size;
@@ -78,9 +81,10 @@ public sealed class CreatureEffect : MonoBehaviour
         radius=range;
     }
 
-    public static void Shot(CreatureArt art,CreatureFx icon,Vector2 p,Vector2 speed,Health player,int damage,float radius,float life)
+    public static void Shot(CreatureArt art,CreatureFx icon,Vector2 p,Vector2 speed,Health player,int damage,float radius,float life,Volley volley=null)
     {
         var f=New(art,icon,p,life,Color.white);
+        f.volley=volley;
         f.mode=Motion.Travel;
         f.friendly=!player;
         f.Bind(player,damage,radius);
@@ -141,7 +145,11 @@ public sealed class CreatureEffect : MonoBehaviour
             var near=p+step*Clamp01(Vector2.Dot(c,step)/Max(.000001f,step.sqrMagnitude));
             if((hurtbox.ClosestPoint(near)-near).sqrMagnitude<=radius*radius)
             {
-                if(!target.IsInvincible) Hurt(Sign(velocity.x));
+                if(!target.IsInvincible && (volley==null || !volley.hit))
+                {
+                    if(volley!=null)volley.hit=true;
+                    Hurt(Sign(velocity.x));
+                }
                 Flash(art,near,new Color(1,.63f,.29f),.7f);
                 Destroy(gameObject);
                 return;

@@ -13,6 +13,9 @@ public sealed class BakedRealm : MonoBehaviour
     public Transform[] seals, checkpoints;
     public GameObject[] rewards;
     public Transform hazards;
+    [Header("Boss rieng cua dai sanh")]
+    public CreatureEnemy finalBoss;
+    public string bossTitle;
     [Header("Cac lop canh")]
     public Transform sky, middle, foreground;
     public SpriteRenderer[] lamps, wheels;

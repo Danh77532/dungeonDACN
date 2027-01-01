@@ -32,7 +32,7 @@ public sealed class RealmMap : MonoBehaviour
     readonly bool[] cleared=new bool[2];
     readonly bool[] bonus=new bool[2];
     int fight=-1, wave, sealBits;
-    bool loading;
+    bool loading, hasFinalBoss;
     float recall, nextWave;
     static int runSeed, destination=-1, keys, coins;
     static int savedSeals, savedScene=-1;
@@ -76,6 +76,13 @@ public sealed class RealmMap : MonoBehaviour
             bag.AddKey(keys);
         }
         bossBar.SetActive(false);
+        // Luu co rieng vi Unity huy doi tuong Boss sau khi het mau.
+        hasFinalBoss=baked && baked.finalBoss && baked.finalBoss.Boss;
+        if(hasFinalBoss)
+        {
+            baked.finalBoss.gameObject.SetActive(false);
+            if(boss) boss.gameObject.SetActive(false);
+        }
         if(baked)
         {
             guards=baked.GetComponentsInChildren<RealmGuard>(true);
@@ -122,6 +129,12 @@ public sealed class RealmMap : MonoBehaviour
         if(!Application.IsPlaying(gameObject) || map==null) return;
         if (Application.CanStreamedLevelBeLoaded(HubProgressionManager.Room))
             HubProgressionManager.Ensure();
+        // Cho phep ban phep ngay tu cua vao, ke ca khi toan bo quai con cho den dot.
+        if(hasFinalBoss)
+        {
+            if(!player.TryGetComponent(out RuneShot spell)) spell=player.gameObject.AddComponent<RuneShot>();
+            spell.art=baked.finalBoss.art;
+        }
         // Nhan ca quai dat o goc scene va trong nhom dia hinh.
         placed.Clear();
         foreach(var unit in FindObjectsByType<CreatureEnemy>())
@@ -130,7 +143,7 @@ public sealed class RealmMap : MonoBehaviour
             float x=unit.transform.position.x;
             for(int i=0;i<2;i++)
             {
-                if(x<=Gates[i] || x>=Ends[i]) continue;
+                if(x<=Entrance(i) || x>=End(i)) continue;
                 unit.room=i;
                 unit.round=Mathf.Clamp(unit.wave,1,WaveCount(map.id,i));
                 placed.Add(unit);
@@ -223,21 +236,44 @@ public sealed class RealmMap : MonoBehaviour
 
     internal static int WaveCount(int id,int wing) =>
         wing==1 && id==4 ? 1 : 1+(id+wing>=2 ? 1 : 0)+(id==3 && wing==1 ? 1 : 0);
-    int Waves => WaveCount(map.id,fight);
+    int Waves => WaveCount(map.id,fight)+(fight==1 && hasFinalBoss ? 1 : 0);
+    bool BossRound => fight==1 && hasFinalBoss && wave==Waves;
+
+    void Deploy(CreatureEnemy unit)
+    {
+        unit.gameObject.SetActive(true);
+        var health=unit.GetComponent<Health>();
+        if(hasFinalBoss && unit.Academy)
+        {
+            // Chi so dat trong scene la muc khoi diem. Thu tu qua cong moi quyet dinh do kho.
+            int depth=DungeonDACN.Inventory.InventoryBalance.Depth-1;
+            unit.maxHealth=Mathf.RoundToInt(unit.maxHealth*(1+depth*(unit.Boss ? .17f : .10f)));
+            unit.damage=Mathf.RoundToInt(unit.damage*(1+depth*.10f));
+            unit.cooldown*=1-depth*.045f;
+            unit.warning=Mathf.Max(.45f,unit.warning*(1-depth*.025f));
+            health.SetMaxHealth(unit.maxHealth);
+        }
+        guardians.Add(health);
+        art.Burst(unit.transform.position);
+    }
+
     void SpawnWave()
     {
         guardians.Clear();
         nextWave=0;
         wave++;
+        if(BossRound)
+        {
+            Deploy(baked.finalBoss);
+            return;
+        }
         int a=Gates[fight],b=Ends[fight];
         foreach(var unit in placed)
         {
             if(!unit || unit.room!=fight || unit.round!=wave)continue;
-            unit.gameObject.SetActive(true);
-            guardians.Add(unit.GetComponent<Health>());
-            art.Burst(unit.transform.position);
+            Deploy(unit);
         }
-        if(fight==1 && map.id==4)
+        if(fight==1 && map.id==4 && !hasFinalBoss)
         {
             boss.gameObject.SetActive(true);
             boss.EquipScythe();
@@ -284,7 +320,16 @@ public sealed class RealmMap : MonoBehaviour
         if(guardians.Exists(h=>h && h.Current>0)) return;
         if(wave<Waves)
         {
-            if(nextWave==0) nextWave=Time.time+1.6f;
+            if(nextWave==0)
+            {
+                bool beforeBoss=hasFinalBoss && fight==1 && wave+1==Waves;
+                nextWave=Time.time+(beforeBoss?2.6f:1.6f);
+                if(beforeBoss)
+                {
+                    hero.Heal(Mathf.RoundToInt(hero.Max*.20f));
+                    CreatureEffect.Mark(baked.finalBoss.art,baked.finalBoss.transform.position,1.4f,Color.yellow,2.6f);
+                }
+            }
             if(Time.time>=nextWave) SpawnWave();
             return;
         }
@@ -345,7 +390,7 @@ public sealed class RealmMap : MonoBehaviour
             body.linearVelocity=Vector2.zero;
             recall=0;
         }
-        if(minimap) minimap.Refresh(sealBits,closed,fight,wave,Waves,nextWave>0,recall);
+        if(minimap) minimap.Refresh(sealBits,closed,fight,wave,Waves,nextWave>0,recall,hasFinalBoss?baked.bossTitle:null);
     }
 
     void FixedUpdate()

@@ -5,7 +5,7 @@ using static CreatureKind;
 // Root pivot is at the feet. No scene name, spawn table or world coordinate is
 // needed. A RealmMap can optionally reserve an instance for a specific wave.
 [DisallowMultipleComponent,RequireComponent(typeof(Health),typeof(Rigidbody2D),typeof(BoxCollider2D))]
-public sealed class CreatureEnemy : MonoBehaviour
+public sealed partial class CreatureEnemy : MonoBehaviour
 {
     [Header("Loài và chỉ số")]
     public CreatureKind kind;
@@ -31,7 +31,9 @@ public sealed class CreatureEnemy : MonoBehaviour
 
     public enum Mode { Idle, Chase, Telegraph, Strike, Recover, Dead }
     public Mode State { get; private set; }
-    public bool Boss => kind==Caldera || kind==FurnaceDrake;
+    public static bool IsBoss(CreatureKind k) => k==Caldera || k==FurnaceDrake || (int)k>=(int)BriarKing;
+    public bool Boss => IsBoss(kind);
+    public bool Academy => (int)kind>=(int)Pike;
     public bool Enraged => Boss && hp && hp.Current*2<=hp.Max;
     internal int room=-1;
     internal int round;
@@ -51,7 +53,8 @@ public sealed class CreatureEnemy : MonoBehaviour
     Vector2 Forward => new Vector2(facing,0);
     float Radius => box.bounds.extents.x;
     static readonly Color Fire=new(1,.32f,.08f), Gold=new(1,.78f,.19f), Mint=new(.32f,1,.63f), Violet=new(.87f,.38f,1);
-    Color Signal => kind switch { TwinReaper=>Violet, PlagueCap=>Color.green,DuskOwl=>Mint,Thornback=>Gold,_=>Fire };
+    Color Signal => kind switch { TwinReaper=>Violet, PlagueCap=>Color.green,DuskOwl=>Mint,Thornback=>Gold,Grimoire or Clock or Eclipse=>Violet,Scarab or Mantis or BriarKing=>Mint,
+        MoonMoth or Prism=>Color.cyan,Pike or Bell or Forge=>Gold,_=>Fire };
 
     void Awake()
     {
@@ -199,13 +202,13 @@ public sealed class CreatureEnemy : MonoBehaviour
             Walk(gap>Radius+.24f?moveSpeed:0);
             return;
         }
-        float engage=kind==IronRoller ? reach+.85f : kind==FurnaceDrake ? reach+.25f : sight;
+        float engage=Academy ? reach : kind==IronRoller ? reach+.85f : kind==FurnaceDrake ? reach+.25f : sight;
         if(Time.time>=ready && grounded && gap<=engage && (kind!=IronRoller || Abs(d.y)<1.65f))
         {
             Prepare();
             return;
         }
-        float desired=kind==IronRoller ? 2 : Boss ? reach*.57f : 4;
+        float desired=Academy ? Min(engage*.68f,Boss?3.8f:4) : kind==IronRoller ? 2 : Boss ? reach*.57f : 4;
         Walk(gap>desired?moveSpeed:0);
     }
 
@@ -234,6 +237,7 @@ public sealed class CreatureEnemy : MonoBehaviour
         castTime=warning*(Enraged?.78f:1);
         until=Time.time+castTime;
         CreatureEffect.Flash(art,Center+Vector2.up*(box.bounds.extents.y+.42f),Signal,.8f,CreatureFx.Warning,castTime);
+        if(Academy){WarnAcademy();return;}
         switch(kind)
         {
             case TwinReaper:
@@ -274,6 +278,7 @@ public sealed class CreatureEnemy : MonoBehaviour
         shots=0;
         pulse=Time.time;
         until=Time.time+.45f;
+        if(Academy){StartAcademy();Strike();return;}
         switch(kind)
         {
             case TwinReaper:
@@ -355,6 +360,7 @@ public sealed class CreatureEnemy : MonoBehaviour
             ready=until+cooldown*(Enraged?.66f:1);
             return;
         }
+        if(Academy){TickAcademy();return;}
         if(now<pulse)return;
         if(kind==TwinReaper && shots<2)
         {

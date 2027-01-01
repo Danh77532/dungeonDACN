@@ -2,7 +2,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // Native pixel art, drawn left to right with the feet at y=0. No imported artwork.
-internal sealed class CreaturePixels
+internal sealed partial class CreaturePixels
 {
     readonly Color32[] data;
     readonly int n;
