@@ -287,6 +287,7 @@ namespace DungeonDACN.Level
             if (mgr != null)
             {
                 mgr.PickupItem(slot.Def, out bool autoPlaced);
+                AudioManager.Instance?.PlaySfx("01_ui_confirm");
                 Notify(autoPlaced
                     ? $"Đã mua & xếp {slot.Def.DisplayName} vào túi!"
                     : $"Đã mua {slot.Def.DisplayName} (để ở khu chờ xếp).");
@@ -305,6 +306,7 @@ namespace DungeonDACN.Level
             int tier = GetTierOf(item.Def);
             int sellPrice = Mathf.Max(1, Mathf.RoundToInt(TierBuyPrices[tier] * 0.5f));
             _wallet?.AddCoins(sellPrice);
+            AudioManager.Instance?.PlaySfx("01_ui_confirm");
             Notify($"Đã bán {item.Def.DisplayName} (+{sellPrice} vàng)");
         }
 
@@ -388,15 +390,47 @@ namespace DungeonDACN.Level
 
             const float W = 980f;
             const float H = 620f;
-            float x = (Screen.width - W) * 0.5f;
-            float y = (Screen.height - H) * 0.5f;
+            float scale = Mathf.Min(Screen.width / (W + 40f), Screen.height / (H + 40f));
+            var oldMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(
+                new Vector3((Screen.width - W * scale) * 0.5f, (Screen.height - H * scale) * 0.5f, 0f),
+                Quaternion.identity,
+                Vector3.one * scale);
+            try
+            {
+                DrawShopWindow(0f, 0f, W, H);
+            }
+            finally
+            {
+                GUI.matrix = oldMatrix;
+            }
+        }
 
-            Frame(new Rect(x, y, W, H), BorderCol, PanelBg, 3f);
+        void DrawShopWindow(float x, float y, float W, float H)
+        {
+            // Ornate double-bordered gothic owl ledger frame
+            Fill(new Rect(x - 6, y - 6, W + 12, H + 12), new Color(0.02f, 0.01f, 0.04f, 0.65f));
+            Frame(new Rect(x, y, W, H), BorderCol, new Color(0.09f, 0.06f, 0.12f, 0.99f), 3f);
+            Frame(new Rect(x + 6, y + 6, W - 12, H - 12), new Color(0.45f, 0.32f, 0.18f, 0.75f), PanelBg, 1.5f);
 
-            // Header
-            GUI.Label(new Rect(x + 24, y + 14, 420, 38), "CỬA HÀNG VẬT PHẨM (6×2)", _titleStyle);
-            GUI.Label(new Rect(x + W - 300, y + 14, 180, 38), $"Vàng: {(_wallet != null ? _wallet.Coins : 0)}", _titleStyle);
-            if (Button(new Rect(x + W - 104, y + 16, 82, 34), "Đóng", BorderCol, new Color(0.28f, 0.12f, 0.14f)))
+            // Decorative brass corner rivets
+            Color rivet = new Color(0.95f, 0.78f, 0.36f, 0.9f);
+            Fill(new Rect(x + 10, y + 10, 7, 7), rivet);
+            Fill(new Rect(x + W - 17, y + 10, 7, 7), rivet);
+            Fill(new Rect(x + 10, y + H - 17, 7, 7), rivet);
+            Fill(new Rect(x + W - 17, y + H - 17, 7, 7), rivet);
+
+            // Header bar with warm gold divider and coin badge
+            Fill(new Rect(x + 14, y + 12, W - 28, 44), new Color(0.14f, 0.09f, 0.17f, 0.95f));
+            Fill(new Rect(x + 14, y + 55, W - 28, 2), new Color(0.75f, 0.54f, 0.28f, 0.85f));
+            GUI.Label(new Rect(x + 28, y + 15, 420, 38), "TIỆM CÚ PHÁP SƯ  •  6×2", _titleStyle);
+
+            Rect goldBadge = new Rect(x + W - 296, y + 17, 178, 34);
+            Frame(goldBadge, GoldCol, new Color(0.20f, 0.14f, 0.07f, 0.95f), 1.5f);
+            GUI.Label(new Rect(goldBadge.x + 10, goldBadge.y, goldBadge.width - 20, goldBadge.height),
+                $"Vàng: {(_wallet != null ? _wallet.Coins : 0)}", _labelStyle);
+
+            if (Button(new Rect(x + W - 106, y + 17, 82, 34), "Đóng", new Color(0.85f, 0.38f, 0.36f), new Color(0.32f, 0.11f, 0.14f)))
             {
                 Close();
                 return;
@@ -408,6 +442,8 @@ namespace DungeonDACN.Level
             const float slotW = 148f;
             const float slotH = 128f;
             const float gap = 8f;
+            ShopSlot hoveredSlot = default;
+            Rect hoveredRect = default;
 
             for (int row = 0; row < GridRows; row++)
             {
@@ -426,22 +462,29 @@ namespace DungeonDACN.Level
 
                     Color tCol = TierColors[Mathf.Clamp(slot.Tier, 0, 3)];
                     bool hover = !_showTypePicker && r.Contains(Event.current.mousePosition);
-                    Frame(r, tCol, hover ? Color.Lerp(SlotBg, tCol, 0.16f) : SlotBg, 2f);
+                    if (hover) { hoveredSlot = slot; hoveredRect = r; }
+
+                    // Card frame with rarity top strip & icon pedestal
+                    Frame(r, hover ? Color.Lerp(tCol, Color.white, 0.45f) : tCol, hover ? Color.Lerp(SlotBg, tCol, 0.22f) : SlotBg, hover ? 2.5f : 2f);
+                    Fill(new Rect(r.x + 2, r.y + 2, r.width - 4, 4), tCol);
+                    Rect ped = new Rect(r.x + (r.width - 52f) * 0.5f, r.y + 8f, 52f, 44f);
+                    Frame(ped, new Color(tCol.r, tCol.g, tCol.b, 0.45f), new Color(0.09f, 0.07f, 0.12f, 0.9f), 1f);
 
                     var icon = GetIcon(slot.Def);
                     if (icon != null)
-                        GUI.DrawTexture(new Rect(r.x + (r.width - 42f) * 0.5f, r.y + 8f, 42f, 42f), icon, ScaleMode.ScaleToFit);
+                        GUI.DrawTexture(new Rect(ped.x + 5f, ped.y + 1f, 42f, 42f), icon, ScaleMode.ScaleToFit);
                     else
-                    {
-                        Fill(new Rect(r.x + (r.width - 34f) * 0.5f, r.y + 12f, 34f, 34f), tCol);
-                    }
+                        Fill(new Rect(ped.x + 10f, ped.y + 6f, 32f, 32f), tCol);
 
-                    GUI.Label(new Rect(r.x + 6, r.y + 52, r.width - 12, 36), slot.Def.DisplayName, _labelStyle);
-                    GUI.Label(new Rect(r.x + 6, r.y + 86, r.width - 12, 18), TierNames[slot.Tier], _smallStyle);
+                    GUI.Label(new Rect(r.x + 6, r.y + 54, r.width - 12, 34), slot.Def.DisplayName, _labelStyle);
+                    GUI.Label(new Rect(r.x + 6, r.y + 86, r.width - 12, 16), TierNames[slot.Tier], _smallStyle);
 
+                    // Crisp price pill at bottom of card
+                    Rect pill = new Rect(r.x + 16, r.y + 103, r.width - 32, 20);
+                    Fill(pill, new Color(0.10f, 0.08f, 0.06f, 0.85f));
                     var oldCol = GUI.color;
                     GUI.color = GoldCol;
-                    GUI.Label(new Rect(r.x + 6, r.y + 104, r.width - 12, 20), $"{slot.Price} vàng", _labelStyle);
+                    GUI.Label(pill, $"{slot.Price} vàng", _labelStyle);
                     GUI.color = oldCol;
 
                     if (!_showTypePicker && GUI.Button(r, GUIContent.none, GUIStyle.none))
@@ -463,8 +506,23 @@ namespace DungeonDACN.Level
             string typeTxt = typeCost == 0
                 ? "Làm mới theo loại (0 vàng)"
                 : $"Làm mới theo loại ({typeCost} vàng)";
-            if (Button(new Rect(gridX + 340f, barY, 320, 40), typeTxt, BorderCol, new Color(0.28f, 0.16f, 0.34f)))
+            if (Button(new Rect(gridX + 340f, barY, 300, 40), typeTxt, BorderCol, new Color(0.28f, 0.16f, 0.34f)))
                 _showTypePicker = !_showTypePicker;
+
+            // Buy +1 Skill Point with gold right at the Owl Shop
+            string spTxt = $"+1 Điểm kĩ năng ({PlayerSkillSystem.SkillPointGoldCost} vàng)";
+            if (Button(new Rect(gridX + 660f, barY, 272, 40), spTxt, GoldCol, new Color(0.28f, 0.22f, 0.10f)))
+            {
+                if (_wallet != null && _wallet.SpendCoins(PlayerSkillSystem.SkillPointGoldCost))
+                {
+                    PlayerSkillSystem.Instance?.AddSkillPoints(1);
+                    Notify($"Đã mua +1 Điểm kĩ năng (Hiện có: {PlayerSkillSystem.Instance?.SkillPoints ?? 0} SP)!");
+                }
+                else
+                {
+                    Notify($"Bạn cần {PlayerSkillSystem.SkillPointGoldCost} vàng để mua 1 điểm kĩ năng.");
+                }
+            }
 
             // Only show the category choices when the user clicks "Làm mới theo loại"
             if (_showTypePicker)
@@ -512,7 +570,10 @@ namespace DungeonDACN.Level
                     Rect row = new Rect(4, i * rowH + 2, sellBox.width - 36, rowH - 4);
                     Fill(row, i % 2 == 0 ? new Color(0.14f, 0.11f, 0.17f) : new Color(0.11f, 0.09f, 0.14f));
                     Fill(new Rect(row.x, row.y, 4, row.height), TierColors[tier]);
-                    GUI.Label(new Rect(row.x + 12, row.y, 380, row.height), $"{item.Def.DisplayName}  ({TierNames[tier]})", _labelStyle);
+                    var sIcon = GetIcon(item.Def);
+                    if (sIcon != null)
+                        GUI.DrawTexture(new Rect(row.x + 10, row.y + 3, 28, 28), sIcon, ScaleMode.ScaleToFit);
+                    GUI.Label(new Rect(row.x + 44, row.y, 380, row.height), $"{item.Def.DisplayName}  •  {TierNames[tier]}", _labelStyle);
                     if (Button(new Rect(row.xMax - 142, row.y + 3, 134, row.height - 6), $"Bán (+{sellPrice}g)", GoldCol, new Color(0.28f, 0.20f, 0.10f)))
                     {
                         TrySellItem(item);
@@ -525,6 +586,23 @@ namespace DungeonDACN.Level
                 GUI.Label(new Rect(0, 30, sellBox.width - 28, 40), "Túi đồ hiện đang trống.", _smallStyle);
             }
             GUI.EndScrollView();
+
+            // Item hover tooltip drawn on top of everything
+            if (hoveredSlot.Def != null && !_showTypePicker)
+            {
+                var d = hoveredSlot.Def;
+                Color tCol = TierColors[Mathf.Clamp(hoveredSlot.Tier, 0, 3)];
+                float tw = 270f, th = 104f;
+                float tx = Mathf.Clamp(hoveredRect.x + hoveredRect.width * 0.5f - tw * 0.5f, x + 12f, x + W - tw - 12f);
+                float ty = hoveredRect.y - th - 6f;
+                if (ty < y + 12f) ty = hoveredRect.yMax + 6f;
+                Rect tip = new Rect(tx, ty, tw, th);
+                Frame(tip, tCol, new Color(0.07f, 0.05f, 0.10f, 0.96f), 2f);
+                GUI.Label(new Rect(tip.x + 8, tip.y + 4, tip.width - 16, 22), $"{d.DisplayName} ({TierNames[hoveredSlot.Tier]})", _labelStyle);
+                GUI.Label(new Rect(tip.x + 8, tip.y + 26, tip.width - 16, 44), d.Description ?? string.Empty, _smallStyle);
+                string stats = $"DMG +{d.BonusDamage}  HP +{d.BonusMaxHp}  Crit +{d.CritChancePercent:0}%  ASPD +{d.AttackSpeedPercent:0}%";
+                GUI.Label(new Rect(tip.x + 8, tip.y + 72, tip.width - 16, 24), stats, _smallStyle);
+            }
         }
     }
 }

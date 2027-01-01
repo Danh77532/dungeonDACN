@@ -47,7 +47,7 @@ public sealed class RealmMinimap : MaskableGraphic
     internal void Bind(Transform player)
     {
         hero=player;
-        realm=FindFirstObjectByType<RealmMap>();
+        realm=FindAnyObjectByType<RealmMap>();
         stations=FindObjectsByType<HubStation>();
         layout=null;
         objective.text="";

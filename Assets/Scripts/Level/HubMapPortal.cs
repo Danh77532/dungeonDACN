@@ -136,7 +136,34 @@ public sealed class HubMapPortal : HubStation
         base.Start();
         MainMenuUI.ApplyMenuFont(subtitle);
         if (surface) lit = surface.color;
+        ApplyAnimatedPortalSheet();
         Refresh();
+    }
+
+    void ApplyAnimatedPortalSheet()
+    {
+        if (GetComponentInChildren<DungeonDACN.Level.RestRoomSpriteAnimator>(true) != null) return;
+        bool useGold = tower || gameObject.scene.name == "FirstRoom";
+        string sheetPath = useGold ? "RestRoom/golden_cutout_sheet" : "RestRoom/congtim_sheet";
+
+        float playerHeight = 1.75f;
+        var player = GameObject.Find("Player");
+        if (player != null && player.TryGetComponent(out CapsuleCollider2D pCol) && pCol.size.y > 0.2f)
+            playerHeight = pCol.size.y * Mathf.Abs(player.transform.lossyScale.y);
+        float desiredWorldHeight = Mathf.Clamp(playerHeight * 2.45f, 3.6f, 4.8f);
+
+        float parentScaleY = Mathf.Max(0.1f, Mathf.Abs(transform.lossyScale.y));
+        float localHeight = desiredWorldHeight / parentScaleY;
+
+        var visualGo = new GameObject("AnimatedPortalSheet");
+        visualGo.transform.SetParent(transform, false);
+        visualGo.transform.localPosition = Vector3.zero;
+        var sr = visualGo.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = surface != null ? surface.sortingOrder : 2;
+        if (surface != null) surface.enabled = false;
+
+        var anim = visualGo.AddComponent<DungeonDACN.Level.RestRoomSpriteAnimator>();
+        anim.Configure(sheetPath, 7, 4, 28, 14f, localHeight, new Vector2(0.5f, 0.0f));
     }
 
     protected override void Update()

@@ -13,7 +13,7 @@ internal sealed class RealmSpawner
         public float radius;
         public Role role;
         public int type=-1;
-        public bool Ranged => type==1 || type==3 || type==4 || type==6;
+        public bool Ranged => type==1 || type==3 || type==4 || type==6 || type==8 || type==10 || type==13 || type==16;
     }
 
     readonly RealmMap owner;
@@ -26,7 +26,7 @@ internal sealed class RealmSpawner
     readonly List<Point> plan=new();
     readonly List<Point> fixedUnits=new();
     readonly List<Vector2> occupied=new();
-    readonly int[] cost={1,2,2,3,3,2,3};
+    readonly int[] cost={1,2,2,3,3,2,3, 2,2,3,3,3,3,2,3,2,3};
     readonly int ground=LayerMask.GetMask("Ground");
     readonly int obstacles=LayerMask.GetMask("Ground","Enemy","Player");
     int budget, target;
@@ -41,19 +41,23 @@ internal sealed class RealmSpawner
         pool=row;
         random=new System.Random(seed);
         hero=owner.player.GetComponent<Health>();
-        sources=new[]{map.sword,map.bow,table.thornback,table.twinReaper,table.plagueCap,table.ironRoller,table.duskOwl};
+        sources=new[]{
+            map.sword,map.bow,
+            table.thornback,table.twinReaper,table.plagueCap,table.ironRoller,table.duskOwl,
+            table.pike,table.ashBow,table.bell,table.grimoire,table.duelist,table.jailer,table.firepot,table.mantis,table.scarab,table.prism
+        };
         for(int i=2;i<sources.Length;i++)
         {
             if(!sources[i])continue;
-            if(sources[i].TryGetComponent(out CreatureEnemy enemy) && (int)enemy.kind==i-2) continue;
-            Debug.LogWarning($"Prefab không đúng loại ở ô {i-1} của bảng quái.",table);
+            if(sources[i].TryGetComponent(out CreatureEnemy enemy)) continue;
+            Debug.LogWarning($"Prefab không có CreatureEnemy ở ô {i-1} của bảng quái.",table);
             sources[i]=null;
         }
         budget=pool.budget;
     }
 
     internal static Vector2 Perch(float gate,bool air) =>
-        new Vector2(gate+(air?8.6f:7.8f),air?1.85f:0);
+        new Vector2(gate+(air?8.6f:7.8f),air?1.65f:0);
 
     int Room(float x)
     {
@@ -97,7 +101,7 @@ internal sealed class RealmSpawner
                 Add(new Vector2(exit-5,3),room,wave,1,Role.Ground);
             }
             Add(Perch(gate,false),room,wave,1.5f,Role.Ground);
-            Add(Perch(gate,true),room,wave,0,Role.Air);
+            Add(Perch(gate,true),room,wave,2.2f,Role.Air);
         }
         foreach(var unit in Object.FindObjectsByType<CreatureEnemy>())
             if(unit.gameObject.scene==owner.gameObject.scene) AccountFor(unit,-1,1);

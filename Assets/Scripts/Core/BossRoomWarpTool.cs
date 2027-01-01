@@ -11,16 +11,14 @@ public class BossRoomWarpTool : MonoBehaviour
 {
     public static BossRoomWarpTool Instance { get; private set; }
 
-    #if UNITY_EDITOR || DEVELOPMENT_BUILD
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoBootstrap()
     {
+        if (!Debug.isDebugBuild && !Application.isEditor) return;
         if (Instance != null) return;
         var go = new GameObject("BossRoomWarpTool");
         go.AddComponent<BossRoomWarpTool>();
     }
-
-    #endif
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -40,7 +38,7 @@ public class BossRoomWarpTool : MonoBehaviour
 
     void Update()
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (!Debug.isDebugBuild && !Application.isEditor) return;
         bool pressed;
 #if ENABLE_INPUT_SYSTEM
         pressed = Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame;
@@ -49,7 +47,6 @@ public class BossRoomWarpTool : MonoBehaviour
 #endif
         if (pressed)
             WarpToBossRoom();
-#endif
     }
 
     public static bool WarpToBossRoom()

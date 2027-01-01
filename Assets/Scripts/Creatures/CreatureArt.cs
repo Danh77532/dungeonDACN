@@ -10,5 +10,7 @@ public sealed class CreatureArt : ScriptableObject
     public Sprite Pose(CreatureKind kind,int frame) => poses[(int)kind*4+frame];
 }
 
-public enum CreatureKind { Thornback, TwinReaper, PlagueCap, IronRoller, DuskOwl, Caldera, FurnaceDrake }
+public enum CreatureKind { Thornback, TwinReaper, PlagueCap, IronRoller, DuskOwl, Caldera, FurnaceDrake,
+    Pike, AshBow, Bell, Grimoire, Duelist, Jailer, Firepot, Mantis, Scarab, Prism,
+    BriarKing, MoonMoth, Forge, Clock, Eclipse }
 public enum CreatureFx { Dot, Flash, Smoke, Crescent, Ember, Bolt, Feather, Flame, Warning, Plus, Ring, Poison, Shield }

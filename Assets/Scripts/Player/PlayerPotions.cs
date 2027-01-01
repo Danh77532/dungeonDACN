@@ -22,6 +22,7 @@ public sealed class PlayerPotions : MonoBehaviour
 
     void Update()
     {
+        if (DungeonDACN.Inventory.PlayerSkillSystem.Instance?.UsingManaFlask == true) return;
         if (GameSettings.WasPressedThisFrame(GameSettings.Potion)) TryDrink();
     }
 

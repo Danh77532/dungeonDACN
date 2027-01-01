@@ -272,6 +272,7 @@ namespace DungeonDACN.Level
 
             // Grant result item
             mgr.PickupItem(resultDef, out _);
+            AudioManager.Instance?.PlaySfx("01_ui_confirm");
 
             _lastResult = resultDef;
             _lastResultTier = resultTier;
@@ -337,8 +338,8 @@ namespace DungeonDACN.Level
             float angle = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
             float len = Vector2.Distance(a, b);
             GUI.color = color;
-            GUIUtility.RotateAroundPivot(angle, a);
-            GUI.DrawTexture(new Rect(a.x, a.y - width * 0.5f, len, width), Texture2D.whiteTexture);
+            GUI.matrix = oldMatrix * Matrix4x4.TRS(new Vector3(a.x, a.y, 0f), Quaternion.Euler(0f, 0f, angle), Vector3.one);
+            GUI.DrawTexture(new Rect(0f, -width * 0.5f, len, width), Texture2D.whiteTexture);
             GUI.matrix = oldMatrix;
             GUI.color = oldColor;
         }
@@ -381,14 +382,42 @@ namespace DungeonDACN.Level
 
             const float W = 980f;
             const float H = 600f;
-            float x = (Screen.width - W) * 0.5f;
-            float y = (Screen.height - H) * 0.5f;
+            float scale = Mathf.Min(Screen.width / (W + 68f), Screen.height / (H + 68f));
+            var oldMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(
+                new Vector3((Screen.width - W * scale) * 0.5f, (Screen.height - H * scale) * 0.5f, 0f),
+                Quaternion.identity,
+                Vector3.one * scale);
+            try
+            {
+                DrawBookWindow(0f, 0f, W, H);
+            }
+            finally
+            {
+                GUI.matrix = oldMatrix;
+            }
+        }
 
-            // Book cover & pages
-            Frame(new Rect(x - 14, y - 14, W + 28, H + 28), new Color(0.55f, 0.36f, 0.22f), CoverCol, 4f);
+        void DrawBookWindow(float x, float y, float W, float H)
+        {
+            // Book cover, drop shadow, spine shading & gold corner clasps
+            Fill(new Rect(x - 20, y - 16, W + 44, H + 42), new Color(0.02f, 0.01f, 0.04f, 0.65f));
+            Frame(new Rect(x - 14, y - 14, W + 28, H + 28), new Color(0.68f, 0.48f, 0.26f), CoverCol, 4f);
             Fill(new Rect(x, y, W * 0.5f - 8, H), PageCol);
             Fill(new Rect(x + W * 0.5f + 8, y, W * 0.5f - 8, H), PageCol);
+            // Soft gutter shadows near the book spine
+            Fill(new Rect(x + W * 0.5f - 26, y, 18, H), new Color(0.28f, 0.18f, 0.12f, 0.16f));
+            Fill(new Rect(x + W * 0.5f + 8, y, 18, H), new Color(0.28f, 0.18f, 0.12f, 0.16f));
             Fill(new Rect(x + W * 0.5f - 8, y - 4, 16, H + 8), SpineCol);
+            // Gold spine bands
+            for (int b = 0; b < 4; b++)
+                Fill(new Rect(x + W * 0.5f - 8, y + 65 + b * 145, 16, 6), new Color(0.82f, 0.62f, 0.30f, 0.85f));
+            // Ornamental page corner accents
+            Color clasp = new Color(0.76f, 0.56f, 0.28f, 0.8f);
+            Fill(new Rect(x + 6, y + 6, 16, 3), clasp); Fill(new Rect(x + 6, y + 6, 3, 16), clasp);
+            Fill(new Rect(x + W - 22, y + 6, 16, 3), clasp); Fill(new Rect(x + W - 9, y + 6, 3, 16), clasp);
+            Fill(new Rect(x + 6, y + H - 9, 16, 3), clasp); Fill(new Rect(x + 6, y + H - 22, 3, 16), clasp);
+            Fill(new Rect(x + W - 22, y + H - 9, 16, 3), clasp); Fill(new Rect(x + W - 9, y + H - 22, 3, 16), clasp);
 
             // Close button
             if (Button(new Rect(x + W - 92, y + 12, 78, 32), "Đóng", SpineCol, new Color(0.45f, 0.16f, 0.18f)))
@@ -403,8 +432,6 @@ namespace DungeonDACN.Level
 
         void DrawLeftPentagramPage(float px, float py, float pw, float ph)
         {
-            GUI.Label(new Rect(px + 20, py + 14, pw - 40, 34), "Bàn Ghép Ngũ Mang", _titleStyle);
-
             Vector2 center = new Vector2(px + pw * 0.5f, py + 252f);
             const float radius = 148f;
             Vector2[] pts = new Vector2[MaxInputs];
@@ -415,10 +442,35 @@ namespace DungeonDACN.Level
                 pts[i] = center + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
             }
 
+            // Draw double arcane circle framing the pentagram
+            int circleSteps = 32;
+            Color ringCol = new Color(LineCol.r, LineCol.g, LineCol.b, 0.36f);
+            for (int i = 0; i < circleSteps; i++)
+            {
+                float a0 = (i / (float)circleSteps) * Mathf.PI * 2f;
+                float a1 = ((i + 1) / (float)circleSteps) * Mathf.PI * 2f;
+                Vector2 p0 = center + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * radius;
+                Vector2 p1 = center + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * radius;
+                DrawLine(p0, p1, 2f, ringCol);
+                Vector2 q0 = center + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * (radius - 12f);
+                Vector2 q1 = center + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * (radius - 12f);
+                DrawLine(q0, q1, 1.2f, ringCol);
+            }
+
             // Draw the 5-pointed star lines (0->2->4->1->3->0)
             int[] starOrder = { 0, 2, 4, 1, 3, 0 };
             for (int i = 0; i < 5; i++)
                 DrawLine(pts[starOrder[i]], pts[starOrder[i + 1]], 3.5f, LineCol);
+
+            // Animated arcane energy beams connecting filled slots into the center result square
+            float beamPulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.5f);
+            for (int i = 0; i < _selected.Count && i < MaxInputs; i++)
+            {
+                int tier = GetTierOf(_selected[i].Def);
+                Color bc = Color.Lerp(TierColors[tier], Color.white, 0.25f * beamPulse);
+                bc.a = 0.55f + 0.35f * beamPulse;
+                DrawLine(pts[i], center, 3f + beamPulse * 1.5f, bc);
+            }
 
             // Draw 5 input slots on pentagram vertices
             const float slotSize = 68f;
@@ -450,6 +502,14 @@ namespace DungeonDACN.Level
                 Color tc = TierColors[Mathf.Clamp(_lastResultTier, 0, 3)];
                 Frame(rr, tc, Color.Lerp(PageCol, tc, 0.28f * pulse), 4f);
                 DrawItemIcon(new Rect(rr.x + 12, rr.y + 12, rr.width - 24, rr.height - 24), _lastResult, _lastResultTier);
+
+                // Clearly display crafted result name & rarity right beneath the center slot
+                Rect resTag = new Rect(center.x - 108f, rr.yMax + 6f, 216f, 40f);
+                Frame(resTag, tc, new Color(0.11f, 0.08f, 0.14f, 0.92f), 2f);
+                var oldC = GUI.color;
+                GUI.color = tc;
+                GUI.Label(resTag, $"{_lastResult.DisplayName}\n({TierNames[_lastResultTier]})", _btnStyle);
+                GUI.color = oldC;
             }
             else
             {
@@ -478,10 +538,21 @@ namespace DungeonDACN.Level
 
         void DrawRightInventoryPage(float px, float py, float pw, float ph)
         {
-            GUI.Label(new Rect(px + 20, py + 14, pw - 110, 34), "Túi đồ (3×3)", _titleStyle);
+            GUI.Label(new Rect(px + 20, py + 14, pw - 110, 34), "Inventory", _titleStyle);
 
             var mgr = GridInventoryManager.Instance;
-            int total = mgr != null ? mgr.AllItems.Count : 0;
+            // Only show items that are NOT currently placed on the pentagram
+            var available = new List<BagItemInstance>();
+            if (mgr != null)
+            {
+                for (int i = 0; i < mgr.AllItems.Count; i++)
+                {
+                    var it = mgr.AllItems[i];
+                    if (it != null && it.Def != null && !_selected.Contains(it))
+                        available.Add(it);
+                }
+            }
+            int total = available.Count;
 
             const int cols = 3;
             const float cellW = 128f;
@@ -502,19 +573,18 @@ namespace DungeonDACN.Level
                     int idx = r * cols + c;
                     Rect cell = new Rect(c * (cellW + gap), r * (cellH + gap), cellW, cellH);
 
-                    if (mgr == null || idx >= total || mgr.AllItems[idx]?.Def == null)
+                    if (idx >= total)
                     {
                         Frame(cell, new Color(0.68f, 0.58f, 0.46f), SlotBg, 1.5f);
                         continue;
                     }
 
-                    var item = mgr.AllItems[idx];
+                    var item = available[idx];
                     int tier = GetTierOf(item.Def);
-                    bool chosen = _selected.Contains(item);
-                    Color border = chosen ? new Color(0.54f, 0.22f, 0.78f) : TierColors[tier];
-                    Color bg = chosen ? new Color(0.84f, 0.72f, 0.94f) : Color.Lerp(SlotBg, TierColors[tier], 0.16f);
+                    Color border = TierColors[tier];
+                    Color bg = Color.Lerp(SlotBg, TierColors[tier], 0.16f);
 
-                    Frame(cell, border, bg, chosen ? 3.5f : 2.5f);
+                    Frame(cell, border, bg, 2.5f);
                     DrawItemIcon(new Rect(cell.x + (cell.width - 44f) * 0.5f, cell.y + 12f, 44f, 44f), item.Def, tier);
                     GUI.Label(new Rect(cell.x + 6, cell.y + 60, cell.width - 12, 42), item.Def.DisplayName, _labelStyle);
                     GUI.Label(new Rect(cell.x + 6, cell.y + 102, cell.width - 12, 20), TierNames[tier], _smallStyle);

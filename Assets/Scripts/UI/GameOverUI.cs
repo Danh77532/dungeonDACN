@@ -75,7 +75,7 @@ namespace DungeonDACN.UI
 
             if (Application.CanStreamedLevelBeLoaded(firstRoomScene))
             {
-                SceneManager.LoadScene(firstRoomScene);
+                SceneFader.LoadScene(firstRoomScene);
             }
             else
             {

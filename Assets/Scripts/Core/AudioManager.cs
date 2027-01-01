@@ -46,11 +46,11 @@ public class AudioManager : MonoBehaviour
     private void BindScene()
     {
         UnbindScene();
-        melee = FindFirstObjectByType<MeleeAttack>();
+        melee = FindAnyObjectByType<MeleeAttack>();
         playerHealth = melee != null ? melee.GetComponent<Health>() : null;
         if (melee != null) melee.OnAttack += OnAttack;
         if (playerHealth != null) playerHealth.Damaged += OnPlayerHurt;
-        enemies = FindObjectsByType<Health>(FindObjectsSortMode.None);
+        enemies = FindObjectsByType<Health>();
         foreach (var enemy in enemies)
             if (enemy != null && enemy != playerHealth) enemy.Damaged += OnEnemyHurt;
     }
@@ -69,6 +69,10 @@ public class AudioManager : MonoBehaviour
     {
         var clip = FindClip(clipName);
         if (clip != null && sfxSource != null) sfxSource.PlayOneShot(clip);
+    }
+    public void PlaySfxClip(AudioClip clip, float volume = 1f)
+    {
+        if (clip != null && sfxSource != null) sfxSource.PlayOneShot(clip, Mathf.Clamp01(volume));
     }
     public void PlayAmbience(string clipName)
     {

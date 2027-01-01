@@ -27,6 +27,16 @@ MonoBehaviour:
     plagueCap: 0
     ironRoller: 0
     duskOwl: 0
+    pike: 18
+    ashBow: 14
+    bell: 0
+    grimoire: 0
+    duelist: 0
+    jailer: 0
+    firepot: 0
+    mantis: 0
+    scarab: 0
+    prism: 0
   - mapNumber: 2
     minEnemies: 9
     maxEnemies: 12
@@ -41,6 +51,16 @@ MonoBehaviour:
     plagueCap: 0
     ironRoller: 16
     duskOwl: 8
+    pike: 16
+    ashBow: 12
+    bell: 14
+    grimoire: 0
+    duelist: 0
+    jailer: 0
+    firepot: 14
+    mantis: 0
+    scarab: 0
+    prism: 0
   - mapNumber: 3
     minEnemies: 11
     maxEnemies: 15
@@ -55,6 +75,16 @@ MonoBehaviour:
     plagueCap: 12
     ironRoller: 20
     duskOwl: 5
+    pike: 0
+    ashBow: 0
+    bell: 14
+    grimoire: 14
+    duelist: 14
+    jailer: 0
+    firepot: 12
+    mantis: 0
+    scarab: 12
+    prism: 0
   - mapNumber: 4
     minEnemies: 13
     maxEnemies: 17
@@ -69,6 +99,16 @@ MonoBehaviour:
     plagueCap: 10
     ironRoller: 16
     duskOwl: 15
+    pike: 0
+    ashBow: 0
+    bell: 0
+    grimoire: 14
+    duelist: 14
+    jailer: 14
+    firepot: 0
+    mantis: 14
+    scarab: 12
+    prism: 10
   - mapNumber: 5
     minEnemies: 15
     maxEnemies: 18
@@ -83,9 +123,28 @@ MonoBehaviour:
     plagueCap: 18
     ironRoller: 16
     duskOwl: 14
+    pike: 10
+    ashBow: 10
+    bell: 12
+    grimoire: 12
+    duelist: 12
+    jailer: 14
+    firepot: 10
+    mantis: 14
+    scarab: 12
+    prism: 14
   thornback: {fileID: 3000858847789950898, guid: 651a78f0c0c5469449a9c51d7513784b, type: 3}
   twinReaper: {fileID: 2952958373746761037, guid: ef5cd970e012630499385a0890c3a749, type: 3}
   plagueCap: {fileID: 6657404325747043951, guid: 15485e2f06a133d489821fbb5339d643, type: 3}
   ironRoller: {fileID: 1385032878197240297, guid: 0b728a31b3d95e04ea0581d1b33bcc37, type: 3}
   duskOwl: {fileID: 1060484851979938064, guid: 572146fa91a19904ca081e5c9522d99c, type: 3}
-
+  pike: {fileID: 6054602060085511302, guid: 1e30e36200623ff469f023fa530426f7, type: 3}
+  ashBow: {fileID: 1345345152577580362, guid: 8cd2b9fc706c4e44ab9b86ced18a2cb5, type: 3}
+  bell: {fileID: 8278719440372405925, guid: e7ad8727102345341ae7f1cb92f9d7a2, type: 3}
+  grimoire: {fileID: 1310835276779056899, guid: 4480b20a6d945314eb8a01188154d4d5, type: 3}
+  duelist: {fileID: 2024710969077339678, guid: f74adc251160bd84aa62e389c369f122, type: 3}
+  jailer: {fileID: 8861948412633442181, guid: 19e0c08768bcbd049ad43fc88dcb363f, type: 3}
+  firepot: {fileID: 2859368718414688809, guid: 99f06baedecd4814dba2999c8b0ee211, type: 3}
+  mantis: {fileID: 1360635966971948550, guid: 121426c4618145142af02eff763fdff9, type: 3}
+  scarab: {fileID: 1345505793680054038, guid: 34685db9f1b2b8b4d859d4be040e8ba8, type: 3}
+  prism: {fileID: 2573632384682541064, guid: edcf8c002b585f741a08d447c08e17dc, type: 3}

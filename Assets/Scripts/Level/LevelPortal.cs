@@ -42,6 +42,39 @@ public class LevelPortal : MonoBehaviour
             int pLayer = LayerMask.NameToLayer("Player");
             if (pLayer >= 0) playerLayer = 1 << pLayer;
         }
+
+        ApplyAnimatedPortalSheet();
+    }
+
+    void ApplyAnimatedPortalSheet()
+    {
+        if (GetComponentInParent<HubMapPortal>() != null) return;
+        if (GetComponentInChildren<DungeonDACN.Level.RestRoomSpriteAnimator>(true) != null) return;
+        bool usePurple = returnToRestRoom || RoguelikeRoute.Number(gameObject.scene.name) > 0;
+        string sheetPath = usePurple ? "RestRoom/congtim_sheet" : "RestRoom/golden_cutout_sheet";
+
+        // Match RestRoom proportion: grand gate ~2.45x Player height
+        float playerHeight = 1.75f;
+        var player = GameObject.Find("Player");
+        if (player != null && player.TryGetComponent(out CapsuleCollider2D pCol) && pCol.size.y > 0.2f)
+            playerHeight = pCol.size.y * Mathf.Abs(player.transform.lossyScale.y);
+        float desiredWorldHeight = Mathf.Clamp(playerHeight * 2.45f, 3.6f, 4.8f);
+
+        float parentScaleY = Mathf.Max(0.1f, Mathf.Abs(transform.lossyScale.y));
+        float localHeight = desiredWorldHeight / parentScaleY;
+
+        var visualGo = new GameObject("AnimatedPortalSheet");
+        visualGo.transform.SetParent(transform, false);
+        visualGo.transform.localPosition = new Vector3(0f, -0.95f / parentScaleY, 0f);
+        var sr = visualGo.AddComponent<SpriteRenderer>();
+        sr.sortingOrder = 2;
+
+        // Hide any old static placeholder sprite on the root if present
+        if (TryGetComponent(out SpriteRenderer rootSr))
+            rootSr.enabled = false;
+
+        var anim = visualGo.AddComponent<DungeonDACN.Level.RestRoomSpriteAnimator>();
+        anim.Configure(sheetPath, 7, 4, 28, 14f, localHeight, new Vector2(0.5f, 0.0f));
     }
 
     void Start()

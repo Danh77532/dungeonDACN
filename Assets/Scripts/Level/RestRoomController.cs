@@ -11,18 +11,15 @@ namespace DungeonDACN.Level
     public class RestRoomController : MonoBehaviour
     {
         [Header("Diem moc co the thay the khi ghep map chinh")]
-        [SerializeField] Transform spawnPoint;
-        [SerializeField] Transform healStationPoint;
-        [SerializeField] Transform shopStationPoint;
-        [SerializeField] Transform stashStationPoint;
-        [SerializeField] Transform exitPortalPoint;
+        [SerializeField] Transform spawnPoint;        // Cong tim (cua vao)
+        [SerializeField] Transform shopStationPoint;  // Con cu (Shop 6x2)
+        [SerializeField] Transform craftStationPoint; // Ban ghep ngu mang
+        [SerializeField] Transform healStationPoint;  // Dai phun (Hoi mau)
+        [SerializeField] Transform exitPortalPoint;   // Cong vang (Cua tiep theo)
 
         [Header("Cau hinh tuong tac")]
-        [SerializeField] float interactRadius = 1.9f;
+        [SerializeField] float interactRadius = 1.6f;
         [SerializeField] string nextSceneFallback = "FirstRoom";
-
-        [Header("Cau hinh hoi phuc")]
-        [SerializeField] int refillPotionsTo = 3;
 
         Transform _player;
         Rigidbody2D _playerRb;
@@ -35,11 +32,34 @@ namespace DungeonDACN.Level
         GUIStyle _promptStyle;
         GUIStyle _toastStyle;
 
+        void Awake()
+        {
+            EnsurePlayerAtSpawn();
+        }
+
         void Start()
         {
             Time.timeScale = 1f;
             AudioListener.pause = false;
-            EnsurePlayerAtSpawn();
+            EnsureFullRoomVisibility();
+            if (_player == null) EnsurePlayerAtSpawn();
+            EnsureHud();
+        }
+
+        void EnsureHud()
+        {
+            if (DungeonDACN.UI.PixelHealthBarUI.Instance == null)
+            {
+                var hudGo = new GameObject("PixelHealthBarUI");
+                hudGo.AddComponent<DungeonDACN.UI.PixelHealthBarUI>();
+            }
+        }
+
+        void EnsureFullRoomVisibility()
+        {
+            var cam = Camera.main;
+            if (cam != null && cam.orthographic)
+                cam.orthographicSize = Mathf.Max(cam.orthographicSize, 5.2f);
         }
 
         void EnsurePlayerAtSpawn()
@@ -59,7 +79,8 @@ namespace DungeonDACN.Level
                 else
                 {
                     player = CreateFallbackPlayer(pos);
-                    _usingFallbackMovement = true;
+                    // Only fall back to manual movement if PlayerMovement isn't attached
+                    _usingFallbackMovement = player.GetComponent<PlayerMovement>() == null;
                 }
             }
 
@@ -72,6 +93,12 @@ namespace DungeonDACN.Level
                     _playerRb.linearVelocity = Vector2.zero;
                 if (player.TryGetComponent(out PlayerInputReader input))
                     input.enabled = true;
+                if (player.TryGetComponent(out PlayerMovement pm))
+                    pm.enabled = true;
+                if (player.TryGetComponent(out PlayerDash pd))
+                    pd.enabled = true;
+                if (player.TryGetComponent(out MeleeAttack ma))
+                    ma.enabled = true;
 
                 _player = player.transform;
                 _playerHealth = player.GetComponent<Health>();
@@ -108,6 +135,15 @@ namespace DungeonDACN.Level
             var inv = go.AddComponent<PlayerInventory>();
             inv.AddCoins(100); // Starting test gold for the 6x2 shop
 
+            // Attach the full set of player action components so jump, dash, and attack work in every room
+            if (go.GetComponent<PlayerInputReader>() == null) go.AddComponent<PlayerInputReader>();
+            var move = go.GetComponent<PlayerMovement>() ?? go.AddComponent<PlayerMovement>();
+            if (move != null) move.enabled = true;
+            var dash = go.GetComponent<PlayerDash>() ?? go.AddComponent<PlayerDash>();
+            if (dash != null) dash.enabled = true;
+            var melee = go.GetComponent<MeleeAttack>() ?? go.AddComponent<MeleeAttack>();
+            if (melee != null) melee.enabled = true;
+
             // Use the witch idle sprite immediately while PlayerSpriteAnimator attaches
             var sheet = Resources.Load<Texture2D>("Player/witch_run");
             if (sheet != null)
@@ -140,14 +176,14 @@ namespace DungeonDACN.Level
             var station = GetNearestStation(out _);
             switch (station)
             {
-                case StationType.Heal:
-                    UseHealStation();
-                    break;
                 case StationType.Shop:
                     UseShopStation();
                     break;
-                case StationType.Stash:
-                    UseStashStation();
+                case StationType.Craft:
+                    UseCraftStation();
+                    break;
+                case StationType.Heal:
+                    UseHealStation();
                     break;
                 case StationType.Exit:
                     UseExitPortal();
@@ -180,7 +216,7 @@ namespace DungeonDACN.Level
             _playerRb.linearVelocity = vel;
         }
 
-        enum StationType { None, Heal, Shop, Stash, Exit }
+        enum StationType { None, Shop, Craft, Heal, Exit }
 
         StationType GetNearestStation(out Transform target)
         {
@@ -203,20 +239,31 @@ namespace DungeonDACN.Level
                 }
             }
 
-            Check(healStationPoint, StationType.Heal);
             Check(shopStationPoint, StationType.Shop);
-            Check(stashStationPoint, StationType.Stash);
+            Check(craftStationPoint, StationType.Craft);
+            Check(healStationPoint, StationType.Heal);
             Check(exitPortalPoint, StationType.Exit);
             target = bestTarget;
             return best;
         }
 
-        void UseHealStation()
+        void UseCraftStation()
         {
             if (ItemCraftBookUI.Instance != null)
                 ItemCraftBookUI.Instance.Open();
             else
                 ShowToast("Không tìm thấy bàn ghép vật phẩm.");
+        }
+
+        void UseHealStation()
+        {
+            if (_playerHealth != null)
+            {
+                _playerHealth.Heal(_playerHealth.Max);
+                DungeonDACN.Inventory.PlayerSkillSystem.Instance?.RefillManaPotions();
+                AudioManager.Instance?.PlaySfx("01_ui_confirm");
+                ShowToast("Đài phun nước đã hồi đầy máu & nạp lại bình Mana!");
+            }
         }
 
         void UseShopStation()
@@ -237,8 +284,17 @@ namespace DungeonDACN.Level
 
         void UseExitPortal()
         {
+            AudioManager.Instance?.PlaySfx("01_ui_confirm");
+            var hub = HubProgressionManager.Instance;
+            if (hub != null)
+            {
+                int next = hub.NextObjective;
+                if (next >= 0) hub.EnterMap(next);
+                else hub.EnterTower();
+                return;
+            }
             if (!string.IsNullOrEmpty(nextSceneFallback) && Application.CanStreamedLevelBeLoaded(nextSceneFallback))
-                SceneManager.LoadScene(nextSceneFallback);
+                SceneFader.LoadScene(nextSceneFallback);
             else
                 ShowToast($"Chưa có scene '{nextSceneFallback}' trong Build Settings.");
         }
@@ -266,10 +322,10 @@ namespace DungeonDACN.Level
                     string keyName = GameSettings.GetKeyDisplayName(GameSettings.GetKey(GameSettings.Interact));
                     string label = station switch
                     {
-                        StationType.Heal => $"[{keyName}] Ghép vật phẩm",
-                        StationType.Shop => $"[{keyName}] Mở cửa hàng (Shop)",
-                        StationType.Stash => $"[{keyName}] Mở túi đồ / Sắp xếp",
-                        StationType.Exit => $"[{keyName}] Tiếp tục hành trình",
+                        StationType.Shop => $"[{keyName}] Cửa hàng (Shop)",
+                        StationType.Craft => $"[{keyName}] Ghép vật phẩm",
+                        StationType.Heal => $"[{keyName}] Hồi đầy máu (Đài phun)",
+                        StationType.Exit => $"[{keyName}] Cửa tiếp theo",
                         _ => string.Empty
                     };
 

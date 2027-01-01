@@ -11,6 +11,8 @@ namespace DungeonDACN.Inventory
         public static bool BlocksInput => Instance && (Instance.IsOpen || Instance.closedFrame==Time.frameCount);
         int closedFrame=-1, lastToggle=-10;
         bool hallKeyDown;
+        int activeTab; // 0 = Tui do, 1 = Ki nang
+        SpellDefinition draggedSpell, hoverSpell;
         void Toggle()
         {
             if(Time.frameCount-lastToggle<=1) return;
@@ -157,7 +159,9 @@ namespace DungeonDACN.Inventory
             if(!IsOpen && DungeonDACN.UI.PauseMenuUI.BlocksGameplay) return;
             if(GameSettings.WasPressedThisFrame(GameSettings.Inventory)) Toggle();
             else if(IsOpen && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
-            if(IsOpen && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
+            if(IsOpen && activeTab==0 && held!=null && kb.rKey.wasPressedThisFrame) Rotate();
+            if(IsOpen && kb.qKey.wasPressedThisFrame){activeTab=0;draggedSpell=null;}
+            if(IsOpen && kb.eKey.wasPressedThisFrame && held==null){activeTab=1;held=null;}
         }
 
         public void SetOpen(bool open) => SetOpen(open, true);
@@ -320,9 +324,14 @@ namespace DungeonDACN.Inventory
             hover=null;
             if(!book) book=MakeBook();
             GUI.DrawTexture(new Rect(-30,-29,1120,700),book);
-            Label(new Rect(105,15,307,58),"Túi đồ phù thủy",30,Lilac,true);
-            Label(new Rect(622,16,321,58),$"Trượng +{RestHall.Power}     •     {wallet?.Coins??0} vàng",20,Gold,true,true);
+            DrawInventoryTabBar();
             if(Button(new Rect(957,26,73,37),"Đóng",Muted)){SetOpen(false);return;}
+            if(activeTab==1)
+            {
+                DrawSpellsTab(evt, mouse);
+                return;
+            }
+            Label(new Rect(622,16,321,58),$"Trượng +{RestHall.Power}     •     {wallet?.Coins??0} vàng",20,Gold,true,true);
             foreach(var item in grid.AllItems) if(!item.IsInBag) stash.Add(item);
             Label(new Rect(32,84,250,42),$"Chờ xếp   /   {stash.Count}",22,Paper,true);
             Label(new Rect(283,85,222,42),InRestRoom ? "Giữ đồ khi đóng túi" : "Đóng sẽ rơi xuống đất",16,Muted);
@@ -451,6 +460,170 @@ namespace DungeonDACN.Inventory
             if(d.ProcValue>0) parts.Add((d.ProcEffect==ProcEffectType.HealingPulse?"Hồi máu ":"Sóng ")+$"{d.ProcValue}/{d.ProcCooldown:0.#} giây");
             Label(new Rect(46,470,442,43),string.Join("  ·  ",parts),16,Mint,true);
             Label(new Rect(46,513,442,43),d.SynergyNote??"",16,Gold);
+        }
+
+        void DrawInventoryTabBar()
+        {
+            Rect bar = new Rect(32, 18, 460, 44);
+            Fill(bar, new Color32(42, 32, 46, 235));
+            Fill(new Rect(bar.x, bar.yMax - 2, bar.width, 2), Edge);
+            Label(new Rect(bar.x + 8, bar.y, 44, bar.height), "[Q]", 16, Ink, true, true);
+            Label(new Rect(bar.xMax - 52, bar.y, 44, bar.height), "[E]", 16, Ink, true, true);
+
+            Rect t0 = new Rect(bar.x + 62, bar.y + 4, 160, bar.height - 8);
+            Rect t1 = new Rect(bar.x + 236, bar.y + 4, 160, bar.height - 8);
+
+            if (activeTab == 0) { Fill(t0, Lilac); Fill(new Rect(t0.x, t0.yMax - 3, t0.width, 3), Ink); }
+            if (activeTab == 1) { Fill(t1, Lilac); Fill(new Rect(t1.x, t1.yMax - 3, t1.width, 3), Ink); }
+
+            Label(t0, "Túi đồ", 20, activeTab == 0 ? Ink : new Color32(210, 196, 178, 255), activeTab == 0, true);
+            Label(t1, "Kĩ năng", 20, activeTab == 1 ? Ink : new Color32(210, 196, 178, 255), activeTab == 1, true);
+
+            if (GUI.Button(t0, GUIContent.none, GUIStyle.none)) { activeTab = 0; draggedSpell = null; }
+            if (GUI.Button(t1, GUIContent.none, GUIStyle.none)) { activeTab = 1; held = null; }
+        }
+
+        void DrawSpellsTab(Event evt, Vector2 mouse)
+        {
+            var sys = PlayerSkillSystem.Instance;
+            if (!sys)
+            {
+                Label(new Rect(60, 200, 900, 60), "Chưa khởi tạo hệ thống kĩ năng.", 22, Paper, true, true);
+                return;
+            }
+
+            hoverSpell = null;
+            Label(new Rect(560, 16, 380, 58), $"Điểm kĩ năng: {sys.SkillPoints} SP   (Mua ở Shop Cú)", 19, Gold, true, true);
+
+            // Left page: Elemental Spell Grid (3x3 styled after reference)
+            Frame(new Rect(34, 92, 466, 360), Edge, new Color32(26, 20, 32, 255), 2);
+            Label(new Rect(50, 98, 434, 34), "Bảng kĩ năng phép thuật (Kéo xuống để trang bị)", 17, Ink, true);
+
+            const float cellS = 104f;
+            const float gap = 20f;
+            float gx = 82f, gy = 144f;
+
+            for (int i = 0; i < sys.Catalog.Count; i++)
+            {
+                var sp = sys.Catalog[i];
+                int col = i % 3;
+                int row = i / 3;
+                Rect r = new Rect(gx + col * (cellS + gap), gy + row * (cellS - 4f + 12f), cellS, cellS - 10f);
+                bool unlocked = sys.IsUnlocked(sp.Id);
+                bool over = r.Contains(mouse);
+                if (over) hoverSpell = sp;
+
+                Color border = unlocked ? sp.Color : new Color(0.45f, 0.42f, 0.48f, 1f);
+                Color bg = unlocked ? new Color(0.14f, 0.11f, 0.18f, 1f) : new Color(0.09f, 0.08f, 0.11f, 1f);
+                Frame(r, over ? Ink : border, bg, over ? 3 : 2);
+
+                var icon = sys.GetIcon(sp);
+                if (icon)
+                {
+                    var oldC = GUI.color;
+                    GUI.color = unlocked ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.55f);
+                    GUI.DrawTexture(new Rect(r.x + (r.width - 42) * 0.5f, r.y + 8, 42, 42), icon, ScaleMode.ScaleToFit);
+                    GUI.color = oldC;
+                }
+
+                Label(new Rect(r.x + 4, r.y + 50, r.width - 8, 22), sp.Name, 13, unlocked ? Ink : new Color32(165, 160, 170, 255), true, true);
+                Label(new Rect(r.x + 4, r.y + 70, r.width - 8, 20), unlocked ? "Đã học" : $"Học: {sp.UnlockCost} SP", 12, unlocked ? Mint : Gold, true, true);
+
+                if (evt.type == EventType.MouseDown && evt.button == 0 && over)
+                {
+                    if (unlocked)
+                    {
+                        draggedSpell = sp;
+                    }
+                    else
+                    {
+                        if (sys.TryUnlockSkill(sp.Id, out string msg))
+                            Notify(msg);
+                        else
+                            Notify(msg);
+                    }
+                    evt.Use();
+                }
+            }
+
+            // Right page: Spell details
+            var infoSpell = draggedSpell ?? hoverSpell;
+            Frame(new Rect(536, 92, 488, 360), Edge, Panel, 2);
+            if (infoSpell != null)
+            {
+                bool unlocked = sys.IsUnlocked(infoSpell.Id);
+                var icon = sys.GetIcon(infoSpell);
+                if (icon) GUI.DrawTexture(new Rect(560, 118, 68, 68), icon, ScaleMode.ScaleToFit);
+                Label(new Rect(642, 118, 360, 36), infoSpell.Name, 24, Paper, true);
+                Label(new Rect(642, 154, 360, 28), $"Hệ: {infoSpell.Element}   •   Hồi chiêu: {infoSpell.Cooldown:0.#}s", 16, Gold, true);
+                Label(new Rect(560, 206, 440, 68), infoSpell.Description, 18, Paper);
+                Label(new Rect(560, 282, 440, 32), $"Sát thương: {infoSpell.Damage}   •   Số tia: {infoSpell.ProjectileCount}   •   Xuyên: {infoSpell.PierceCount}", 17, Mint, true);
+
+                if (!unlocked)
+                {
+                    if (Button(new Rect(560, 362, 240, 44), $"Học kĩ năng ({infoSpell.UnlockCost} SP)", Gold))
+                    {
+                        sys.TryUnlockSkill(infoSpell.Id, out string msg);
+                        Notify(msg);
+                    }
+                }
+                else
+                {
+                    Label(new Rect(560, 362, 440, 44), "Kéo xuống 3 ô bên dưới để trang bị (Phím 1 / 2 / 3).", 17, Lilac, true);
+                }
+            }
+            else
+            {
+                Label(new Rect(560, 180, 440, 80), "Di chuột lên phép thuật để xem chi tiết.\nBấm phép đã khoá để học bằng SP.\nKéo phép đã học xuống 3 ô trang bị bên dưới.", 18, Muted, false, true);
+            }
+
+            // Bottom: 3 Equipped Skill Slots (drop target!)
+            Frame(new Rect(34, 468, 990, 96), Edge, new Color32(34, 24, 40, 255), 2);
+            Label(new Rect(52, 474, 340, 30), "3 KĨ NĂNG TRANG BỊ (PHÍM 1 / 2 / 3)", 16, Ink, true);
+
+            for (int i = 0; i < PlayerSkillSystem.EquippedSlotsCount; i++)
+            {
+                Rect slotRect = new Rect(430 + i * 190, 478, 170, 76);
+                var eq = sys.GetById(sys.EquippedIds[i]);
+                bool over = slotRect.Contains(mouse);
+                Frame(slotRect, over && draggedSpell != null ? Ink : (eq != null ? eq.Color : Edge), new Color(0.11f, 0.08f, 0.14f, 1f), 2);
+
+                Label(new Rect(slotRect.x + 8, slotRect.y + 4, 52, 22), $"[{i + 1}]", 15, Gold, true);
+                if (eq != null)
+                {
+                    var icon = sys.GetIcon(eq);
+                    if (icon) GUI.DrawTexture(new Rect(slotRect.x + 14, slotRect.y + 24, 42, 42), icon, ScaleMode.ScaleToFit);
+                    Label(new Rect(slotRect.x + 62, slotRect.y + 22, 102, 42), eq.Name, 14, Ink, true);
+                }
+                else
+                {
+                    Label(slotRect, "Trống", 15, new Color32(150, 140, 155, 255), false, true);
+                }
+
+                // Handle drop (MouseUp while dragging)
+                if (draggedSpell != null && evt.type == EventType.MouseUp && evt.button == 0 && over)
+                {
+                    sys.EquipSkill(i, draggedSpell.Id);
+                    Notify($"Đã trang bị {draggedSpell.Name} vào ô [{i + 1}]!");
+                    draggedSpell = null;
+                    evt.Use();
+                }
+            }
+
+            // Cancel drag if released outside slots
+            if (draggedSpell != null)
+            {
+                var dIcon = sys.GetIcon(draggedSpell);
+                if (dIcon) GUI.DrawTexture(new Rect(mouse.x - 24, mouse.y - 24, 48, 48), dIcon, ScaleMode.ScaleToFit);
+                if (evt.type == EventType.MouseUp && evt.button == 0)
+                {
+                    draggedSpell = null;
+                    evt.Use();
+                }
+            }
+
+            string tip = Time.unscaledTime < until ? notice : "Q / E  Đổi tab   •   Kéo phép từ bảng xuống ô [1][2][3]   •   Esc  Đóng";
+            Label(new Rect(28, 576, 996, 42), tip, 17, Gold, true, true);
         }
 
         void Stats(BagComputedStats s)

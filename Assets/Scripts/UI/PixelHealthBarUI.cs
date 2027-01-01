@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -31,6 +31,9 @@ namespace DungeonDACN.UI
         PlayerPotions potions;
         TMP_Text flaskLabel;
         int lastRemaining = -1;
+        int _lastFlaskMode = -1;
+        Sprite _rubyFlaskSprite;
+        Sprite _manaFlaskSprite;
         float lastPercent;
         UnityEngine.InputSystem.Key lastKey;
 
@@ -58,6 +61,13 @@ namespace DungeonDACN.UI
         float _ghostRatio = 1f;
         float _targetRatio = 1f;
         float _energyRatio = 1f;
+        float _manaShakeTimer;
+        const float ManaShakeDuration = 0.28f;
+
+        public void ShakeManaBar()
+        {
+            _manaShakeTimer = ManaShakeDuration;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
@@ -161,28 +171,67 @@ namespace DungeonDACN.UI
             if (_hpGhostFill != null)
                 _hpGhostFill.fillAmount = _ghostRatio;
 
-            // Subtle energy/stamina bar feedback (dips during dash, smoothly recharges)
-            float targetEnergy = (_playerMovement != null && _playerMovement.IsDashing) ? 0.25f : 1f;
-            float speed = targetEnergy < _energyRatio ? 6f : 1.8f;
-            _energyRatio = Mathf.MoveTowards(_energyRatio, targetEnergy, Time.unscaledDeltaTime * speed);
+            // Top blue bar now displays real Mana (replaces old stamina/energy bar)
+            var skillSys = DungeonDACN.Inventory.PlayerSkillSystem.Instance;
+            float targetMana = skillSys != null ? Mathf.Clamp01(skillSys.CurrentMana / Mathf.Max(1f, skillSys.MaxMana)) : 1f;
+            _energyRatio = Mathf.MoveTowards(_energyRatio, targetMana, Time.unscaledDeltaTime * 3.5f);
             if (_energyFill != null)
                 _energyFill.fillAmount = _energyRatio;
+
+            if (_enBarRt != null)
+            {
+                if (_manaShakeTimer > 0f)
+                {
+                    _manaShakeTimer = Mathf.Max(0f, _manaShakeTimer - Time.unscaledDeltaTime);
+                    float progress = _manaShakeTimer / ManaShakeDuration;
+                    float ox = Mathf.Sin(_manaShakeTimer * 68f) * 6f * progress;
+                    _enBarRt.anchoredPosition = energyBarOffset + new Vector2(ox, 0f);
+                    if (_energyFill != null)
+                        _energyFill.color = Color.Lerp(energyTint, new Color(1f, 0.38f, 0.45f, 1f), progress * 0.7f);
+                }
+                else
+                {
+                    _enBarRt.anchoredPosition = energyBarOffset;
+                    if (_energyFill != null && _energyFill.color != energyTint)
+                        _energyFill.color = energyTint;
+                }
+            }
         }
 
         void RefreshFlasks()
         {
             if (!flaskLabel || !potions) return;
             var key = GameSettings.GetKey(GameSettings.Potion);
-            int remaining = potions.Remaining;
-            float percent = potions.HealPercent;
-            if (remaining == lastRemaining && percent == lastPercent && key == lastKey) return;
+            var skillSys = DungeonDACN.Inventory.PlayerSkillSystem.Instance;
+            bool manaMode = skillSys != null && skillSys.UsingManaFlask;
+            int remaining = manaMode ? skillSys.ManaPotions : potions.Remaining;
+            float value = manaMode ? skillSys.ManaPotionRestore : potions.HealPercent;
+            int modeKey = manaMode ? 1 : 0;
+
+            if (remaining == lastRemaining && Mathf.Approximately(value, lastPercent) && key == lastKey && _lastFlaskMode == modeKey) return;
             lastRemaining = remaining;
-            lastPercent = percent;
+            lastPercent = value;
             lastKey = key;
+            _lastFlaskMode = modeKey;
+
+            _rubyFlaskSprite ??= CreateRubyFlaskSprite();
+            _manaFlaskSprite ??= CreateManaFlaskSprite();
+            Sprite activeSprite = manaMode ? _manaFlaskSprite : _rubyFlaskSprite;
+            Color fullCol = Color.white;
+            Color emptyCol = new Color(.34f, .38f, .49f, .42f);
             for (int i = 0; i < flasks.Length; i++)
-                flasks[i].color = i < remaining ? Color.white : new Color(.34f, .38f, .49f, .58f);
-            flaskLabel.text = $"[{GameSettings.GetKeyDisplayName(key)}]  {remaining}/{flasks.Length}  +{percent:0.#}%";
-            flaskLabel.color = remaining > 0 ? new Color32(255,224,164,255) : new Color32(190,176,180,255);
+            {
+                flasks[i].sprite = activeSprite;
+                flasks[i].color = i < remaining ? fullCol : emptyCol;
+            }
+
+            string keyName = GameSettings.GetKeyDisplayName(key);
+            flaskLabel.text = manaMode
+                ? $"[{keyName}] MP {remaining}/{flasks.Length} +{value:0}  [Tab]"
+                : $"[{keyName}] HP {remaining}/{flasks.Length} +{value:0.#}%  [Tab]";
+            flaskLabel.color = remaining > 0
+                ? (manaMode ? new Color32(140, 214, 255, 255) : new Color32(255, 224, 164, 255))
+                : new Color32(190, 176, 180, 255);
         }
 
         void OnValidate()
@@ -456,6 +505,7 @@ namespace DungeonDACN.UI
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
 
+
         static Sprite CreateCircleMaskSprite(int size)
         {
             var tex = NewPixelTex(size, size);
@@ -511,6 +561,7 @@ namespace DungeonDACN.UI
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
 
+
         static Sprite CreateCrimsonHpSprite(int w, int h)
         {
             var tex = NewPixelTex(w, h);
@@ -525,6 +576,7 @@ namespace DungeonDACN.UI
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
+
 
         static Sprite CreateCyanEnergySprite(int w, int h)
         {
@@ -541,6 +593,7 @@ namespace DungeonDACN.UI
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
 
+
         static Sprite CreateSolidPixelSprite(Color col)
         {
             var tex = NewPixelTex(2, 2);
@@ -549,6 +602,51 @@ namespace DungeonDACN.UI
             return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f));
         }
 
+
+        static Sprite CreateManaFlaskSprite()
+        {
+            // Bright vivid cyan-blue mana potion flask matching the ruby flask silhouette
+            string[] art =
+            {
+                "....GGG....",
+                "....DDD....",
+                "...GGGGG...",
+                "....BBB....",
+                "...BHHHB...",
+                "..BHHHHHB..",
+                ".BBHHHBBBB.",
+                ".BBBBBBBBB.",
+                ".BBBBBDBBB.",
+                ".BBBBDDDBB.",
+                "..BBDDDDB..",
+                "...DDDDD...",
+                "..........."
+            };
+
+            int h = art.Length;
+            int w = art[0].Length;
+            var tex = NewPixelTex(w, h);
+
+            for (int y = 0; y < h; y++)
+            {
+                string row = art[h - 1 - y];
+                for (int x = 0; x < w; x++)
+                {
+                    Color c = row[x] switch
+                    {
+                        'G' => new Color(0.88f, 0.74f, 0.42f, 1f),
+                        'B' => new Color(0.14f, 0.68f, 1.00f, 1f),
+                        'H' => new Color(0.62f, 0.96f, 1.00f, 1f),
+                        'D' => new Color(0.08f, 0.34f, 0.68f, 1f),
+                        _ => Color.clear
+                    };
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        }
         static Sprite CreateRubyFlaskSprite()
         {
             // 11x13 pixel ruby potion flask with gold stopper
@@ -593,6 +691,7 @@ namespace DungeonDACN.UI
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
         }
+
 
         static Texture2D NewPixelTex(int w, int h)
         {

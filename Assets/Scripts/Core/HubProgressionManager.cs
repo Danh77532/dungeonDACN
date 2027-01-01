@@ -250,6 +250,7 @@ public sealed class HubProgressionManager : MonoBehaviour
         var hp = FindHero(scene);
         if (!hp)
         {
+            if (room) return; // RestRoomController spawns fallback Player right after scene load.
             Debug.LogError($"Khong tim thay PlayerMovement va Health trong {scene.name}.");
             return;
         }

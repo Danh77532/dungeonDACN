@@ -76,7 +76,8 @@ namespace DungeonDACN.Inventory
             DontDestroyOnLoad(gameObject);
 
             InitializeGrid();
-            PopulateStarterItems();
+            if (!LoadFromPrefs())
+                PopulateStarterItems();
             RecalculateStats();
         }
 
@@ -109,6 +110,22 @@ namespace DungeonDACN.Inventory
                 data.items[i]=new Slot{id=item.Def.Id,x=item.IsInBag?item.GridX:-1,y=item.GridY,rotation=item.Rotation};
             }
             return JsonUtility.ToJson(data);
+        }
+
+        const string InventorySaveKey = "Dungeon_GridInventory_Save";
+
+        internal void SaveToPrefs()
+        {
+            PlayerPrefs.SetString(InventorySaveKey, Capture());
+            PlayerPrefs.Save();
+        }
+
+        internal bool LoadFromPrefs()
+        {
+            string json = PlayerPrefs.GetString(InventorySaveKey, string.Empty);
+            if (string.IsNullOrEmpty(json)) return false;
+            Restore(json);
+            return true;
         }
 
         internal void Restore(string json)
@@ -468,6 +485,7 @@ namespace DungeonDACN.Inventory
             Stats = stats;
 
             ApplyMaxHpToPlayer();
+            SaveToPrefs();
             InventoryChanged?.Invoke();
         }
 

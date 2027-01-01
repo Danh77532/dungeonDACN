@@ -21,8 +21,7 @@ public sealed class RuneShot : MonoBehaviour
 
     void Update()
     {
-        if(Keyboard.current?[key].wasPressedThisFrame==true ||
-            Gamepad.current?.rightShoulder.wasPressedThisFrame==true) Cast();
+        // Đã tắt bắn phép ở phím F — dùng hệ thống kĩ năng (1 / 2 / 3) trong PlayerSkillSystem.
     }
 
     public bool Cast()
